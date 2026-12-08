@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Aethel RPG Engine v2 — Slice S4: Fever-Dream Genesis &amp; Seed Entailment Compiler</title>
+</head>
+<body>
+<section>
+<h1>Aethel RPG Engine v2 — Slice S4: Fever-Dream Genesis &amp; Seed Entailment Compiler</h1>
+<p><strong>Target:</strong> Clojure 1.12 (<code>:clj</code>), 100% pure functional core (ZERO I/O, ZERO mutable atoms, ZERO regex on LLM responses — no <code>re-find</code>, <code>re-seq</code>, <code>re-matches</code>, or <code>re-pattern</code>). Depends only on stdlib, <code>clojure.spec.alpha</code>, <code>clojure.test.check</code>, <code>aethel.algebra</code>, and <code>aethel.contracts</code>. Must pass Clojent SCI + JVM <code>clojure -M:test</code>, deep-module depth &gt;= 2.5, docstrings on all fns, and <code>s/fdef</code> immediately above every <code>defn</code> and <code>defn-</code>.</p>
+<p><strong>Deliverables (1 deep module + 1 test suite):</strong> <code>src/aethel/dream.clj</code> + <code>test/aethel/dream_test.clj</code>.</p>
+
+<h2>Architecture Overview — 5-Beat Fever-Dream State Machine &amp; Invariant #9 Compiler</h2>
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="450" viewBox="0 0 940 450">
+  <rect x="0" y="0" width="940" height="450" rx="16" fill="#0F141E"/>
+  <text x="24" y="34" font-family="sans-serif" font-size="16" font-weight="700" fill="#F5EFE6">Aethel v2 · Slice S4 Fever-Dream Genesis</text>
+  <text x="916" y="34" font-family="monospace" font-size="11" fill="#9FB0C8" text-anchor="end">aethel.dream · 2^6 Optional Subsets · Inv #9</text>
+  <line x1="24" y1="46" x2="916" y2="46" stroke="#253146" stroke-width="1"/>
+
+  <!-- Top Row: 5 Sensory Beats -->
+  <rect x="20" y="60" width="900" height="160" rx="12" fill="#161E2D" stroke="#2C3A52" stroke-width="1.5"/>
+  <text x="36" y="84" font-family="sans-serif" font-size="13" font-weight="700" fill="#F5EFE6">1. Five-Beat Sensory Fever Corridor (Skip-Safe &amp; One-Shot Fast-Path)</text>
+  <text x="904" y="84" font-family="monospace" font-size="10" fill="#8EA2BE" text-anchor="end">Motif reflects real fever (K spike / M weight / A shear)</text>
+
+  <!-- Beat 1 -->
+  <rect x="34" y="98" width="154" height="106" rx="8" fill="#2A1D1B" stroke="#E8834A" stroke-width="1.5"/>
+  <text x="46" y="117" font-family="sans-serif" font-size="11" font-weight="700" fill="#FFD4BA">Beat 1 · Heat-Haze</text>
+  <text x="46" y="133" font-family="monospace" font-size="9" fill="#E8834A">:identity</text>
+  <text x="46" y="149" font-family="sans-serif" font-size="9" fill="#D5C8BE">name, age, gender</text>
+  <text x="46" y="163" font-family="sans-serif" font-size="9" fill="#D5C8BE">warped reflection</text>
+  <text x="46" y="186" font-family="monospace" font-size="8.5" fill="#F2B088">fever: 1.00 (peak)</text>
+
+  <line x1="188" y1="151" x2="206" y2="151" stroke="#8EA2BE" stroke-width="2"/>
+  <polygon points="210,151 200,146 200,156" fill="#8EA2BE"/>
+
+  <!-- Beat 2 -->
+  <rect x="212" y="98" width="154" height="106" rx="8" fill="#182C25" stroke="#7EB693" stroke-width="1.5"/>
+  <text x="224" y="117" font-family="sans-serif" font-size="11" font-weight="700" fill="#D4F5E2">Beat 2 · Weight</text>
+  <text x="224" y="133" font-family="monospace" font-size="9" fill="#7EB693">:station :inventory</text>
+  <text x="224" y="149" font-family="sans-serif" font-size="9" fill="#C4DBD0">linen/silk vs straw</text>
+  <text x="224" y="163" font-family="sans-serif" font-size="9" fill="#C4DBD0">keepsake in palm</text>
+  <text x="224" y="186" font-family="monospace" font-size="8.5" fill="#A9DBBC">fever: 0.85</text>
+
+  <line x1="366" y1="151" x2="384" y2="151" stroke="#8EA2BE" stroke-width="2"/>
+  <polygon points="388,151 378,146 378,156" fill="#8EA2BE"/>
+
+  <!-- Beat 3 -->
+  <rect x="390" y="98" width="154" height="106" rx="8" fill="#1C233B" stroke="#8FA8F2" stroke-width="1.5"/>
+  <text x="402" y="117" font-family="sans-serif" font-size="11" font-weight="700" fill="#DCE5FF">Beat 3 · Echo</text>
+  <text x="402" y="133" font-family="monospace" font-size="9" fill="#8FA8F2">:companion</text>
+  <text x="402" y="149" font-family="sans-serif" font-size="9" fill="#C4CEE8">warmth at bedside</text>
+  <text x="402" y="163" font-family="sans-serif" font-size="9" fill="#C4CEE8">or quiet solitude</text>
+  <text x="402" y="186" font-family="monospace" font-size="8.5" fill="#B8C8FA">fever: 0.70</text>
+
+  <line x1="544" y1="151" x2="562" y2="151" stroke="#8EA2BE" stroke-width="2"/>
+  <polygon points="566,151 556,146 556,156" fill="#8EA2BE"/>
+
+  <!-- Beat 4 -->
+  <rect x="568" y="98" width="154" height="106" rx="8" fill="#2A2416" stroke="#D9A84E" stroke-width="1.5"/>
+  <text x="580" y="117" font-family="sans-serif" font-size="11" font-weight="700" fill="#FFE6B3">Beat 4 · Spark</text>
+  <text x="580" y="133" font-family="monospace" font-size="9" fill="#D9A84E">:boons :aptitudes</text>
+  <text x="580" y="149" font-family="sans-serif" font-size="9" fill="#E3D4B3">what bends to will</text>
+  <text x="580" y="163" font-family="sans-serif" font-size="9" fill="#E3D4B3">or plain mortality</text>
+  <text x="580" y="186" font-family="monospace" font-size="8.5" fill="#F7D794">fever: 0.55</text>
+
+  <line x1="722" y1="151" x2="740" y2="151" stroke="#8EA2BE" stroke-width="2"/>
+  <polygon points="744,151 734,146 734,156" fill="#8EA2BE"/>
+
+  <!-- Beat 5 -->
+  <rect x="746" y="98" width="158" height="106" rx="8" fill="#132924" stroke="#3FA884" stroke-width="2"/>
+  <text x="758" y="117" font-family="sans-serif" font-size="11" font-weight="700" fill="#A6F0D4">Beat 5 · The Break</text>
+  <text x="758" y="133" font-family="monospace" font-size="9" fill="#3FA884">wake-up! -&gt; :awake</text>
+  <text x="758" y="149" font-family="sans-serif" font-size="9" fill="#C4E8DA">cool cloth breaks heat</text>
+  <text x="758" y="163" font-family="sans-serif" font-size="9" fill="#C4E8DA">retrograde amnesia</text>
+  <text x="758" y="186" font-family="monospace" font-size="8.5" fill="#9AE6C2">amnesia-locked?: true</text>
+
+  <!-- Bottom Left: 4 Player Input Paths -->
+  <rect x="20" y="234" width="440" height="196" rx="12" fill="#161E2D" stroke="#2C3A52" stroke-width="1.5"/>
+  <text x="36" y="259" font-family="sans-serif" font-size="13" font-weight="700" fill="#F5EFE6">2. Four Optional Input Paths (Zero Nagging)</text>
+  <rect x="34" y="272" width="412" height="32" rx="6" fill="#101622" stroke="#2D6A54" stroke-width="1"/>
+  <text x="46" y="292" font-family="monospace" font-size="9.5" fill="#9AE6C2">:explicit</text>
+  <text x="148" y="292" font-family="sans-serif" font-size="9.5" fill="#DCE5FF">Locked choice; never overwritten by :default</text>
+  <rect x="34" y="310" width="412" height="32" rx="6" fill="#101622" stroke="#576EC2" stroke-width="1"/>
+  <text x="46" y="330" font-family="monospace" font-size="9.5" fill="#B8C8FA">:impression</text>
+  <text x="148" y="330" font-family="sans-serif" font-size="9.5" fill="#DCE5FF">Vague vibe; crystallized coherently on wake</text>
+  <rect x="34" y="348" width="412" height="32" rx="6" fill="#101622" stroke="#9C7A32" stroke-width="1"/>
+  <text x="46" y="368" font-family="monospace" font-size="9.5" fill="#F7D794">:default</text>
+  <text x="148" y="368" font-family="sans-serif" font-size="9.5" fill="#DCE5FF">Skipped beat; seeded default filled cleanly</text>
+  <rect x="34" y="386" width="412" height="32" rx="6" fill="#101622" stroke="#E8834A" stroke-width="1"/>
+  <text x="46" y="406" font-family="monospace" font-size="9.5" fill="#FFD4BA">:wake-now</text>
+  <text x="148" y="406" font-family="sans-serif" font-size="9.5" fill="#DCE5FF">Rush-wake or 1-shot dump skips extra beats</text>
+
+  <!-- Bottom Right: Invariant #9 Entailment Compiler -->
+  <rect x="480" y="234" width="440" height="196" rx="12" fill="#161E2D" stroke="#2C3A52" stroke-width="1.5"/>
+  <text x="496" y="259" font-family="sans-serif" font-size="13" font-weight="700" fill="#F5EFE6">3. Seed-to-World Entailment Compiler (Inv #9)</text>
+  <rect x="494" y="272" width="412" height="68" rx="8" fill="#101622" stroke="#E8834A" stroke-width="1"/>
+  <text x="506" y="290" font-family="monospace" font-size="9" fill="#FFD4BA">:station :noble -&gt;</text>
+  <text x="506" y="306" font-family="monospace" font-size="8.5" fill="#9AE6C2">  :must-satisfy #{:private-quarters :fine-linens :dedicated-attendant}</text>
+  <text x="506" y="322" font-family="monospace" font-size="8.5" fill="#F5A3B3">  :must-forbid  #{:alley :straw-mat :unattended}</text>
+  <rect x="494" y="348" width="412" height="70" rx="8" fill="#132620" stroke="#3A8C6E" stroke-width="1.5"/>
+  <text x="506" y="366" font-family="sans-serif" font-size="10.5" font-weight="700" fill="#9AE6C2">Waking Hand-off Bundle (wake-up!)</text>
+  <text x="506" y="382" font-family="monospace" font-size="8.5" fill="#D4F5E2">- :seed-facts [[eid attr val] ...] ready for O'Doyle</text>
+  <text x="506" y="396" font-family="monospace" font-size="8.5" fill="#D4F5E2">- :entailments checked via contracts/check-entailments</text>
+  <text x="506" y="410" font-family="monospace" font-size="8.5" fill="#D4F5E2">- :player/amnesia-locked? true (permanent, non-negotiable)</text>
+</svg>
+
+<h2>1. Domain Model &amp; Fever-Dream State (<code>aethel.dream</code>)</h2>
+<p>Models the organic, optional-collection fever dream opening and compiles chosen/defaulted seeds into deterministic ECS seed facts and hard Turn-1 entailments (<strong>Invariant #9</strong>) with mandatory permanent retrograde amnesia.</p>
+<ul>
+  <li><strong>Six Optional Axes:</strong> <code>#{:identity :station :inventory :companion :boons :aptitudes}</code>. Beat schedule maps beats to target axes: Beat 1 -&gt; <code>[:identity]</code>, Beat 2 -&gt; <code>[:station :inventory]</code>, Beat 3 -&gt; <code>[:companion]</code>, Beat 4 -&gt; <code>[:boons :aptitudes]</code>, Beat 5 -&gt; <code>[]</code> (waking break).</li>
+  <li><strong>Confidence Precedence:</strong> <code>:explicit</code> &gt; <code>:impression</code> &gt; <code>:default</code>. A lower-precedence extraction MUST NEVER overwrite a higher-precedence recorded axis (e.g., skipping a later beat never erases an earlier <code>:explicit</code> seed).</li>
+  <li><code>(new-dream-state opts)</code>: Nil-safe map <code>opts</code> (opt <code>:world-seed</code> int, default <code>42</code>). Returns immutable dream state:
+    <code>{:dream/phase :dreaming :dream/beat 1 :dream/recorded #{} :dream/remaining #{:identity :station :inventory :companion :boons :aptitudes} :dream/seeds {} :dream/fever-intensity 1.0 :dream/world-seed seed :dream/history []}</code>.</li>
+  <li><code>(beat-cue dream-state)</code>: Purely computes the sensory cue packet for <code>dream-weaver</code> without leaking mechanical words:
+    <code>{:beat int :motif-axis :kinturgy|:materia|:aethel :sensory-palette [str ...] :target-axes [kw ...] :recorded set :remaining set :fever-intensity double :ready-to-wake? bool}</code>.
+    <code>:target-axes</code> filters the current beat's axes to only those still in <code>:dream/remaining</code>; if none remain or <code>:dream/beat</code> is 5, returns <code>:ready-to-wake? true</code>.</li>
+</ul>
+
+<h2>2. Recording Choices &amp; Multi-Mode Turn Progression</h2>
+<ul>
+  <li><code>(record-choice dream-state extraction)</code>: Validates <code>extraction</code> map <code>{:axis kw :value any :confidence kw}</code> (throws <code>ex-info {:kind :invalid-dream-extraction}</code> if <code>:axis</code> not in the 6 axes or <code>:confidence</code> not in <code>#{:explicit :impression :default}</code>). Updates <code>:dream/seeds</code> respecting confidence precedence, moves <code>:axis</code> from <code>:dream/remaining</code> to <code>:dream/recorded</code>, and advances <code>:dream/beat</code> to the next beat (1..5) that still has an unrecorded axis (auto-skipping already-filled beats!). Updates <code>:dream/fever-intensity</code> monotonically (<code>1.0, 0.85, 0.70, 0.55, 0.35</code> for beats 1..5).</li>
+  <li><code>(apply-dream-turn dream-state turn-output)</code>: Applies a structured <code>dream-weaver</code> EDN response <code>{:extractions [...] :wake-now bool :prose str}</code> (validates <code>turn-output</code> map; throws <code>ex-info {:kind :invalid-dream-turn}</code> if missing/invalid <code>:extractions</code> seq or non-string <code>:prose</code>). Reduces all extractions through <code>record-choice</code>, appends <code>:prose</code> to <code>:dream/history</code>, and transitions <code>:dream/phase</code> to <code>:ready-to-wake</code> if <code>(:wake-now turn-output)</code> is truthy, <code>:dream/remaining</code> is empty, or <code>:dream/beat</code> reaches 5. Handles all 4 player paths: single explicit answer, multi-axis one-shot dump on Beat 1, vague <code>:impression</code>, skip/<code>:default</code>, and immediate rush-wake.</li>
+</ul>
+
+<h2>3. Seed-to-World Entailment Compiler &amp; Waking Hand-Off</h2>
+<ul>
+  <li><code>(compile-entailments resolved-seeds)</code> (<strong>Invariant #9</strong>): Pure deterministic function compiling resolved seeds into <code>:seed/entailments</code> (<code>{:must-satisfy #{...} :must-forbid #{...}}</code>) guaranteed disjoint (<code>(empty? (set/intersection must-satisfy must-forbid))</code>):
+    <ul>
+      <li><code>:station</code> -&gt; <code>:noble</code> (unless <code>:exiled? true</code>): satisfies <code>#{:private-quarters :fine-linens :dedicated-attendant}</code>, forbids <code>#{:alley :straw-mat :unattended}</code>; <code>:merchant</code>/<code>:gentry</code>: satisfies <code>#{:clean-chamber :woven-bedding :attendant-present}</code>, forbids <code>#{:alley :gutter}</code>; <code>:commoner</code>: satisfies <code>#{:humble-shelter :hearth-or-cot}</code>, forbids <code>#{:palace-suite}</code>; <code>:destitute</code>/<code>:urchin</code>: satisfies <code>#{:rough-shelter}</code>, forbids <code>#{:silk-canopy :noble-retinue}</code>. (If <code>:exiled? true</code> on <code>:noble</code>, satisfies <code>#{:rough-shelter :sign-of-former-rank}</code>, forbids <code>#{:palace-suite}</code>.)</li>
+      <li><code>:companion</code> -&gt; when present and not <code>:none</code>/<code>nil</code>: satisfies <code>:companion-physically-present</code>, forbids <code>:companion-absent</code>. When explicitly <code>:none</code>: forbids <code>:unrequested-companion</code>.</li>
+      <li><code>:inventory</code> -&gt; when non-empty coll: satisfies <code>:keepsake-within-reach</code>, forbids <code>:empty-handed-wake</code>.</li>
+      <li><code>:boons</code> -&gt; when any boon has <code>:hidden? true</code>: satisfies <code>:dormant-boon-concealed</code>, forbids <code>:unprovoked-persecution</code> (bridges Inv #9 + Inv #10).</li>
+    </ul>
+  </li>
+  <li><code>(wake-up dream-state)</code>: Pure terminal transition (throws <code>ex-info {:kind :invalid-dream-state}</code> on nil/invalid state).
+    <ol>
+      <li>Deterministically fills every unrecorded axis in <code>:dream/remaining</code> using pure math on <code>:dream/world-seed</code> (no global RNG!): coherent default <code>:identity</code> (age, pronouns, name), <code>:station</code> (<code>:commoner</code>/<code>:merchant</code>/<code>:gentry</code>/<code>:destitute</code>), <code>:inventory</code> (<code>[]</code>), <code>:companion</code> (<code>:none</code> — NEVER invents unrequested companions), <code>:boons</code> (<code>[]</code>), <code>:aptitudes</code> (<code>{}</code>).</li>
+      <li>Derives player <code>:algebra/sig</code> validated through <code>aethel.algebra/make-signature</code> (baseline balanced mortal <code>:scale 3.0</code>; elevated up to <code>:scale 9.0</code> when OP boons are explicitly seeded, preserving strictly positive M/K/A summing to 1.0).</li>
+      <li>Hard-locks permanent retrograde amnesia: <code>:player/amnesia-locked? true</code>, <code>:player/bodily-state :fever-weak</code>, <code>:entity/posture :lying</code>, <code>:player/knows-algebra-terms? false</code>, and <code>:player/known-self</code> (contains <code>:name</code> ONLY if player explicitly gave a name in-dream, else <code>#{}</code>).</li>
+      <li>Calls <code>compile-entailments</code> and emits <code>{:dream/phase :awake :resolved-seeds {...} :entailments {...} :player-sig {...} :seed-facts [[eid attr val] ...]}</code> where <code>:seed-facts</code> is a non-empty vector of valid EAV triples ready for O'Doyle assertion in Slice S2.</li>
+    </ol>
+  </li>
+</ul>
+
+<h2>4. Mandatory Verification &amp; <code>clojure.test.check</code> Laws</h2>
+<ol>
+  <li><strong>Exhaustive 2<sup>6</sup> = 64 Optional-Axis Subset Sweep:</strong> Test ALL 64 subsets of the 6 dream axes — every subset wakes cleanly via <code>wake-up</code>, locks <code>:player/amnesia-locked? true</code>, produces a valid <code>aethel.algebra/make-signature</code>, emits disjoint <code>:entailments</code>, and produces non-empty <code>:seed-facts</code>.</li>
+  <li><strong>Invariant #9 Entailment Fidelity:</strong> <code>:station :noble</code> waking in <code>#{:alley :unattended}</code> fails <code>aethel.contracts/check-entailments</code>; waking in <code>#{:private-quarters :fine-linens :dedicated-attendant}</code> passes. Companion &amp; inventory seeds emit presence entailments; declined companion (<code>:none</code>) forbids <code>:unrequested-companion</code> and spawns zero companion facts.</li>
+  <li><strong>Confidence Precedence &amp; Beat Skipping:</strong> Generative <code>test.check</code> law confirming <code>:default</code> never overwrites <code>:explicit</code> or <code>:impression</code>; multi-axis one-shot Beat-1 dump skips filled beats; <code>:wake-now true</code> on Beat 1 wakes cleanly; same <code>:world-seed</code> produces identical waking bundles.</li>
+  <li><strong>Adversarial &amp; Zero-Regex Check:</strong> Nil/invalid extractions and bad states throw structured <code>ex-info</code>; source code contains zero regex primitives.</li>
+</ol>
+</section>
+</body>
+</html>

@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Aethel RPG Engine v2 — Slice S5: Lean Role Prompts, SCI CodeAct Sandbox &amp; Zero-Regex LLM Shell</title>
+</head>
+<body>
+<section>
+<h1>Aethel RPG Engine v2 — Slice S5: Lean Role Prompts, SCI CodeAct Sandbox &amp; Zero-Regex LLM Shell</h1>
+<p><strong>Target:</strong> Clojure 1.12 (<code>:clj</code>). <strong>HARD ZERO-REGEX LAW:</strong> NEVER use regex (<code>re-find</code>, <code>re-seq</code>, <code>re-matches</code>, <code>re-pattern</code>) on LLM responses anywhere in S5. All LLM outputs are structured EDN parsed via <code>clojure.edn/read-string</code> and validated with <code>clojure.spec.alpha</code>; all prose semantics are judged by the Semantic Critic returning <code>::contracts/critic-verdict</code>. Must pass Clojent SCI + JVM <code>clojure -M:test</code>, deep-module depth &gt;= 2.5, docstrings on all fns, and <code>s/fdef</code> immediately above every <code>defn</code> and <code>defn-</code>.</p>
+<p><strong>Deliverables (3 deep modules + 3 test suites):</strong> <code>src/aethel/prompts.clj</code> + <code>test/aethel/prompts_test.clj</code>; <code>src/aethel/codeact.clj</code> + <code>test/aethel/codeact_test.clj</code>; <code>src/aethel/llm.clj</code> + <code>test/aethel/llm_test.clj</code>.</p>
+
+<h2>Architecture Overview — Atomic Zero-Regex CodeAct Turn Pipeline</h2>
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="450" viewBox="0 0 940 450">
+  <rect x="0" y="0" width="940" height="450" rx="16" fill="#0F141E"/>
+  <text x="24" y="34" font-family="sans-serif" font-size="16" font-weight="700" fill="#F5EFE6">Aethel v2 · Slice S5 Prompts, SCI CodeAct &amp; LLM Shell</text>
+  <text x="916" y="34" font-family="monospace" font-size="11" fill="#9FB0C8" text-anchor="end">aethel.prompts · aethel.codeact · aethel.llm</text>
+  <line x1="24" y1="46" x2="916" y2="46" stroke="#253146" stroke-width="1"/>
+
+  <!-- Left Panel: 6 Lean Role Prompts -->
+  <rect x="20" y="60" width="290" height="370" rx="12" fill="#161E2D" stroke="#2C3A52" stroke-width="1.5"/>
+  <text x="36" y="85" font-family="sans-serif" font-size="13" font-weight="700" fill="#F5EFE6">1. Six Lean Prompts (&lt;45 Lines)</text>
+  <text x="36" y="102" font-family="monospace" font-size="9.5" fill="#8EA2BE">aethel.prompts · Strict EDN Only</text>
+
+  <rect x="34" y="114" width="262" height="44" rx="7" fill="#2A1D1B" stroke="#E8834A" stroke-width="1"/>
+  <text x="46" y="132" font-family="monospace" font-size="9.5" font-weight="700" fill="#FFD4BA">:dream-weaver</text>
+  <text x="46" y="148" font-family="sans-serif" font-size="9" fill="#D5C8BE">5-beat fever sensory arc -&gt; extractions</text>
+
+  <rect x="34" y="165" width="262" height="44" rx="7" fill="#182C25" stroke="#7EB693" stroke-width="1"/>
+  <text x="46" y="183" font-family="monospace" font-size="9.5" font-weight="700" fill="#D4F5E2">:narrator-oracle</text>
+  <text x="46" y="199" font-family="sans-serif" font-size="9" fill="#C4DBD0">Sole prose author; zero-trust projection</text>
+
+  <rect x="34" y="216" width="262" height="44" rx="7" fill="#1C233B" stroke="#8FA8F2" stroke-width="1"/>
+  <text x="46" y="234" font-family="monospace" font-size="9.5" font-weight="700" fill="#DCE5FF">:codeact-director</text>
+  <text x="46" y="250" font-family="sans-serif" font-size="9" fill="#C4CEE8">Emits 3-15 line Clojure over 16 fns</text>
+
+  <rect x="34" y="267" width="262" height="44" rx="7" fill="#2A2416" stroke="#D9A84E" stroke-width="1"/>
+  <text x="46" y="285" font-family="monospace" font-size="9.5" font-weight="700" fill="#FFE6B3">:simula-weaver</text>
+  <text x="46" y="301" font-family="sans-serif" font-size="9" fill="#E3D4B3">5-axis AOT/JIT + M/K/A + facets + 1-of-N</text>
+
+  <rect x="34" y="318" width="262" height="44" rx="7" fill="#29171C" stroke="#C45C73" stroke-width="1"/>
+  <text x="46" y="336" font-family="monospace" font-size="9.5" font-weight="700" fill="#F5B8C6">:precommit-critic</text>
+  <text x="46" y="352" font-family="sans-serif" font-size="9" fill="#E3BAC3">Double-Critic + Semantic Prose Judge</text>
+
+  <rect x="34" y="369" width="262" height="44" rx="7" fill="#15262E" stroke="#5EA9C7" stroke-width="1"/>
+  <text x="46" y="387" font-family="monospace" font-size="9.5" font-weight="700" fill="#C2ECFA">:trajectory-witness</text>
+  <text x="46" y="403" font-family="sans-serif" font-size="9" fill="#B5D8E6">Composable multi-arc intent &amp; anti-hijack</text>
+
+  <!-- Center Panel: SCI CodeAct Sandbox -->
+  <rect x="325" y="60" width="290" height="370" rx="12" fill="#161E2D" stroke="#2C3A52" stroke-width="1.5"/>
+  <text x="341" y="85" font-family="sans-serif" font-size="13" font-weight="700" fill="#F5EFE6">2. Allowlisted SCI Sandbox</text>
+  <text x="341" y="102" font-family="monospace" font-size="9.5" fill="#8EA2BE">aethel.codeact · 16 Preloaded Fns</text>
+
+  <rect x="339" y="114" width="262" height="148" rx="8" fill="#101622" stroke="#364663" stroke-width="1"/>
+  <text x="351" y="132" font-family="sans-serif" font-size="10" font-weight="700" fill="#9AE6C2">Curated Fn Allowlist (Zero I/O)</text>
+  <text x="351" y="149" font-family="monospace" font-size="8.2" fill="#DCE5FF">Read: perceive-scene query-facts</text>
+  <text x="351" y="162" font-family="monospace" font-size="8.2" fill="#DCE5FF">      recall-entity recall-arc</text>
+  <text x="351" y="179" font-family="monospace" font-size="8.2" fill="#FFD4BA">Edit: assert-fact! retract-fact!</text>
+  <text x="351" y="192" font-family="monospace" font-size="8.2" fill="#FFD4BA">      fire-rules! propose-transition!</text>
+  <text x="351" y="209" font-family="monospace" font-size="8.2" fill="#F7D794">World: expand-taxonomy! deepen-entity!</text>
+  <text x="351" y="222" font-family="monospace" font-size="8.2" fill="#F7D794">       materialize-locale! critic-verify</text>
+  <text x="351" y="239" font-family="monospace" font-size="8.2" fill="#B8C8FA">Loop: resolve-stakes invoke-role</text>
+  <text x="351" y="252" font-family="monospace" font-size="8.2" fill="#B8C8FA">      record-dream-choice! wake-up!</text>
+
+  <line x1="470" y1="262" x2="470" y2="280" stroke="#7EB693" stroke-width="2"/>
+  <polygon points="470,284 464,274 476,274" fill="#7EB693"/>
+
+  <rect x="339" y="286" width="262" height="128" rx="8" fill="#162A24" stroke="#3A8C6E" stroke-width="1.5"/>
+  <text x="351" y="304" font-family="sans-serif" font-size="10" font-weight="700" fill="#9AE6C2">Atomic Snapshot &amp; Self-Repair</text>
+  <text x="351" y="321" font-family="monospace" font-size="8.2" fill="#D4F5E2">1. Fork immutable turn snapshot s0</text>
+  <text x="351" y="336" font-family="monospace" font-size="8.2" fill="#D4F5E2">2. Eval director code (bounded 3 tries)</text>
+  <text x="351" y="351" font-family="monospace" font-size="8.2" fill="#D4F5E2">3. Gate: valid-scene-projection?</text>
+  <text x="351" y="366" font-family="monospace" font-size="8.2" fill="#D4F5E2">         + Semantic Critic :ok? true</text>
+  <text x="351" y="382" font-family="monospace" font-size="8.2" fill="#F5A3B3">Fail -&gt; rollback s0, retry silently</text>
+  <text x="351" y="398" font-family="monospace" font-size="8.2" fill="#9AE6C2">Pass -&gt; commit s1 + emit narrative</text>
+
+  <!-- Right Panel: Zero-Regex LLM Shell -->
+  <rect x="630" y="60" width="290" height="370" rx="12" fill="#161E2D" stroke="#2C3A52" stroke-width="1.5"/>
+  <text x="646" y="85" font-family="sans-serif" font-size="13" font-weight="700" fill="#F5EFE6">3. Zero-Regex LLM Shell</text>
+  <text x="646" y="102" font-family="monospace" font-size="9.5" fill="#8EA2BE">aethel.llm · EDN + Spec Validation</text>
+
+  <rect x="644" y="114" width="262" height="90" rx="8" fill="#101622" stroke="#364663" stroke-width="1"/>
+  <text x="656" y="132" font-family="sans-serif" font-size="10" font-weight="700" fill="#C9D7EB">LLMClient Protocol</text>
+  <text x="656" y="149" font-family="monospace" font-size="8.2" fill="#8EA2BE">(complete client req-map)</text>
+  <text x="656" y="165" font-family="monospace" font-size="8.2" fill="#DCE5FF">- MockLLM (deterministic S6 sweeps)</text>
+  <text x="656" y="180" font-family="monospace" font-size="8.2" fill="#DCE5FF">- HttpLLM (thin OpenRouter adapter)</text>
+  <text x="656" y="195" font-family="monospace" font-size="8.2" fill="#9AE6C2">Zero domain logic in transport shell</text>
+
+  <line x1="775" y1="204" x2="775" y2="222" stroke="#8FA8F2" stroke-width="2"/>
+  <polygon points="775,226 769,216 781,216" fill="#8FA8F2"/>
+
+  <rect x="644" y="228" width="262" height="186" rx="8" fill="#1C2238" stroke="#576EC2" stroke-width="1.5"/>
+  <text x="656" y="246" font-family="sans-serif" font-size="10" font-weight="700" fill="#DCE5FF">parse-edn-response (Zero Regex)</text>
+  <text x="656" y="264" font-family="monospace" font-size="8.2" fill="#B8C8FA">1. Pure string line-trim of optional</text>
+  <text x="656" y="278" font-family="monospace" font-size="8.2" fill="#B8C8FA">   outer ``` fence lines (no re-*!)</text>
+  <text x="656" y="295" font-family="monospace" font-size="8.2" fill="#DCE5FF">2. clojure.edn/read-string (safe EDN)</text>
+  <text x="656" y="312" font-family="monospace" font-size="8.2" fill="#DCE5FF">3. clojure.spec.alpha/valid? gate</text>
+  <text x="656" y="329" font-family="monospace" font-size="8.2" fill="#DCE5FF">4. Returns {:ok? true :data m}</text>
+  <text x="656" y="344" font-family="monospace" font-size="8.2" fill="#F5A3B3">   or {:ok? false :error kw :detail}</text>
+  <text x="656" y="366" font-family="sans-serif" font-size="9" fill="#9AE6C2">Never regex-extracts prose or tags</text>
+  <text x="656" y="382" font-family="sans-serif" font-size="9" fill="#9AE6C2">Never leaks parser errors to player</text>
+  <text x="656" y="398" font-family="monospace" font-size="8.2" fill="#F7D794">Max 3 bounded silent retries / turn</text>
+</svg>
+
+<h2>1. Six Lean In-Engine Role Prompts (<code>aethel.prompts</code>)</h2>
+<p>Pure data registry and packet builders. Every runtime prompt is <strong>&lt;= 45 lines</strong> because O'Doyle and Zero-Trust Projection enforce structural invariants upstream.</p>
+<ul>
+  <li><code>(role-spec role-kw)</code>: Returns <code>{:role kw :system-prompt str :output-spec kw :max-tokens pos-int :temperature double}</code> for each of the 6 roles (throws <code>ex-info {:kind :unknown-role}</code> otherwise):
+    <ol>
+      <li><code>:dream-weaver</code> — 5-beat sensory fever dream; captures optional axes (<code>:identity</code>, <code>:station</code>, <code>:inventory</code>, <code>:companion</code>, <code>:boons</code>, <code>:aptitudes</code>) without form-like menus; honors skip, vague impression, 1-shot persona dump, and rush-wake; emits <code>{:extractions [...] :wake-now bool :prose str}</code>.</li>
+      <li><code>:narrator-oracle</code> — Sole 2nd-person prose author; renders ONLY from Zero-Trust projected <code>:display</code> names, <code>::contracts/narrative-cues</code>, <code>:active-effect-cues</code> (sensory tells from active gear/boons), and <code>:player/foreground-focus</code> (zero plot hijacking, hard retrograde amnesia, 2–3 tactile anchors, no bulleted menus); emits <code>{:narrative str :spoken-names [str ...] :new-motifs [str ...]}</code>.</li>
+      <li><code>:codeact-director</code> — Root turn orchestrator emitting concise 3–15 line Clojure calling the 16 preloaded sandbox fns; classifies any free-text player input without verb allowlists; advances explicit <code>:dt-minutes</code>.</li>
+      <li><code>:simula-weaver</code> — Modes <code>:aot-taxonomy</code> (5 orthogonal axes), <code>:jit-locale</code> (populates entities + canonical <code>:locale/facets</code> + <code>:algebra/sig</code> + <code>:npc/priorities</code>), <code>:forger-deepen</code>, and <code>:lazy-catchup</code>; uses internal 1-of-N diversification and honors <code>:seed/entailments</code>.</li>
+      <li><code>:precommit-critic</code> — Dual mode: (a) <code>:world-double-critic</code> (support case + adversarial contradiction/cliché/entailment check before committing Simula nodes), and (b) <code>:semantic-prose-judge</code> (ZERO-regex semantic auditor evaluating draft prose for third-wall leaks, unintroduced names, amnesia flashbacks, dormant-hook hijacks, cozy loops, or puppeteering) returning <code>::contracts/critic-verdict</code>.</li>
+      <li><code>:trajectory-witness</code> — Evaluates sustained player actions to assert composable multi-arc <code>:arc/*</code> momentum and <code>:player/foreground-focus</code> without letting dormant hidden-boon hooks override player intent.</li>
+    </ol>
+  </li>
+  <li><code>(build-role-request role-kw bounded-ctx)</code>: Validates <code>role-kw</code> and (when <code>role-kw</code> is <code>:narrator-oracle</code>) asserts <code>(contracts/valid-scene-projection? (:scene bounded-ctx))</code> BEFORE building the request—throwing <code>ex-info {:kind :unsafe-projection}</code> if any forbidden raw dice, M/K/A float, unintroduced name, or <code>:dormant</code> arc ever attempts to cross into narration! Returns <code>{:role role-kw :system-prompt str :user-payload (pr-str bounded-ctx) :output-spec kw :max-tokens int}</code>.</li>
+  <li><code>(all-roles-within-line-budget? max-lines)</code>: Pure self-check verifying every registered prompt has <code>&lt;= max-lines</code> (tested with <code>45</code>).</li>
+</ul>
+
+<h2>2. Zero-Regex EDN Response Parser &amp; LLM Shell (<code>aethel.llm</code>)</h2>
+<ul>
+  <li><code>(strip-code-fences s)</code>: Pure string helper (ZERO regex!). Trims whitespace; if first line starts with <code>"```"</code> and last line equals <code>"```"</code> (via <code>str/split-lines</code> and <code>str/starts-with?</code>), drops those outer fence lines and rejoins with <code>"\n"</code>. Returns unchanged string otherwise.</li>
+  <li><code>(parse-edn-response raw-str spec-kw)</code>: Rejects non-string/blank input; runs <code>strip-code-fences</code> -&gt; <code>clojure.edn/read-string</code> (never <code>read-string</code> from <code>clojure.core</code>!). Validates parsed value against <code>spec-kw</code> via <code>clojure.spec.alpha/valid?</code>. Returns <code>{:ok? true :data parsed}</code> or <code>{:ok? false :error :edn-parse-error|:spec-mismatch :detail any}</code>.</li>
+  <li><strong><code>LLMClient</code> protocol:</strong> <code>(complete [this req-map])</code> returning <code>{:ok? bool :content str :cost double :error kw-or-nil}</code>.</li>
+  <li><code>(make-mock-llm handler-or-queue)</code>: Deterministic pure/atom-free-or-indexed mock client implementing <code>LLMClient</code> (accepts either a pure fn <code>(fn [req] ...)</code> or a sequential queue of canned EDN strings) for 100% reproducible Clojent SCI and S6 playtest runs.</li>
+  <li><code>(invoke-validated-role llm-client role-kw bounded-ctx opts)</code>: Calls <code>prompts/build-role-request</code>, runs up to <code>(or (:max-retries opts) 3)</code> attempts via <code>complete</code> + <code>parse-edn-response</code>, feeding structured retry hints on parse/spec failure. Never throws raw parser text into player prose; returns <code>{:ok? true :data m :attempts n}</code> or <code>{:ok? false :error kw :attempts n :errors [...]}</code>.</li>
+</ul>
+
+<h2>3. Allowlisted SCI CodeAct Sandbox &amp; Atomic Turn Driver (<code>aethel.codeact</code>)</h2>
+<ul>
+  <li><strong>16 Preloaded Sandbox Bindings:</strong> <code>perceive-scene</code>, <code>query-facts</code>, <code>recall-entity</code>, <code>recall-arc</code>, <code>assert-fact!</code>, <code>retract-fact!</code>, <code>fire-rules!</code>, <code>propose-transition!</code>, <code>expand-taxonomy!</code>, <code>materialize-locale!</code>, <code>deepen-entity!</code>, <code>critic-verify</code>, <code>resolve-stakes</code>, <code>record-dream-choice!</code>, <code>wake-up!</code>, <code>invoke-role</code>.</li>
+  <li><code>(make-sandbox-env bindings-map)</code>: Validates that <code>bindings-map</code> supplies ONLY keys from the exact 16-fn allowlist (rejects unknown/unsafe bindings via <code>ex-info {:kind :disallowed-binding}</code>) and builds a locked execution context with ZERO JVM classes, ZERO I/O fns, and ZERO <code>eval</code>/<code>load-string</code>.</li>
+  <li><code>(eval-director-code code-str sandbox-ctx eval-fn)</code>: Purely injectable evaluator (on JVM wraps Babashka <code>sci.core/eval-string*</code> with allowlisted bindings; in Clojent SCI tests accepts a pure mock/sandbox evaluator). Catches evaluation errors cleanly and returns <code>{:ok? true :result val}</code> or <code>{:ok? false :error :sandbox-error :detail str}</code>.</li>
+  <li><code>(run-atomic-turn initial-state player-input {:keys [llm-client sandbox-fns eval-fn max-retries critic-enabled?]})</code>:
+    <ol>
+      <li>Snapshots <code>initial-state</code> immutably; never mutates caller state on failure.</li>
+      <li>Calls <code>:codeact-director</code> -&gt; evaluates generated Clojure via <code>eval-director-code</code> inside the allowlisted sandbox.</li>
+      <li>Validates narrator output via <code>contracts/valid-narrator-output?</code> and (when <code>critic-enabled?</code>) runs <code>:precommit-critic</code> (<code>:semantic-prose-judge</code>) requiring <code>contracts/valid-critic-verdict?</code> with <code>(:ok? verdict) == true</code>.</li>
+      <li>If any step fails (sandbox error, O'Doyle invariant violation, unsafe projection, invalid EDN, or critic rejection), <strong>rolls back cleanly to <code>initial-state</code></strong> and retries silently up to <code>max-retries</code> (default 3) passing structured violation feedback.</li>
+      <li>Returns <code>{:ok? true :state next-state :narrative str :trace {:attempts n :critic verdict :fired [...]}}</code> on pass, or <code>{:ok? false :state initial-state :error kw :violations [...]}</code> on exhaustion (guaranteed rollback!).</li>
+    </ol>
+  </li>
+</ul>
+
+<h2>4. Mandatory Verification &amp; <code>clojure.test.check</code> Laws</h2>
+<ol>
+  <li><strong>Prompt Budget &amp; Zero-Trust Guard:</strong> All 6 prompts are <code>&lt;= 45</code> lines; <code>build-role-request :narrator-oracle</code> throws <code>:unsafe-projection</code> if raw <code>:dice</code>, raw <code>:mka</code>, unintroduced <code>:entity/name</code>, or a <code>:dormant</code> arc is passed.</li>
+  <li><strong>Zero-Regex EDN Parser Laws:</strong> <code>parse-edn-response</code> handles raw EDN, backtick-fenced EDN, malformed EDN, and spec mismatches cleanly using zero regex; arbitrary natural-language prose strings inside <code>:narrative</code> round-trip untouched.</li>
+  <li><strong>Sandbox Allowlist &amp; Atomic Rollback:</strong> <code>make-sandbox-env</code> rejects disallowed bindings; simulated sandbox exceptions, invalid EDN, or Semantic Critic <code>{:ok? false :violations [...]}</code> trigger silent retry and preserve exact equality <code>(= initial-state (:state fail-res))</code> on exhausted rollback; second-attempt critic pass commits cleanly.</li>
+  <li><strong>Zero-Regex Audit:</strong> Zero <code>re-find</code>, <code>re-seq</code>, <code>re-matches</code>, or <code>re-pattern</code> anywhere across <code>prompts.clj</code>, <code>llm.clj</code>, and <code>codeact.clj</code>.</li>
+</ol>
+</section>
+</body>
+</html>
