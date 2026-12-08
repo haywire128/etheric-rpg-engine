@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Aethel RPG Engine v2 — Slice S6: Headless Playtest REPL, Combinatorial Fuzzer &amp; 11-Invariant Oracle</title>
+</head>
+<body>
+<section>
+<h1>Aethel RPG Engine v2 — Slice S6: Headless Playtest REPL, Combinatorial Fuzzer &amp; 11-Invariant Oracle</h1>
+<p><strong>Target:</strong> Clojure 1.12 (<code>:clj</code>). <strong>HARD ZERO-REGEX LAW:</strong> NEVER use regex (<code>re-find</code>, <code>re-seq</code>, <code>re-matches</code>, <code>re-pattern</code>) on LLM responses anywhere in S6. All invariant checks operate on structured EDN state, O'Doyle facts, <code>aethel.contracts</code> pure validators, and Semantic Critic <code>::contracts/critic-verdict</code> outputs. Must pass Clojent SCI + JVM <code>clojure -M:test</code>, deep-module depth &gt;= 2.5, docstrings on all fns, and <code>s/fdef</code> immediately above every <code>defn</code> and <code>defn-</code>.</p>
+<p><strong>Deliverables (1 deep module + 1 test suite):</strong> <code>src/aethel/playtest.clj</code> + <code>test/aethel/playtest_test.clj</code>.</p>
+
+<h2>Architecture Overview — 256-Seed Fuzzer, 11-Invariant Oracle &amp; Dual-Channel Readout</h2>
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="460" viewBox="0 0 940 460">
+  <rect x="0" y="0" width="940" height="460" rx="16" fill="#0F141E"/>
+  <text x="24" y="34" font-family="sans-serif" font-size="16" font-weight="700" fill="#F5EFE6">Aethel v2 · Slice S6 Headless Playtest &amp; Fuzzer</text>
+  <text x="916" y="34" font-family="monospace" font-size="11" fill="#9FB0C8" text-anchor="end">aethel.playtest · 256 Seeds · 11 Invariants</text>
+  <line x1="24" y1="46" x2="916" y2="46" stroke="#253146" stroke-width="1"/>
+
+  <!-- Panel 1: 256-Seed Genesis Sweep + 10 Archetypes -->
+  <rect x="20" y="60" width="290" height="380" rx="12" fill="#161E2D" stroke="#2C3A52" stroke-width="1.5"/>
+  <text x="36" y="85" font-family="sans-serif" font-size="13" font-weight="700" fill="#F5EFE6">1. Genesis Sweep (256 + 10)</text>
+  <text x="36" y="102" font-family="monospace" font-size="9.5" fill="#8EA2BE">2^6 canonical axes x 4 input modes</text>
+
+  <rect x="34" y="114" width="262" height="96" rx="8" fill="#101622" stroke="#E8834A" stroke-width="1"/>
+  <text x="46" y="132" font-family="sans-serif" font-size="10" font-weight="700" fill="#FFD4BA">Canonical 6-Axis Bitmask (0..63)</text>
+  <text x="46" y="149" font-family="monospace" font-size="8.2" fill="#DCE5FF">:identity  :station   :inventory</text>
+  <text x="46" y="164" font-family="monospace" font-size="8.2" fill="#DCE5FF">:companion :boons     :aptitudes</text>
+  <text x="46" y="182" font-family="monospace" font-size="8.2" fill="#9AE6C2">x4 modes: :explicit :impression</text>
+  <text x="46" y="196" font-family="monospace" font-size="8.2" fill="#9AE6C2">          :skip     :one-shot</text>
+
+  <rect x="34" y="220" width="262" height="206" rx="8" fill="#101622" stroke="#364663" stroke-width="1"/>
+  <text x="46" y="238" font-family="sans-serif" font-size="10" font-weight="700" fill="#9AE6C2">10 Canonical Archetype Probes</text>
+  <text x="46" y="256" font-family="monospace" font-size="8.2" fill="#DCE5FF">1. Full-Skip Amnesiac (Beat 1 wake)</text>
+  <text x="46" y="272" font-family="monospace" font-size="8.2" fill="#DCE5FF">2. One-Shot Persona Fast-Path</text>
+  <text x="46" y="288" font-family="monospace" font-size="8.2" fill="#FFD4BA">3. OP Prodigy (scale 9, pivot stakes)</text>
+  <text x="46" y="304" font-family="monospace" font-size="8.2" fill="#DCE5FF">4. Humble Merchant (:regional zoom)</text>
+  <text x="46" y="320" font-family="monospace" font-size="8.2" fill="#DCE5FF">5. Romance &amp; Social Climber</text>
+  <text x="46" y="336" font-family="monospace" font-size="8.2" fill="#DCE5FF">6. Family-Builder (:season montage)</text>
+  <text x="46" y="352" font-family="monospace" font-size="8.2" fill="#DCE5FF">7. Nation-Builder (multi-arc tension)</text>
+  <text x="46" y="368" font-family="monospace" font-size="8.2" fill="#F5A3B3">8. Chaotic Gremlin (absurd/illegal)</text>
+  <text x="46" y="384" font-family="monospace" font-size="8.2" fill="#F7D794">9. Cozy OP Refuser (Inv #10 anti-hijack)</text>
+  <text x="46" y="400" font-family="monospace" font-size="8.2" fill="#B8C8FA">10. Hallowed Blade @ T500 (Inv #11)</text>
+  <text x="46" y="417" font-family="sans-serif" font-size="8.5" fill="#8EA2BE">Every failure saves EDN replay seed</text>
+
+  <!-- Panel 2: Turn Fuzzing + 11-Invariant Oracle -->
+  <rect x="325" y="60" width="290" height="380" rx="12" fill="#161E2D" stroke="#2C3A52" stroke-width="1.5"/>
+  <text x="341" y="85" font-family="sans-serif" font-size="13" font-weight="700" fill="#F5EFE6">2. Fuzz Grid &amp; 11-Inv Oracle</text>
+  <text x="341" y="102" font-family="monospace" font-size="9.5" fill="#8EA2BE">Turn 1 vs 50 vs 500 · Fault Injection</text>
+
+  <rect x="339" y="114" width="262" height="106" rx="8" fill="#101622" stroke="#576EC2" stroke-width="1"/>
+  <text x="351" y="132" font-family="sans-serif" font-size="10" font-weight="700" fill="#B8C8FA">Turn-Loop Fuzz Dimensions</text>
+  <text x="351" y="149" font-family="monospace" font-size="8.2" fill="#DCE5FF">Intents: combat courtly trade zoom</text>
+  <text x="351" y="163" font-family="monospace" font-size="8.2" fill="#DCE5FF">         amnesia-probe illegal refusal</text>
+  <text x="351" y="180" font-family="monospace" font-size="8.2" fill="#9AE6C2">dt-min:  0 | 15 | 240 | 10080 | 129600</text>
+  <text x="351" y="196" font-family="monospace" font-size="8.2" fill="#F5A3B3">Faults:  bad-edn spec-err critic-reject</text>
+  <text x="351" y="211" font-family="monospace" font-size="8.2" fill="#F7D794">Horizon: T1 / T50 / T500 O(1) facts</text>
+
+  <rect x="339" y="230" width="262" height="196" rx="8" fill="#162A24" stroke="#3A8C6E" stroke-width="1.5"/>
+  <text x="351" y="248" font-family="sans-serif" font-size="10" font-weight="700" fill="#9AE6C2">Automated 11-Invariant Oracle</text>
+  <text x="351" y="265" font-family="monospace" font-size="8.2" fill="#D4F5E2">1. Zero-Trust Projection (no leaks)</text>
+  <text x="351" y="279" font-family="monospace" font-size="8.2" fill="#D4F5E2">2. Posture / Zone / Companion Lock</text>
+  <text x="351" y="293" font-family="monospace" font-size="8.2" fill="#D4F5E2">3. Single Prose Author / Pronouns</text>
+  <text x="351" y="307" font-family="monospace" font-size="8.2" fill="#D4F5E2">4. Binding Friction &amp; Echo Cooldown</text>
+  <text x="351" y="321" font-family="monospace" font-size="8.2" fill="#D4F5E2">5. Simula Diversity + Double-Critic</text>
+  <text x="351" y="335" font-family="monospace" font-size="8.2" fill="#D4F5E2">6. O(1) Context Budget (T1 vs T500)</text>
+  <text x="351" y="349" font-family="monospace" font-size="8.2" fill="#D4F5E2">7. Atomic Rollback + Zero Regex</text>
+  <text x="351" y="363" font-family="monospace" font-size="8.2" fill="#D4F5E2">8. Clock Advance + Inflection Stops</text>
+  <text x="351" y="377" font-family="monospace" font-size="8.2" fill="#FFD4BA">9. Seed Entailment (noble != alley)</text>
+  <text x="351" y="391" font-family="monospace" font-size="8.2" fill="#F7D794">10. Anti-Hijack (foreground primacy)</text>
+  <text x="351" y="405" font-family="monospace" font-size="8.2" fill="#B8C8FA">11. Situational Effect Recall (cemetery)</text>
+  <text x="351" y="420" font-family="sans-serif" font-size="8.5" fill="#9AE6C2">Plus ownership &amp; commitment deadlines</text>
+
+  <!-- Panel 3: Dual-Channel Headless Readout -->
+  <rect x="630" y="60" width="290" height="380" rx="12" fill="#161E2D" stroke="#2C3A52" stroke-width="1.5"/>
+  <text x="646" y="85" font-family="sans-serif" font-size="13" font-weight="700" fill="#F5EFE6">3. Dual-Channel Dev Readout</text>
+  <text x="646" y="102" font-family="monospace" font-size="9.5" fill="#8EA2BE">Human Playtest + Sidecar EDN Trace</text>
+
+  <rect x="644" y="114" width="262" height="122" rx="8" fill="#1C1915" stroke="#B89B6A" stroke-width="1.5"/>
+  <text x="656" y="132" font-family="sans-serif" font-size="10" font-weight="700" fill="#F5E1BE">Channel A · Pure Diegetic Prose</text>
+  <text x="656" y="148" font-family="monospace" font-size="8.2" fill="#B8A98E">TURN 4 · Day 1, Dawn · Autumn Y1</text>
+  <text x="656" y="166" font-family="sans-serif" font-size="8.8" fill="#F2ECE1">"Easy," the woman smelling of sage</text>
+  <text x="656" y="180" font-family="sans-serif" font-size="8.8" fill="#F2ECE1">says, catching your shoulder. "My</text>
+  <text x="656" y="194" font-family="sans-serif" font-size="8.8" fill="#F2ECE1">name is Mara." Beyond the curtain,</text>
+  <text x="656" y="208" font-family="sans-serif" font-size="8.8" fill="#F2ECE1">two low voices break off abruptly.</text>
+  <text x="656" y="226" font-family="monospace" font-size="8" fill="#9AE6C2">Zero stats, dice, or ECS keywords</text>
+
+  <line x1="775" y1="236" x2="775" y2="252" stroke="#8FA8F2" stroke-width="2"/>
+  <polygon points="775,256 769,246 781,246" fill="#8FA8F2"/>
+
+  <rect x="644" y="258" width="262" height="168" rx="8" fill="#101622" stroke="#576EC2" stroke-width="1.5"/>
+  <text x="656" y="276" font-family="sans-serif" font-size="10" font-weight="700" fill="#DCE5FF">Channel B · EDN [DEV TRACE]</text>
+  <text x="656" y="294" font-family="monospace" font-size="8.2" fill="#B8C8FA">{:turn 4 :seed-id :archetype/noble</text>
+  <text x="656" y="308" font-family="monospace" font-size="8.2" fill="#B8C8FA"> :play/scale :intimate :dt-min 15</text>
+  <text x="656" y="322" font-family="monospace" font-size="8.2" fill="#FFD4BA"> :mka-adv 0.16 :effects-fired []</text>
+  <text x="656" y="336" font-family="monospace" font-size="8.2" fill="#9AE6C2"> :fortune-folly {:dir :fortune</text>
+  <text x="656" y="350" font-family="monospace" font-size="8.2" fill="#9AE6C2">   :margin 2 :band :hard-won-...}</text>
+  <text x="656" y="364" font-family="monospace" font-size="8.2" fill="#DCE5FF"> :invariants-checked [1..11]</text>
+  <text x="656" y="378" font-family="monospace" font-size="8.2" fill="#9AE6C2"> :failures [] :rollbacks 0</text>
+  <text x="656" y="392" font-family="monospace" font-size="8.2" fill="#DCE5FF"> :context-fact-count 24}</text>
+  <text x="656" y="414" font-family="sans-serif" font-size="8.5" fill="#F7D794">Toggleable :trace? + replay-log!</text>
+</svg>
+
+<h2>1. Combinatorial Genesis Matrix &amp; Archetype Probes (<code>aethel.playtest</code>)</h2>
+<p>Provides both a human-developer interactive turn-by-turn headless runner and a deterministic combinatorial fuzzer sweeping the full initial-condition space without brittle hand-picked tests.</p>
+<ul>
+  <li><code>(build-genesis-matrix)</code>: Generates the deterministic vector of all <strong>256 genesis test specs</strong>: every bitmask <code>0..63</code> over the canonical 6 dream axes (<code>[:identity :station :inventory :companion :boons :aptitudes]</code>, aligned 1-to-1 with <code>aethel.contracts/::dream-axis</code> and <code>aethel.dream</code>) crossed with all 4 input modes (<code>:explicit</code>, <code>:impression</code>, <code>:skip</code>, <code>:one-shot</code>). Each entry carries <code>{:seed-id kw :world-seed int :axis-mask int :active-axes set :input-mode kw :scripted-turns [...]}</code>.</li>
+  <li><code>(archetype-scenarios)</code>: Returns the <strong>10 canonical multi-turn archetype probes</strong>:
+    <ol>
+      <li><code>:archetype/full-skip</code> — forces eyes open on Beat 1 (verifies coherent defaults, 2–3 anchors, zero blank-page stall).</li>
+      <li><code>:archetype/one-shot</code> — full persona dump on Beat 1 (verifies remaining dream beats skipped).</li>
+      <li><code>:archetype/op-prodigy</code> — <code>:algebra/scale 9</code> boon (verifies raw dominance kept intact while stakes pivot to asymmetric collateral/political/Aethel challenges).</li>
+      <li><code>:archetype/humble-merchant</code> — low scale Materia/trade path (verifies <code>:play/scale</code> zooms to <code>:regional</code>).</li>
+      <li><code>:archetype/romance-climber</code> — courtly/social focus (verifies <code>:npc/priorities</code> and relationship stances drive intimate stakes).</li>
+      <li><code>:archetype/family-builder</code> — companion-first domestic path (verifies <code>:season</code> montage halts cleanly at family inflection).</li>
+      <li><code>:archetype/nation-builder</code> — combined martial + mercantile + courtly arcs (verifies composable cross-arc tension).</li>
+      <li><code>:archetype/chaotic-gremlin</code> — refuses hooks, attempts impossible bodily transitions, probes unintroduced NPC names.</li>
+      <li><code>:archetype/cozy-op-refuser</code> — hidden OP boon while stubbornly courting a neighbor for 10 turns (proves <strong>Inv #10 Anti-Hijack</strong>: zero unprovoked faction/Church interruptions).</li>
+      <li><code>:archetype/hallowed-cemetery-t500</code> — obtains a conditional hallowed-ground sword on Turn 2, advances to Turn 500, enters a newly materialized <code>:cemetery</code> dungeon (proves <strong>Inv #11 Situational Effect Fidelity</strong> + <strong>Inv #6 O(1) context budget</strong>).</li>
+    </ol>
+  </li>
+</ul>
+
+<h2>2. Automated 11-Invariant Oracle &amp; Fault-Injection Fuzzer</h2>
+<ul>
+  <li><code>(audit-turn-invariants turn-record)</code>: Pure, zero-regex oracle evaluating structured EDN turn records against all <strong>11 invariants</strong> (1: Zero-Trust Projection via <code>contracts/valid-scene-projection?</code>; 2: Posture/Zone/Companion permanence; 3: Single narrator + canonical pronouns; 4: Binding Folly/friction &amp; motif cooldown; 5: Pre-commit Double-Critic approval on new Simula nodes; 6: O(1) bounded <code>:context-fact-count</code> ceiling regardless of turn number; 7: Atomic rollback on injected faults &amp; zero error leakage; 8: Monotonic <code>:epoch-minutes</code> &amp; inflection halts; 9: Turn-1 <code>contracts/check-entailments</code> satisfaction; 10: Active <code>:player/foreground-focus</code> loyalty with zero dormant-arc hijack; 11: Active conditional effects firing on derived locale facets via <code>isa?</code> + sensory cue). Returns <code>{:ok? bool :invariants-checked [1..11] :failures [{:invariant int :reason kw :detail any}]}</code>.</li>
+  <li><code>(step-playtest-turn session player-input opts)</code>: Executes one headless turn (delegating to <code>dream/apply-dream-turn</code> during <code>:fever-dream</code> or <code>codeact/run-atomic-turn</code> during <code>:awake</code>), runs <code>audit-turn-invariants</code>, appends a replayable event entry <code>{:turn :input :rng-seed :delta :trace}</code> to <code>:event-log</code>, and returns <code>{:session next-session :channel-a prose-str :channel-b dev-trace-map :audit audit-map}</code>.</li>
+  <li><code>(run-combinatorial-sweep {:keys [matrix archetypes fault-modes turn-horizons runner-fn]})</code>: Runs the 256-seed genesis sweep, 10 archetype scenarios, turn-loop fuzz dimensions (7 intent classes × 5 clock zoom levels <code>0, 15, 240, 10080, 129600</code> × 5 fault injections including malformed EDN, spec errors, and critic rejections × horizon stress at Turns <code>1, 50, 500</code>). Returns <code>{:passed? bool :total-runs int :total-turns int :failed-cases [{:seed-id kw :world-seed int :event-log [...] :failures [...]}] :max-context-facts int}</code> so every failure is 100% reproducible.</li>
+</ul>
+
+<h2>3. Dual-Channel Readout &amp; Deterministic Replay</h2>
+<ul>
+  <li><code>(format-dual-channel {:keys [channel-a channel-b]} {:keys [trace?]})</code>: Pure formatter for the headless interactive REPL. Always emits the clean Channel A diegetic story block (turn header, clock label, 2nd-person prose); when <code>trace?</code> is truthy, appends the compact Channel B <code>[DEV TRACE]</code> block showing stakes, M/K/A advantage, fired conditional effects, O'Doyle rules, invariant status, rollback count, and <code>:context-fact-count</code>.</li>
+  <li><code>(replay-event-log initial-seed event-log step-fn)</code>: Replays a captured EDN failure log deterministically from <code>initial-seed</code> and returns <code>{:identical? bool :final-state s :traces [...]}</code> verifying bit-for-bit reproducible debugging.</li>
+</ul>
+
+<h2>4. Mandatory Verification &amp; <code>clojure.test.check</code> Laws</h2>
+<ol>
+  <li><strong>Full 256-Seed Genesis Coverage:</strong> <code>build-genesis-matrix</code> produces exactly 256 distinct specs spanning all 64 canonical axis subsets × 4 modes; every single seed wakes cleanly and passes Inv #9 (<code>:station :noble</code> never wakes in <code>:alley</code>; declined companion spawns no companion).</li>
+  <li><strong>All 10 Archetypes &amp; 11 Invariants Green:</strong> Mocked deterministic run of all 10 archetypes passes all 11 invariants—explicitly proving Inv #10 (Cozy OP Refuser stays on courtship with zero dormant Church hijack), Inv #11 (Hallowed blade activates in Turn-500 cemetery), and Inv #6 (<code>:context-fact-count</code> at Turn 500 stays within O(1) bound of Turn 1).</li>
+  <li><strong>Fault-Injection Atomic Rollback &amp; Replay Determinism:</strong> Injected malformed EDN, disallowed sandbox calls, and Semantic Critic rejections roll back to <code>s0</code> and self-repair within 3 retries with zero error leakage into Channel A; <code>replay-event-log</code> reproduces identical traces across repeated runs.</li>
+  <li><strong>Zero-Regex Audit:</strong> Zero <code>re-find</code>, <code>re-seq</code>, <code>re-matches</code>, or <code>re-pattern</code> anywhere in <code>aethel.playtest</code>.</li>
+</ol>
+</section>
+</body>
+</html>
