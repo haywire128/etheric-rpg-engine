@@ -90,7 +90,8 @@
 
 (s/def :player/foreground-focus
   (s/or :structured (s/keys :req-un [::target ::intent ::arc])
-        :arc-id keyword?))
+        :arc-id keyword?
+        :label ::non-blank-string))
 
 (s/def ::outcome-band keyword?)
 

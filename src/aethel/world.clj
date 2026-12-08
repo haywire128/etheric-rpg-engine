@@ -289,7 +289,8 @@
 (s/def :player/foreground-focus
   (s/or :structured (s/keys :req-un [::focus-target ::focus-intent ::focus-arc])
         :focus-map (s/and map? #(contains? % :arc))
-        :arc-id keyword?))
+        :arc-id keyword?
+        :label (s/and string? #(not (string/blank? %)))))
 (s/def ::active-effect-cues (s/coll-of string? :kind vector?))
 (s/def ::anchors (s/coll-of string? :kind vector?))
 (s/def ::recent-beats (s/and ::beats #(<= (count %) max-projected-beats)))
