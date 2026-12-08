@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Aethel RPG Engine v2 — Slice S1: Core Contracts, Universe Algebra &amp; Fortune/Folly</title>
+</head>
+<body>
+<section>
+<h1>Aethel RPG Engine v2 — Slice S1: Core Contracts, Universe Algebra &amp; Fortune/Folly</h1>
+<p><strong>Target:</strong> Clojure 1.12 (<code>:clj</code>), 100% pure functional core (ZERO I/O, ZERO mutable atoms, ZERO external deps beyond stdlib, <code>clojure.spec.alpha</code>, and <code>clojure.test.check</code>). Must pass Clojent SCI + JVM <code>clojure -M:test</code>, deep-module depth &gt;= 2.5, docstrings on all fns, and <code>s/fdef</code> immediately above every <code>defn</code> and <code>defn-</code>.</p>
+<p><strong>Deliverables (3 deep modules + 3 test suites):</strong> <code>src/aethel/algebra.clj</code> + <code>test/aethel/algebra_test.clj</code>; <code>src/aethel/dice.clj</code> + <code>test/aethel/dice_test.clj</code>; <code>src/aethel/contracts.clj</code> + <code>test/aethel/contracts_test.clj</code>.</p>
+
+<h2>Architecture Overview</h2>
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="470" viewBox="0 0 940 470">
+  <rect x="0" y="0" width="940" height="470" rx="16" fill="#0F141E"/>
+  <text x="24" y="34" font-family="sans-serif" font-size="16" font-weight="700" fill="#F5EFE6">Aethel v2 · Slice S1 Core Substrate</text>
+  <text x="916" y="34" font-family="monospace" font-size="11" fill="#9FB0C8" text-anchor="end">aethel.algebra · aethel.dice · aethel.contracts</text>
+  <line x1="24" y1="46" x2="916" y2="46" stroke="#253146" stroke-width="1"/>
+
+  <rect x="20" y="60" width="290" height="390" rx="12" fill="#161E2D" stroke="#2C3A52" stroke-width="1.5"/>
+  <text x="36" y="86" font-family="sans-serif" font-size="13" font-weight="700" fill="#F5EFE6">1. Universe Algebra (K &gt; M &gt; A &gt; K)</text>
+  <text x="36" y="103" font-family="monospace" font-size="10" fill="#8EA2BE">m+k+a = 1.0, m,k,a &gt; 0 · :scale 1..10</text>
+  <line x1="165" y1="148" x2="86" y2="256" stroke="#E8834A" stroke-width="2.5"/>
+  <line x1="86" y1="256" x2="244" y2="256" stroke="#7EB693" stroke-width="2.5"/>
+  <line x1="244" y1="256" x2="165" y2="148" stroke="#8FA8F2" stroke-width="2.5"/>
+  <polygon points="120,210 123,195 133,202" fill="#E8834A"/>
+  <polygon points="173,256 159,250 159,262" fill="#7EB693"/>
+  <polygon points="199,194 201,209 211,202" fill="#8FA8F2"/>
+  <circle cx="165" cy="148" r="28" fill="#3B2118" stroke="#E8834A" stroke-width="2"/>
+  <text x="165" y="145" font-family="sans-serif" font-size="11" font-weight="700" fill="#FFD4BA" text-anchor="middle">Kinturgy</text>
+  <text x="165" y="158" font-family="monospace" font-size="8.5" fill="#E8834A" text-anchor="middle">Energy</text>
+  <circle cx="86" cy="256" r="28" fill="#183026" stroke="#7EB693" stroke-width="2"/>
+  <text x="86" y="253" font-family="sans-serif" font-size="11" font-weight="700" fill="#D4F5E2" text-anchor="middle">Materia</text>
+  <text x="86" y="266" font-family="monospace" font-size="8.5" fill="#7EB693" text-anchor="middle">Matter</text>
+  <circle cx="244" cy="256" r="28" fill="#1C2440" stroke="#8FA8F2" stroke-width="2"/>
+  <text x="244" y="253" font-family="sans-serif" font-size="11" font-weight="700" fill="#DCE5FF" text-anchor="middle">Aethel</text>
+  <text x="244" y="266" font-family="monospace" font-size="8.5" fill="#8FA8F2" text-anchor="middle">Spacetime</text>
+  <text x="82" y="192" font-family="sans-serif" font-size="9" fill="#F2B088" text-anchor="middle">burns /</text>
+  <text x="82" y="203" font-family="sans-serif" font-size="9" fill="#F2B088" text-anchor="middle">shatters</text>
+  <text x="165" y="274" font-family="sans-serif" font-size="9" fill="#A9DBBC" text-anchor="middle">anchors / pins</text>
+  <text x="248" y="192" font-family="sans-serif" font-size="9" fill="#B8C8FA" text-anchor="middle">disperses /</text>
+  <text x="248" y="203" font-family="sans-serif" font-size="9" fill="#B8C8FA" text-anchor="middle">outlasts</text>
+  <rect x="34" y="294" width="262" height="140" rx="8" fill="#101622" stroke="#263348" stroke-width="1"/>
+  <text x="46" y="314" font-family="sans-serif" font-size="11" font-weight="700" fill="#F5EFE6">Diegetic physics-cue Output</text>
+  <text x="46" y="332" font-family="monospace" font-size="9.5" fill="#E8834A">:energy-overwhelming-matter</text>
+  <text x="46" y="345" font-family="sans-serif" font-size="9.5" fill="#9FB0C8">searing, cracking, rapid yield</text>
+  <text x="46" y="366" font-family="monospace" font-size="9.5" fill="#7EB693">:matter-anchoring-spacetime</text>
+  <text x="46" y="379" font-family="sans-serif" font-size="9.5" fill="#9FB0C8">heavy, rooted, stubborn hold</text>
+  <text x="46" y="400" font-family="monospace" font-size="9.5" fill="#8FA8F2">:spacetime-dispersing-energy</text>
+  <text x="46" y="413" font-family="sans-serif" font-size="9.5" fill="#9FB0C8">eerie calm, distance swallowing force</text>
+  <text x="46" y="428" font-family="monospace" font-size="9" fill="#7C8EA8">(|adv| &lt; 0.15 -&gt; :balanced-contest)</text>
+
+  <rect x="325" y="60" width="290" height="390" rx="12" fill="#161E2D" stroke="#2C3A52" stroke-width="1.5"/>
+  <text x="341" y="86" font-family="sans-serif" font-size="13" font-weight="700" fill="#F5EFE6">2. Fortune &amp; Folly (10 Symmetric Bands)</text>
+  <text x="341" y="103" font-family="monospace" font-size="10" fill="#8EA2BE">2d20 invisible · margin x counter-force</text>
+  <rect x="339" y="118" width="262" height="114" rx="8" fill="#132620" stroke="#2D6A54" stroke-width="1"/>
+  <text x="351" y="136" font-family="sans-serif" font-size="11" font-weight="700" fill="#9AE6C2">:fortune (eff-margin &gt; 0)</text>
+  <text x="351" y="155" font-family="monospace" font-size="9.5" fill="#D4F5E2">:clean-triumph</text>
+  <text x="589" y="155" font-family="sans-serif" font-size="9" fill="#8CC9AB" text-anchor="end">margin &gt;= 8, cf &lt; 0.50</text>
+  <text x="351" y="174" font-family="monospace" font-size="9.5" fill="#F7D794">:hard-won-with-complication</text>
+  <text x="589" y="174" font-family="sans-serif" font-size="9" fill="#D9B775" text-anchor="end">cf &gt;= 0.65</text>
+  <text x="351" y="193" font-family="monospace" font-size="9.5" fill="#D4F5E2">:solid-success</text>
+  <text x="589" y="193" font-family="sans-serif" font-size="9" fill="#8CC9AB" text-anchor="end">margin &gt;= 4</text>
+  <text x="351" y="212" font-family="monospace" font-size="9.5" fill="#B2D9C6">:quiet-edge</text>
+  <text x="589" y="212" font-family="sans-serif" font-size="9" fill="#8CC9AB" text-anchor="end">otherwise</text>
+  <rect x="339" y="242" width="262" height="68" rx="8" fill="#2A2416" stroke="#9C7A32" stroke-width="1"/>
+  <text x="351" y="260" font-family="sans-serif" font-size="11" font-weight="700" fill="#F7D794">:clash (eff-margin == 0 · No Bias)</text>
+  <text x="351" y="279" font-family="monospace" font-size="9.5" fill="#FFE6B3">:dramatic-clash</text>
+  <text x="589" y="279" font-family="sans-serif" font-size="9" fill="#D9B775" text-anchor="end">intensity &gt;= 0.65</text>
+  <text x="351" y="297" font-family="monospace" font-size="9.5" fill="#E8CFA0">:tense-stalemate</text>
+  <text x="589" y="297" font-family="sans-serif" font-size="9" fill="#D9B775" text-anchor="end">intensity &lt; 0.65</text>
+  <rect x="339" y="320" width="262" height="114" rx="8" fill="#29171C" stroke="#853445" stroke-width="1"/>
+  <text x="351" y="338" font-family="sans-serif" font-size="11" font-weight="700" fill="#F5A3B3">:folly (eff-margin &lt; 0)</text>
+  <text x="351" y="357" font-family="monospace" font-size="9.5" fill="#F5A3B3">:catastrophic-folly</text>
+  <text x="589" y="357" font-family="sans-serif" font-size="9" fill="#CC7C8D" text-anchor="end">margin &lt;= -8, cf &lt; 0.50</text>
+  <text x="351" y="376" font-family="monospace" font-size="9.5" fill="#F7D794">:setback-with-silver-lining</text>
+  <text x="589" y="376" font-family="sans-serif" font-size="9" fill="#D9B775" text-anchor="end">cf &gt;= 0.65</text>
+  <text x="351" y="395" font-family="monospace" font-size="9.5" fill="#F5C2CC">:costly-mishap</text>
+  <text x="589" y="395" font-family="sans-serif" font-size="9" fill="#CC7C8D" text-anchor="end">margin &lt;= -4</text>
+  <text x="351" y="414" font-family="monospace" font-size="9.5" fill="#D9AAB4">:narrow-setback</text>
+  <text x="589" y="414" font-family="sans-serif" font-size="9" fill="#CC7C8D" text-anchor="end">otherwise</text>
+
+  <rect x="630" y="60" width="290" height="390" rx="12" fill="#161E2D" stroke="#2C3A52" stroke-width="1.5"/>
+  <text x="646" y="86" font-family="sans-serif" font-size="13" font-weight="700" fill="#F5EFE6">3. Zero-Trust Contracts &amp; Audit</text>
+  <text x="646" y="103" font-family="monospace" font-size="10" fill="#8EA2BE">Invariants #1, #9, #10 · Non-destructive</text>
+  <rect x="644" y="118" width="262" height="72" rx="8" fill="#101622" stroke="#364663" stroke-width="1"/>
+  <text x="656" y="136" font-family="sans-serif" font-size="10.5" font-weight="700" fill="#C9D7EB">Internal ECS State (Hidden)</text>
+  <text x="656" y="153" font-family="monospace" font-size="8.2" fill="#8EA2BE">raw 2d20 · M/K/A floats · true names</text>
+  <text x="656" y="167" font-family="monospace" font-size="8.2" fill="#8EA2BE">dormant arcs · hidden boons · clock</text>
+  <text x="656" y="181" font-family="monospace" font-size="8.2" fill="#E8834A">:seed/entailments {:must-satisfy :must-forbid}</text>
+  <line x1="775" y1="190" x2="775" y2="208" stroke="#7EB693" stroke-width="2"/>
+  <polygon points="775,212 769,202 781,202" fill="#7EB693"/>
+  <rect x="644" y="214" width="262" height="76" rx="8" fill="#162A24" stroke="#3A8C6E" stroke-width="1.5"/>
+  <text x="656" y="232" font-family="sans-serif" font-size="10.5" font-weight="700" fill="#9AE6C2">Zero-Trust Projection Packet</text>
+  <text x="656" y="249" font-family="monospace" font-size="8.2" fill="#D4F5E2">::narrative-cues {:outcome-band :physics-cue}</text>
+  <text x="656" y="263" font-family="monospace" font-size="8.2" fill="#D4F5E2">:display (known-name OR sensory descriptor)</text>
+  <text x="656" y="277" font-family="monospace" font-size="8.2" fill="#D4F5E2">:player/foreground-focus (dormant OMITTED)</text>
+  <line x1="775" y1="290" x2="775" y2="308" stroke="#8FA8F2" stroke-width="2"/>
+  <polygon points="775,312 769,302 781,302" fill="#8FA8F2"/>
+  <rect x="644" y="314" width="262" height="122" rx="8" fill="#1C2238" stroke="#576EC2" stroke-width="1.5"/>
+  <text x="656" y="331" font-family="sans-serif" font-size="10.5" font-weight="700" fill="#DCE5FF">audit-third-wall (Pure, Non-Mutating)</text>
+  <text x="656" y="346" font-family="monospace" font-size="8.5" fill="#B8C8FA">Returns {:ok? bool :violations [...]}</text>
+  <text x="656" y="362" font-family="monospace" font-size="8.2" fill="#DCE5FF">1. :keyword-leak</text>
+  <text x="782" y="362" font-family="monospace" font-size="8.2" fill="#DCE5FF">2. :unintroduced-name</text>
+  <text x="656" y="376" font-family="monospace" font-size="8.2" fill="#DCE5FF">3. :dice-jargon</text>
+  <text x="782" y="376" font-family="monospace" font-size="8.2" fill="#DCE5FF">4. :unlearned-algebra</text>
+  <text x="656" y="390" font-family="monospace" font-size="8.2" fill="#DCE5FF">5. :amnesia-flashback</text>
+  <text x="782" y="390" font-family="monospace" font-size="8.2" fill="#DCE5FF">6. :agency-menu</text>
+  <text x="656" y="404" font-family="monospace" font-size="8.2" fill="#DCE5FF">7. :trait-slug</text>
+  <text x="782" y="404" font-family="monospace" font-size="8.2" fill="#DCE5FF">8. :dormant-hook-leak</text>
+  <text x="656" y="424" font-family="sans-serif" font-size="9" fill="#9AE6C2">Never mangles normal prose ("die", "rolls")</text>
+</svg>
+
+<h2>1. Universe Algebra (<code>aethel.algebra</code>)</h2>
+<p><strong>Materia</strong> (mass/density), <strong>Kinturgy</strong> (heat/motion/growth), <strong>Aethel</strong> (age/span/persistence); cycle <strong>K &gt; M &gt; A &gt; K</strong>.</p>
+<ul>
+  <li><code>(normalize-composition comp-map)</code>: Validates <code>{:materia m :kinturgy k :aethel a}</code> (rejects nil/non-map/missing/NaN/Infinity/<code>&lt;= 0</code> via <code>ex-info {:kind :invalid-composition}</code>); returns strictly positive doubles summing to <code>1.0</code> (&plusmn;<code>1e-9</code>).</li>
+  <li><code>(make-signature sig-map)</code>: Normalizes composition and checks finite <code>:scale</code> in <code>[1.0, 10.0]</code> (else <code>ex-info {:kind :invalid-scale}</code>); returns normalized map with <code>:scale (double s)</code>.</li>
+  <li><code>(rps-advantage actor-sig target-sig)</code>: Normalizes both inputs and evaluates <code>(+ (- (* kA mT) (* mA kT)) (- (* aA kT) (* kA aT)) (- (* mA aT) (* aA mT)))</code> in <code>[-1.0, 1.0]</code> (self-zero, antisymmetric &plusmn;<code>1e-9</code>).</li>
+  <li><code>(blend-signatures sig-a sig-b weight-a)</code>: Linearly blends two validated signatures (composition + scale); rejects non-finite <code>weight-a</code> outside <code>[0.0, 1.0]</code> via <code>ex-info</code>.</li>
+  <li><code>(physics-cue actor-sig target-sig)</code>: Pure narrator-safe cue (zero floats, zero <code>kinturgy</code>/<code>materia</code>/<code>aethel</code> strings). Normalizes both, computes <code>adv = (rps-advantage actor-sig target-sig)</code>. If <code>(&lt; (Math/abs adv) 0.15)</code> returns <code>:balanced-contest</code>. Else picks max aligned term <code>(* (if (pos? adv) 1.0 -1.0) term)</code> across <code>km = kA*mT - mA*kT</code>, <code>ma = mA*aT - aA*mT</code>, <code>ak = aA*kT - kA*aT</code> (tie-break <code>km, ma, ak</code>) -&gt; <code>:energy-overwhelming-matter</code> | <code>:matter-anchoring-spacetime</code> | <code>:spacetime-dispersing-energy</code>.</li>
+  <li><code>(coupling-summary actor-sig target-sig)</code>: Validates both via <code>make-signature</code>; returns <code>:rps-adv</code>, <code>:scale-delta</code> (<code>scaleA - scaleT</code>), <code>:overwhelming?</code> (<code>|scale-delta| &gt;= 5.0</code>), <code>:advantage-side</code> (<code>:actor</code> if <code>&gt;= 0.15</code>, <code>:target</code> if <code>&lt;= -0.15</code>, else <code>:even</code>), <code>:physics-cue</code> (via <code>physics-cue</code>), and <code>:dice-modifier</code>: symmetric half-away-from-zero int (NOT <code>Math/round</code>!) <code>(* (if (neg? x) -1 1) (long (Math/floor (+ (Math/abs x) 0.5))))</code> on <code>(+ (* 4.0 rps-adv) (* 1.5 (max -4.0 (min 4.0 scale-delta))))</code> clamped to <code>[-10, 10]</code>. Swapping inputs strictly negates <code>:dice-modifier</code>.</li>
+</ul>
+
+<h2>2. State-Coupled Fortune &amp; Folly (<code>aethel.dice</code>)</h2>
+<table>
+  <thead><tr><th><code>:direction</code></th><th>Precedence Condition</th><th><code>:outcome-band</code></th><th>Meaning</th></tr></thead>
+  <tbody>
+    <tr><td><code>:clash</code></td><td><code>eff-margin == 0</code>, <code>intensity &gt;= 0.65</code></td><td><code>:dramatic-clash</code></td><td>High-energy deadlock / double-edged twist</td></tr>
+    <tr><td><code>:clash</code></td><td><code>eff-margin == 0</code>, <code>intensity &lt; 0.65</code></td><td><code>:tense-stalemate</code></td><td>Quiet standoff; neither side yields</td></tr>
+    <tr><td><code>:fortune</code></td><td>1) <code>margin &gt;= 8</code>, <code>cf &lt; 0.50</code></td><td><code>:clean-triumph</code></td><td>Decisive, uncontested win</td></tr>
+    <tr><td><code>:fortune</code></td><td>2) <code>cf &gt;= 0.65</code></td><td><code>:hard-won-with-complication</code></td><td>Success with sharp cost / counter-blow</td></tr>
+    <tr><td><code>:fortune</code></td><td>3) <code>margin &gt;= 4</code></td><td><code>:solid-success</code></td><td>Clear progress without severe blowback</td></tr>
+    <tr><td><code>:fortune</code></td><td>4) otherwise</td><td><code>:quiet-edge</code></td><td>Modest opening or subtle upper hand</td></tr>
+    <tr><td><code>:folly</code></td><td>1) <code>margin &lt;= -8</code>, <code>cf &lt; 0.50</code></td><td><code>:catastrophic-folly</code></td><td>Severe, unambiguous failure</td></tr>
+    <tr><td><code>:folly</code></td><td>2) <code>cf &gt;= 0.65</code></td><td><code>:setback-with-silver-lining</code></td><td>Fails, yet Fortune cushions / opens a door</td></tr>
+    <tr><td><code>:folly</code></td><td>3) <code>margin &lt;= -4</code></td><td><code>:costly-mishap</code></td><td>Clear setback with tangible friction</td></tr>
+    <tr><td><code>:folly</code></td><td>4) otherwise</td><td><code>:narrow-setback</code></td><td>Minor slip or stalled attempt</td></tr>
+  </tbody>
+</table>
+<ul>
+  <li><code>(stakes-warranted? action-ctx)</code>: Nil-safe. Returns <code>{:warranted? false :reason kw}</code> (<code>:uncontested-observation</code> or <code>:routine-dialogue</code>) when <code>:contested?</code> is falsy, <code>(or (:risk-level action-ctx) :none)</code> is <code>:none</code>, and <code>:action-kind</code> is in <code>#{:observe :listen :speak-casual :rest-safe}</code>; else <code>{:warranted? true :reason :contested-or-risky}</code>.</li>
+  <li><code>(roll-2d20 rng-fn)</code>: Calls <code>(rng-fn 20)</code> twice (ints <code>0..19</code>) -&gt; <code>{:raw-fortune (inc f) :raw-folly (inc fo)}</code>; throws <code>ex-info</code> on invalid fn or out-of-range outputs.</li>
+  <li><code>(evaluate-roll raw-fortune raw-folly modifiers algebra-coupling)</code>: Validates ints <code>1..20</code>; clamps <code>mod-total = (max -12 (min 12 (+ state-mod (or (:dice-modifier algebra-coupling) 0))))</code>; computes <code>eff-margin = raw-fortune + mod-total - raw-folly</code>, <code>intensity = (raw-fortune + raw-folly) / 40.0</code>, <code>cf = min(raw-fortune, raw-folly) / 20.0</code>, <code>direction</code>, <code>outcome-band</code>, <code>intensity-tier</code> (<code>:high</code> &gt;= 0.70, <code>:moderate</code> &gt;= 0.40, else <code>:low</code>), <code>friction-present?</code> (<code>folly</code>, <code>clash</code>, or <code>cf &gt;= 0.50</code>). Returns <code>{:rolled? true :dice {...} :modifiers (vec modifiers) :mod-total mod-total :outcome-band band :narrative-cues {:outcome-band band :intensity-tier intensity-tier :friction-present? friction-present? :physics-cue (or (:physics-cue algebra-coupling) :balanced-contest)}}</code>.</li>
+  <li><code>(resolve-action action-ctx rng-fn)</code>: If unwarranted, skips <code>rng-fn</code> and returns <code>{:rolled? false :reason reason :narrative-cues {:outcome-band :uncontested :intensity-tier :low :friction-present? false :physics-cue :none}}</code>; else rolls and evaluates.</li>
+</ul>
+
+<h2>3. Canonical Domain Contracts &amp; Invariant Auditors (<code>aethel.contracts</code>)</h2>
+<ul>
+  <li><strong>Spec Registry (2-arg <code>s/def</code>, namespace-qualified keys):</strong> <code>::location-path</code> (non-empty kw vec), <code>::play-scale</code> (<code>#{:intimate :local :regional :realm}</code>), <code>::dream-axis</code> (<code>#{:identity :station :inventory :companion :boons :aptitudes}</code>), <code>::life-path</code> (<code>#{:martial :mercantile :domestic :courtly :sovereign :arcane}</code>), <code>::arc-state</code> (<code>#{:dormant :ambient :active :foreground}</code>), <code>::beat-kind</code> (<code>#{:promise :betrayal :oath :discovery :injury :union :founding :debt}</code>), <code>::bodily-state</code> (<code>#{:fever-bound :fever-weak :wounded :fatigued :hale}</code>), <code>::posture</code> (<code>#{:lying :sitting :standing :kneeling :mounted}</code>), <code>::physics-cue</code> (<code>#{:energy-overwhelming-matter :matter-anchoring-spacetime :spacetime-dispersing-energy :balanced-contest :none}</code>), <code>::world-clock</code>, <code>::scene-projection</code>, <code>::narrator-output</code>; plus S4/S5/S6 hooks <code>:seed/entailments</code> (<code>{:must-satisfy set-of-kws :must-forbid set-of-kws}</code>), <code>:player/foreground-focus</code> (<code>{:target any :intent kw :arc ::life-path}</code>), and <code>::narrative-cues</code> (<code>{:outcome-band kw :intensity-tier kw :friction-present? bool :physics-cue ::physics-cue}</code>, opt <code>:friction</code>).</li>
+  <li><code>(derive-clock epoch-min)</code>: Non-neg int -&gt; <code>{:epoch-min :day-min :time-of-day :day-of-year :season :year}</code> (360d years, 90d seasons <code>:spring</code>/<code>:summer</code>/<code>:autumn</code>/<code>:winter</code>, 6 day bands: <code>:night</code> [0,300), <code>:dawn</code> [300,420), <code>:morning</code> [420,660), <code>:noon</code> [660,840), <code>:afternoon</code> [840,1080), <code>:dusk</code> [1080,1260), <code>:night</code> [1260,1440)); throws <code>ex-info</code> on invalid input.</li>
+  <li><code>(check-entailments entailments present-tags)</code> (<strong>Inv #9</strong>): Checks <code>:seed/entailments</code> against realized tags (nil-safe) -&gt; <code>{:satisfied? bool :missing #{...} :forbidden-present #{...}}</code>.</li>
+  <li><code>(valid-scene-projection? proj)</code> (<strong>Inv #1 &amp; #10</strong>): True iff conforms to <code>::scene-projection</code> AND (1) no <code>:present</code> entry has <code>:entity/name</code> when <code>:known-name</code> is <code>nil</code>; (2) no raw <code>:dice</code> or <code>:mka</code> numeric map anywhere inside <code>proj</code>; (3) no arc in <code>(:arcs proj)</code> has <code>:arc/state :dormant</code>.</li>
+  <li><code>(audit-third-wall text ctx)</code> (<strong>Non-Destructive 8-Gate Auditor</strong>): Throws <code>ex-info</code> if <code>text</code> is not a string; nil-safe <code>ctx</code>. Never mutates text; returns <code>{:ok? bool :violations [{:kind kw :match str}]}</code> checking: (1) <code>:keyword-leak</code> bare Clojure keywords <code>(?&lt;![A-Za-z0-9]):[a-z][a-z0-9_-]*(?:/[a-z][a-z0-9_-]*)?</code> (ignores <code>06:30</code> &amp; <code>"said: run"</code>); (2) <code>:unintroduced-name</code> case-insensitive word-boundary match from <code>(:forbidden-names ctx)</code>; (3) <code>:dice-jargon</code> explicit engine terms only (<code>d20</code>, <code>2d20</code>, <code>twenty-sided</code>, <code>fortune die</code>, <code>folly die</code>, <code>dice roll</code>, <code>roll for</code>, <code>hit points</code>, <code>stat block</code>, <code>skill check</code>, <code>game mechanic</code>, <code>odoyle</code>, <code>ecs</code>, <code>edn</code> — never <code>"die"</code>, <code>"rolls"</code>, <code>"fortune"</code>, <code>"folly"</code>); (4) <code>:unlearned-algebra</code> (<code>kinturgy</code>, <code>materia</code>, <code>aethel</code> when <code>(:knows-algebra-terms? ctx)</code> is falsy); (5) <code>:amnesia-flashback</code> internal pre-fever memory recovery when <code>(:amnesia-locked? ctx)</code> is truthy (e.g. <code>"you remember your childhood"</code>, <code>"memories of your past life flood back"</code>; allows external letter/scar clues); (6) <code>:agency-menu</code> meta choice prompts (<code>"What do you do?"</code>, <code>"Choose an option:"</code>, <code>"[Option A]"</code>, consecutive numbered <code>1. ... \n 2. ...</code>); (7) <code>:trait-slug</code> from <code>(:forbidden-slugs ctx)</code>; (8) <code>:dormant-hook-leak</code> from <code>(:forbidden-hooks ctx)</code>.</li>
+</ul>
+
+<h2>4. Mandatory Verification &amp; <code>clojure.test.check</code> Laws</h2>
+<ol>
+  <li><strong>Algebra symmetry &amp; bounds:</strong> Generated positive triples/scales satisfy <code>|rps-advantage(A,B)+rps-advantage(B,A)| &lt; 1e-9</code>, self-zero, bounds <code>[-1,1]</code>, and exact negation of <code>:dice-modifier</code> on swap (incl. half-integers).</li>
+  <li><strong>Calibration &amp; <code>physics-cue</code>:</strong> K vs M = <code>+1.0</code> (<code>:energy-overwhelming-matter</code>), M vs A = <code>+1.0</code> (<code>:matter-anchoring-spacetime</code>), A vs K = <code>+1.0</code> (<code>:spacetime-dispersing-energy</code>), <code>|adv| &lt; 0.15</code> -&gt; <code>:balanced-contest</code>; Fire vs young Tree &gt;&gt; Axe vs Tree; Fire vs Ancient Tree &lt; Fire vs young Tree.</li>
+  <li><strong>Dice mirror symmetry:</strong> Swapping <code>(f,fo)</code> and negating <code>mod</code> + coupling mirrors <code>:direction</code> and <code>:outcome-band</code>; ties -&gt; <code>:clash</code>; uncontested skips <code>rng-fn</code>.</li>
+  <li><strong>Clock monotonicity:</strong> Non-neg <code>epoch-min</code> + pos <code>dt</code> -&gt; valid clock, non-decreasing year.</li>
+  <li><strong>Invariants #1/#9/#10 &amp; 8-gate audit:</strong> <code>audit-third-wall</code> passes natural prose (<code>"die"</code>, <code>"rolls"</code>, <code>"fortune"</code>, <code>"folly"</code>, <code>"06:30"</code>, external letter clues) and catches all 8 violation kinds; <code>valid-scene-projection?</code> blocks leaked names, raw dice, and <code>:dormant</code> arcs; <code>check-entailments</code> blocks <code>:noble</code> waking in an <code>:alley</code>.</li>
+</ol>
+</section>
+</body>
+</html>
