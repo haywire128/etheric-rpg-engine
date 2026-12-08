@@ -17,7 +17,7 @@ Full ground-up Clojure 1.12 rewrite of the headless AI-driven text RPG engine, s
 
 | Slice | Namespaces | Status |
 |---|---|---|
-| **S1** | `aethel.algebra`, `aethel.dice`, `aethel.contracts` | Prompt ready (`docs/prompts/s1-algebra-and-dice.html`) |
+| **S1** | `aethel.algebra`, `aethel.dice`, `aethel.contracts` | Verified (`28 tests / 184 assertions`, `173 specs`, zero regex, Clojent portfolio `94%` / `09076835fcbb`) |
 | **S2** | `aethel.world` (`odoyle-rules` + event log) | Preplanned |
 | **S3** | `aethel.simula` (5-axis taxonomy + Double-Critic) | Preplanned |
 | **S4** | `aethel.dream` (5-beat fever-dream genesis) | Preplanned |
