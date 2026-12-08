@@ -350,6 +350,44 @@
   [s]
   (string/lower-case (string/trim s)))
 
+(def ^:private honorific-prefixes
+  "Title prefixes skipped when comparing primary given names for uniqueness."
+  #{"lord" "lady" "sir" "dame" "master" "mistress" "brother" "sister"
+    "father" "mother" "captain" "elder" "old" "young" "goodman" "goodwife"})
+
+(s/fdef split-name-words
+  :args (s/cat :s string?)
+  :ret (s/coll-of string? :kind vector?))
+
+(defn- ^:pure split-name-words
+  "Zero-regex word splitter extracting lowercased alphanumeric/hyphen name tokens."
+  [s]
+  (let [n (count s)]
+    (loop [i 0
+           cur (StringBuilder.)
+           out []]
+      (if (>= i n)
+        (if (pos? (.length cur))
+          (conj out (string/lower-case (.toString cur)))
+          out)
+        (let [ch (.charAt s i)]
+          (if (or (Character/isLetterOrDigit ch) (= ch \') (= ch \-))
+            (do (.append cur ch) (recur (inc i) cur out))
+            (if (pos? (.length cur))
+              (recur (inc i) (StringBuilder.) (conj out (string/lower-case (.toString cur))))
+              (recur (inc i) cur out))))))))
+
+(s/fdef primary-given-name
+  :args (s/cat :s string?)
+  :ret (s/nilable string?))
+
+(defn- ^:pure primary-given-name
+  "Extracts the primary given-name token from an entity name, skipping honorifics."
+  [s]
+  (let [words (split-name-words s)]
+    (or (first (remove honorific-prefixes words))
+        (first words))))
+
 (s/fdef normalize-entailments
   :args (s/cat :entailments (s/nilable ::entailments-input))
   :ret :seed/entailments)
@@ -760,9 +798,17 @@
         forbidden-hits (cset/intersection (:must-forbid entailments) eff-tags)
         no-forbid? (empty? forbidden-hits)
         existing-norm (set (map normalize-text (filter string? (:existing-names ctx))))
+        existing-given (into #{} (keep primary-given-name) existing-norm)
         cand-names (collect-candidate-names candidate)
-        internal-dup? (not= (count cand-names) (count (set cand-names)))
-        external-dup? (boolean (some existing-norm cand-names))
+        cand-given (into #{} (keep primary-given-name) cand-names)
+        npc-list (if (coll? (:npcs candidate)) (:npcs candidate) [])
+        primary-entity-givens (vec (keep primary-given-name
+                                         (concat (when (string? (:name candidate)) [(:name candidate)])
+                                                 (keep #(when (and (map? %) (string? (:name %))) (:name %)) npc-list))))
+        internal-dup? (or (not= (count cand-names) (count (set cand-names)))
+                          (not= (count primary-entity-givens) (count (set primary-entity-givens))))
+        external-dup? (or (boolean (some existing-norm cand-names))
+                          (boolean (some existing-given cand-given)))
         no-dups? (and (not internal-dup?) (not external-dup?))
         traits (if (set? (:traits candidate)) (:traits candidate) #{})
         siblings (filter set? (:sibling-trait-sets ctx))
