@@ -16,7 +16,7 @@ Priority #1 is **never breaking cohesiveness or immersiveness** across unbounded
 
 ```
 src/aethel/
-├── contracts.clj        (S1 — Pure SCI-verifiable specs, EAV schemas, 3rd-wall auditor)
+├── contracts.clj        (S1 — Pure SCI-verifiable EDN specs, zero-regex validators & Semantic Critic contract)
 ├── algebra.clj          (S1 — Pure Kinturgy/Materia/Aethel simplex + RPS + scale math)
 ├── dice.clj             (S1 — Pure state-coupled 2d20 Fortune & Folly + stakes gate)
 ├── world.clj            (S2 — odoyle-rules RETE session, 9 rule groups, atomic snapshots, event log)
@@ -169,7 +169,7 @@ All 16 functions are preloaded into a strict allowlisted SCI context (zero JVM i
 ### Group E — Fever-Dream Genesis & Bounded Sub-Agent Invocation
 14. `(record-dream-choice! s {:axis kw :value any :confidence kw})` → Records optional fever-dream seed (`:identity`, `:station`, `:inventory`, `:companion`, `:boons`, `:aptitudes`) and advances beat readiness.
 15. `(wake-up! s)` → Coherently fills any unchosen optional axes from world seed + fever motif, locks `:player/amnesia-locked? true`, initializes starter Simula locale + attendants matching player station/companion, transitions `:world/phase` to `:awake`.
-16. `(invoke-role role-kw bounded-ctx)` → Calls one of the narrow sub-agents (`:dream-weaver`, `:simula-weaver`, `:precommit-critic`, `:narrator-oracle`, `:trajectory-witness`) with strict `clojure.spec.alpha` EDN validation and non-destructive `audit-third-wall` check (silent bounded retry on violation).
+16. `(invoke-role role-kw bounded-ctx)` → Calls one of the narrow sub-agents (`:dream-weaver`, `:simula-weaver`, `:precommit-critic`, `:narrator-oracle`, `:trajectory-witness`) with strict `clojure.spec.alpha` EDN validation (`valid-narrator-output?` / `valid-critic-verdict?`, ZERO regex on LLM prose) and Semantic Critic verification (silent bounded retry on violation).
 
 ---
 
@@ -177,7 +177,7 @@ All 16 functions are preloaded into a strict allowlisted SCI context (zero JVM i
 
 | # | Root LLM Limitation | Structural Countermeasure | Automated S6 Playtest Assertion |
 |---|---|---|---|
-| 1 | **Epistemic Leakage** (names, lore, dice/traits) | Zero-trust `perceive-scene` strips unintroduced names, locked hooks, dice numbers & keywords | `audit-third-wall` passes 100% of turns; zero unintroduced NPC names or raw mechanical tokens |
+| 1 | **Epistemic Leakage** (names, lore, dice/traits) | Zero-trust `perceive-scene` (`valid-scene-projection?`) strips unintroduced names, locked hooks, dice numbers & keywords; zero regex on LLM prose | `valid-scene-projection?`, `valid-narrator-output?`, and Semantic Critic `::critic-verdict` pass 100% of turns |
 | 2 | **Spatial / Bodily / Companion Drift** | O'Doyle posture/zone/companion invariant rules in `propose-transition!` | Zero teleportation while `:fever-bound`; every `:companion/status :present` stays anchored |
 | 3 | **Multi-Hop Telephone Game** | Single prose author (`narrator-oracle`) + immutable entity descriptors & pronouns | Zero pronoun flips or descriptor contradictions across consecutive turns |
 | 4 | **Sycophancy & Cozy-Trope Loops** | Binding M/K/A + Fortune/Folly outcome bands, NPC priority collisions, repeat-decay & motif cooldown | Folly rolls & priority collisions produce observable friction; motif echo rate below ceiling |
@@ -248,7 +248,7 @@ Every slice is authored as a standalone HTML+SVG specification, audited via `clo
 
 | Slice | Namespaces | Scope | Verification Gate |
 |---|---|---|---|
-| **S1** | `aethel.contracts`, `aethel.algebra`, `aethel.dice` | Core specs, M/K/A simplex/RPS/scale math, symmetric 2d20 Fortune & Folly, concept-aware 3rd-wall auditor | 100% Clojent SCI + `test.check` antisymmetry, simplex & dice-mirror laws |
+| **S1** | `aethel.contracts`, `aethel.algebra`, `aethel.dice` | Core EDN specs, M/K/A simplex/RPS/scale math + `physics-cue`, symmetric 2d20 Fortune & Folly, zero-regex EDN validators & `::critic-verdict` | 100% Clojent SCI + `test.check` antisymmetry, simplex, dice-mirror & zero-regex EDN laws |
 | **S2** | `aethel.world` | `odoyle-rules` RETE engine (all 9 rule groups), atomic snapshot/rollback, append-only EDN event log + replay | Clojent SCI pure IR + JVM `odoyle-rules` integration & determinism replay |
 | **S3** | `aethel.simula` | 5-axis orthogonal taxonomy graph, complexification wiring, lazy staleness tracker, Double-Critic gate | Clojent SCI + portfolio mutation & adversarial nil/contradiction tests |
 | **S4** | `aethel.dream` | 5-beat fever-dream state machine, optional-axis collector, coherent default filler, amnesia lock handoff | Clojent SCI + exhaustive test across all 2⁶ optional-axis subset combinations |

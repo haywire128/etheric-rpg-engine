@@ -7,7 +7,7 @@
 <body>
 <section>
 <h1>Aethel RPG Engine v2 — Slice S1: Core Contracts, Universe Algebra &amp; Fortune/Folly</h1>
-<p><strong>Target:</strong> Clojure 1.12 (<code>:clj</code>), 100% pure functional core (ZERO I/O, ZERO mutable atoms, ZERO external deps beyond stdlib, <code>clojure.spec.alpha</code>, and <code>clojure.test.check</code>). Must pass Clojent SCI + JVM <code>clojure -M:test</code>, deep-module depth &gt;= 2.5, docstrings on all fns, and <code>s/fdef</code> immediately above every <code>defn</code> and <code>defn-</code>.</p>
+<p><strong>Target:</strong> Clojure 1.12 (<code>:clj</code>), 100% pure functional core (ZERO I/O, ZERO mutable atoms, ZERO regex matching on LLM prose/responses, ZERO external deps beyond stdlib, <code>clojure.spec.alpha</code>, and <code>clojure.test.check</code>). Must pass Clojent SCI + JVM <code>clojure -M:test</code>, deep-module depth &gt;= 2.5, docstrings on all fns, and <code>s/fdef</code> immediately above every <code>defn</code> and <code>defn-</code>.</p>
 <p><strong>Deliverables (3 deep modules + 3 test suites):</strong> <code>src/aethel/algebra.clj</code> + <code>test/aethel/algebra_test.clj</code>; <code>src/aethel/dice.clj</code> + <code>test/aethel/dice_test.clj</code>; <code>src/aethel/contracts.clj</code> + <code>test/aethel/contracts_test.clj</code>.</p>
 
 <h2>Architecture Overview</h2>
@@ -28,18 +28,18 @@
   <polygon points="199,194 201,209 211,202" fill="#8FA8F2"/>
   <circle cx="165" cy="148" r="28" fill="#3B2118" stroke="#E8834A" stroke-width="2"/>
   <text x="165" y="145" font-family="sans-serif" font-size="11" font-weight="700" fill="#FFD4BA" text-anchor="middle">Kinturgy</text>
-  <text x="165" y="158" font-family="monospace" font-size="8.5" fill="#E8834A" text-anchor="middle">Energy</text>
+  <text x="165" y="159" font-family="monospace" font-size="8.5" fill="#E8834A" text-anchor="middle">Energy</text>
   <circle cx="86" cy="256" r="28" fill="#183026" stroke="#7EB693" stroke-width="2"/>
   <text x="86" y="253" font-family="sans-serif" font-size="11" font-weight="700" fill="#D4F5E2" text-anchor="middle">Materia</text>
-  <text x="86" y="266" font-family="monospace" font-size="8.5" fill="#7EB693" text-anchor="middle">Matter</text>
+  <text x="86" y="267" font-family="monospace" font-size="8.5" fill="#7EB693" text-anchor="middle">Matter</text>
   <circle cx="244" cy="256" r="28" fill="#1C2440" stroke="#8FA8F2" stroke-width="2"/>
   <text x="244" y="253" font-family="sans-serif" font-size="11" font-weight="700" fill="#DCE5FF" text-anchor="middle">Aethel</text>
-  <text x="244" y="266" font-family="monospace" font-size="8.5" fill="#8FA8F2" text-anchor="middle">Spacetime</text>
-  <text x="82" y="192" font-family="sans-serif" font-size="9" fill="#F2B088" text-anchor="middle">burns /</text>
-  <text x="82" y="203" font-family="sans-serif" font-size="9" fill="#F2B088" text-anchor="middle">shatters</text>
-  <text x="165" y="274" font-family="sans-serif" font-size="9" fill="#A9DBBC" text-anchor="middle">anchors / pins</text>
-  <text x="248" y="192" font-family="sans-serif" font-size="9" fill="#B8C8FA" text-anchor="middle">disperses /</text>
-  <text x="248" y="203" font-family="sans-serif" font-size="9" fill="#B8C8FA" text-anchor="middle">outlasts</text>
+  <text x="244" y="267" font-family="monospace" font-size="8.5" fill="#8FA8F2" text-anchor="middle">Spacetime</text>
+  <text x="76" y="190" font-family="sans-serif" font-size="9" fill="#F2B088" text-anchor="middle">burns /</text>
+  <text x="76" y="201" font-family="sans-serif" font-size="9" fill="#F2B088" text-anchor="middle">shatters</text>
+  <text x="165" y="276" font-family="sans-serif" font-size="9" fill="#A9DBBC" text-anchor="middle">anchors / pins</text>
+  <text x="254" y="190" font-family="sans-serif" font-size="9" fill="#B8C8FA" text-anchor="middle">disperses /</text>
+  <text x="254" y="201" font-family="sans-serif" font-size="9" fill="#B8C8FA" text-anchor="middle">outlasts</text>
   <rect x="34" y="294" width="262" height="140" rx="8" fill="#101622" stroke="#263348" stroke-width="1"/>
   <text x="46" y="314" font-family="sans-serif" font-size="11" font-weight="700" fill="#F5EFE6">Diegetic physics-cue Output</text>
   <text x="46" y="332" font-family="monospace" font-size="9.5" fill="#E8834A">:energy-overwhelming-matter</text>
@@ -81,34 +81,30 @@
   <text x="589" y="414" font-family="sans-serif" font-size="9" fill="#CC7C8D" text-anchor="end">otherwise</text>
 
   <rect x="630" y="60" width="290" height="390" rx="12" fill="#161E2D" stroke="#2C3A52" stroke-width="1.5"/>
-  <text x="646" y="86" font-family="sans-serif" font-size="13" font-weight="700" fill="#F5EFE6">3. Zero-Trust Contracts &amp; Audit</text>
-  <text x="646" y="103" font-family="monospace" font-size="10" fill="#8EA2BE">Invariants #1, #9, #10 · Non-destructive</text>
-  <rect x="644" y="118" width="262" height="72" rx="8" fill="#101622" stroke="#364663" stroke-width="1"/>
+  <text x="646" y="86" font-family="sans-serif" font-size="13" font-weight="700" fill="#F5EFE6">3. Zero-Trust Contracts (No Regex)</text>
+  <text x="646" y="103" font-family="monospace" font-size="10" fill="#8EA2BE">Pure EDN specs + Semantic Critic</text>
+  <rect x="644" y="118" width="262" height="76" rx="8" fill="#101622" stroke="#364663" stroke-width="1"/>
   <text x="656" y="136" font-family="sans-serif" font-size="10.5" font-weight="700" fill="#C9D7EB">Internal ECS State (Hidden)</text>
-  <text x="656" y="153" font-family="monospace" font-size="8.2" fill="#8EA2BE">raw 2d20 · M/K/A floats · true names</text>
-  <text x="656" y="167" font-family="monospace" font-size="8.2" fill="#8EA2BE">dormant arcs · hidden boons · clock</text>
-  <text x="656" y="181" font-family="monospace" font-size="8.2" fill="#E8834A">:seed/entailments {:must-satisfy :must-forbid}</text>
-  <line x1="775" y1="190" x2="775" y2="208" stroke="#7EB693" stroke-width="2"/>
-  <polygon points="775,212 769,202 781,202" fill="#7EB693"/>
-  <rect x="644" y="214" width="262" height="76" rx="8" fill="#162A24" stroke="#3A8C6E" stroke-width="1.5"/>
-  <text x="656" y="232" font-family="sans-serif" font-size="10.5" font-weight="700" fill="#9AE6C2">Zero-Trust Projection Packet</text>
-  <text x="656" y="249" font-family="monospace" font-size="8.2" fill="#D4F5E2">::narrative-cues {:outcome-band :physics-cue}</text>
-  <text x="656" y="263" font-family="monospace" font-size="8.2" fill="#D4F5E2">:display (known-name OR sensory descriptor)</text>
-  <text x="656" y="277" font-family="monospace" font-size="8.2" fill="#D4F5E2">:player/foreground-focus (dormant OMITTED)</text>
-  <line x1="775" y1="290" x2="775" y2="308" stroke="#8FA8F2" stroke-width="2"/>
-  <polygon points="775,312 769,302 781,302" fill="#8FA8F2"/>
-  <rect x="644" y="314" width="262" height="122" rx="8" fill="#1C2238" stroke="#576EC2" stroke-width="1.5"/>
-  <text x="656" y="331" font-family="sans-serif" font-size="10.5" font-weight="700" fill="#DCE5FF">audit-third-wall (Pure, Non-Mutating)</text>
-  <text x="656" y="346" font-family="monospace" font-size="8.5" fill="#B8C8FA">Returns {:ok? bool :violations [...]}</text>
-  <text x="656" y="362" font-family="monospace" font-size="8.2" fill="#DCE5FF">1. :keyword-leak</text>
-  <text x="782" y="362" font-family="monospace" font-size="8.2" fill="#DCE5FF">2. :unintroduced-name</text>
-  <text x="656" y="376" font-family="monospace" font-size="8.2" fill="#DCE5FF">3. :dice-jargon</text>
-  <text x="782" y="376" font-family="monospace" font-size="8.2" fill="#DCE5FF">4. :unlearned-algebra</text>
-  <text x="656" y="390" font-family="monospace" font-size="8.2" fill="#DCE5FF">5. :amnesia-flashback</text>
-  <text x="782" y="390" font-family="monospace" font-size="8.2" fill="#DCE5FF">6. :agency-menu</text>
-  <text x="656" y="404" font-family="monospace" font-size="8.2" fill="#DCE5FF">7. :trait-slug</text>
-  <text x="782" y="404" font-family="monospace" font-size="8.2" fill="#DCE5FF">8. :dormant-hook-leak</text>
-  <text x="656" y="424" font-family="sans-serif" font-size="9" fill="#9AE6C2">Never mangles normal prose ("die", "rolls")</text>
+  <text x="656" y="152" font-family="monospace" font-size="8.2" fill="#8EA2BE">raw 2d20 · M/K/A floats · true names</text>
+  <text x="656" y="166" font-family="monospace" font-size="8.2" fill="#8EA2BE">dormant arcs · effects · commitments</text>
+  <text x="656" y="180" font-family="monospace" font-size="8.2" fill="#E8834A">:seed/entailments {:must-satisfy :forbid}</text>
+  <line x1="775" y1="194" x2="775" y2="212" stroke="#7EB693" stroke-width="2"/>
+  <polygon points="775,216 769,206 781,206" fill="#7EB693"/>
+  <rect x="644" y="218" width="262" height="82" rx="8" fill="#162A24" stroke="#3A8C6E" stroke-width="1.5"/>
+  <text x="656" y="236" font-family="sans-serif" font-size="10.5" font-weight="700" fill="#9AE6C2">Zero-Trust EDN Projection</text>
+  <text x="656" y="252" font-family="monospace" font-size="8.2" fill="#D4F5E2">::narrative-cues {:outcome-band :physics}</text>
+  <text x="656" y="266" font-family="monospace" font-size="8.2" fill="#D4F5E2">:display (known-name OR descriptor)</text>
+  <text x="656" y="280" font-family="monospace" font-size="8.2" fill="#D4F5E2">:player/foreground-focus (dormant OMIT)</text>
+  <text x="656" y="294" font-family="monospace" font-size="8.2" fill="#9AE6C2">valid-scene-projection? (pure data)</text>
+  <line x1="775" y1="300" x2="775" y2="318" stroke="#8FA8F2" stroke-width="2"/>
+  <polygon points="775,322 769,312 781,312" fill="#8FA8F2"/>
+  <rect x="644" y="324" width="262" height="110" rx="8" fill="#1C2238" stroke="#576EC2" stroke-width="1.5"/>
+  <text x="656" y="342" font-family="sans-serif" font-size="10.5" font-weight="700" fill="#DCE5FF">EDN Validators + Critic Contract</text>
+  <text x="656" y="359" font-family="monospace" font-size="8.2" fill="#B8C8FA">ZERO regex on LLM prose responses</text>
+  <text x="656" y="376" font-family="monospace" font-size="8.2" fill="#DCE5FF">- check-entailments (Inv #9 sets)</text>
+  <text x="656" y="391" font-family="monospace" font-size="8.2" fill="#DCE5FF">- valid-narrator-output? (EDN spec)</text>
+  <text x="656" y="406" font-family="monospace" font-size="8.2" fill="#DCE5FF">- ::critic-verdict {:ok? :violations}</text>
+  <text x="656" y="423" font-family="sans-serif" font-size="9" fill="#9AE6C2">Prose meaning checked by Semantic Critic</text>
 </svg>
 
 <h2>1. Universe Algebra (<code>aethel.algebra</code>)</h2>
@@ -145,13 +141,20 @@
   <li><code>(resolve-action action-ctx rng-fn)</code>: If unwarranted, skips <code>rng-fn</code> and returns <code>{:rolled? false :reason reason :narrative-cues {:outcome-band :uncontested :intensity-tier :low :friction-present? false :physics-cue :none}}</code>; else rolls and evaluates.</li>
 </ul>
 
-<h2>3. Canonical Domain Contracts &amp; Invariant Auditors (<code>aethel.contracts</code>)</h2>
+<h2>3. Canonical EDN Contracts &amp; Semantic Critic Boundary (<code>aethel.contracts</code>)</h2>
+<p><strong>HARD ARCHITECTURAL LAW — ZERO REGEX ON LLM RESPONSES:</strong> <code>aethel.contracts</code> MUST NOT use regular expressions (no <code>re-find</code>, <code>re-seq</code>, <code>re-matches</code>, or <code>re-pattern</code>) anywhere. All engine-side checks are pure Clojure data &amp; <code>clojure.spec.alpha</code> structural validators; all natural-language prose semantics are judged by the LLM Semantic Critic returning structured <code>::critic-verdict</code> EDN.</p>
 <ul>
-  <li><strong>Spec Registry (2-arg <code>s/def</code>, namespace-qualified keys):</strong> <code>::location-path</code> (non-empty kw vec), <code>::play-scale</code> (<code>#{:intimate :local :regional :realm}</code>), <code>::dream-axis</code> (<code>#{:identity :station :inventory :companion :boons :aptitudes}</code>), <code>::life-path</code> (<code>#{:martial :mercantile :domestic :courtly :sovereign :arcane}</code>), <code>::arc-state</code> (<code>#{:dormant :ambient :active :foreground}</code>), <code>::beat-kind</code> (<code>#{:promise :betrayal :oath :discovery :injury :union :founding :debt}</code>), <code>::bodily-state</code> (<code>#{:fever-bound :fever-weak :wounded :fatigued :hale}</code>), <code>::posture</code> (<code>#{:lying :sitting :standing :kneeling :mounted}</code>), <code>::physics-cue</code> (<code>#{:energy-overwhelming-matter :matter-anchoring-spacetime :spacetime-dispersing-energy :balanced-contest :none}</code>), <code>::world-clock</code>, <code>::scene-projection</code>, <code>::narrator-output</code>; plus S4/S5/S6 hooks <code>:seed/entailments</code> (<code>{:must-satisfy set-of-kws :must-forbid set-of-kws}</code>), <code>:player/foreground-focus</code> (<code>{:target any :intent kw :arc ::life-path}</code>), and <code>::narrative-cues</code> (<code>{:outcome-band kw :intensity-tier kw :friction-present? bool :physics-cue ::physics-cue}</code>, opt <code>:friction</code>).</li>
+  <li><strong>Spec Registry (2-arg <code>s/def</code>, namespace-qualified keys):</strong>
+    <ul>
+      <li>Core enums &amp; shapes: <code>::location-path</code> (non-empty kw vec), <code>::play-scale</code> (<code>#{:intimate :local :regional :realm}</code>), <code>::dream-axis</code> (<code>#{:identity :station :inventory :companion :boons :aptitudes}</code>), <code>::life-path</code> (<code>#{:martial :mercantile :domestic :courtly :sovereign :arcane}</code>), <code>::arc-state</code> (<code>#{:dormant :ambient :active :foreground}</code>), <code>::beat-kind</code> (<code>#{:promise :betrayal :oath :discovery :injury :union :founding :debt}</code>), <code>::bodily-state</code> (<code>#{:fever-bound :fever-weak :wounded :fatigued :hale}</code>), <code>::posture</code> (<code>#{:lying :sitting :standing :kneeling :mounted}</code>), <code>::physics-cue</code> (<code>#{:energy-overwhelming-matter :matter-anchoring-spacetime :spacetime-dispersing-energy :balanced-contest :none}</code>), <code>::world-clock</code>, <code>::scene-projection</code>.</li>
+      <li>S4/S5/S6 contracts: <code>:seed/entailments</code> (<code>{:must-satisfy set-of-kws :must-forbid set-of-kws}</code>), <code>:player/foreground-focus</code> (<code>{:target any :intent kw :arc ::life-path}</code>), <code>::narrative-cues</code> (<code>{:outcome-band kw :intensity-tier kw :friction-present? bool :physics-cue ::physics-cue}</code>, opt <code>:friction</code>), <code>::narrator-output</code> (<code>{:narrative non-blank-str :spoken-names (coll-of str) :new-motifs (coll-of str)}</code>), <code>::violation-kind</code> (<code>#{:keyword-leak :unintroduced-name :dice-jargon :unlearned-algebra :amnesia-flashback :agency-menu :trait-slug :dormant-hook-leak :entailment-mismatch :spatial-contradiction}</code>), <code>::critic-violation</code> (<code>{:kind ::violation-kind :reason non-blank-str}</code>, opt <code>:excerpt</code>), and <code>::critic-verdict</code> (<code>{:ok? bool :violations (coll-of ::critic-violation)}</code>, opt <code>:verdict</code>, <code>:guidance</code>).</li>
+    </ul>
+  </li>
   <li><code>(derive-clock epoch-min)</code>: Non-neg int -&gt; <code>{:epoch-min :day-min :time-of-day :day-of-year :season :year}</code> (360d years, 90d seasons <code>:spring</code>/<code>:summer</code>/<code>:autumn</code>/<code>:winter</code>, 6 day bands: <code>:night</code> [0,300), <code>:dawn</code> [300,420), <code>:morning</code> [420,660), <code>:noon</code> [660,840), <code>:afternoon</code> [840,1080), <code>:dusk</code> [1080,1260), <code>:night</code> [1260,1440)); throws <code>ex-info</code> on invalid input.</li>
-  <li><code>(check-entailments entailments present-tags)</code> (<strong>Inv #9</strong>): Checks <code>:seed/entailments</code> against realized tags (nil-safe) -&gt; <code>{:satisfied? bool :missing #{...} :forbidden-present #{...}}</code>.</li>
-  <li><code>(valid-scene-projection? proj)</code> (<strong>Inv #1 &amp; #10</strong>): True iff conforms to <code>::scene-projection</code> AND (1) no <code>:present</code> entry has <code>:entity/name</code> when <code>:known-name</code> is <code>nil</code>; (2) no raw <code>:dice</code> or <code>:mka</code> numeric map anywhere inside <code>proj</code>; (3) no arc in <code>(:arcs proj)</code> has <code>:arc/state :dormant</code>.</li>
-  <li><code>(audit-third-wall text ctx)</code> (<strong>Non-Destructive 8-Gate Auditor</strong>): Throws <code>ex-info</code> if <code>text</code> is not a string; nil-safe <code>ctx</code>. Never mutates text; returns <code>{:ok? bool :violations [{:kind kw :match str}]}</code> checking: (1) <code>:keyword-leak</code> bare Clojure keywords <code>(?&lt;![A-Za-z0-9]):[a-z][a-z0-9_-]*(?:/[a-z][a-z0-9_-]*)?</code> (ignores <code>06:30</code> &amp; <code>"said: run"</code>); (2) <code>:unintroduced-name</code> case-insensitive word-boundary match from <code>(:forbidden-names ctx)</code>; (3) <code>:dice-jargon</code> explicit engine terms only (<code>d20</code>, <code>2d20</code>, <code>twenty-sided</code>, <code>fortune die</code>, <code>folly die</code>, <code>dice roll</code>, <code>roll for</code>, <code>hit points</code>, <code>stat block</code>, <code>skill check</code>, <code>game mechanic</code>, <code>odoyle</code>, <code>ecs</code>, <code>edn</code> — never <code>"die"</code>, <code>"rolls"</code>, <code>"fortune"</code>, <code>"folly"</code>); (4) <code>:unlearned-algebra</code> (<code>kinturgy</code>, <code>materia</code>, <code>aethel</code> when <code>(:knows-algebra-terms? ctx)</code> is falsy); (5) <code>:amnesia-flashback</code> internal pre-fever memory recovery when <code>(:amnesia-locked? ctx)</code> is truthy (e.g. <code>"you remember your childhood"</code>, <code>"memories of your past life flood back"</code>; allows external letter/scar clues); (6) <code>:agency-menu</code> meta choice prompts (<code>"What do you do?"</code>, <code>"Choose an option:"</code>, <code>"[Option A]"</code>, consecutive numbered <code>1. ... \n 2. ...</code>); (7) <code>:trait-slug</code> from <code>(:forbidden-slugs ctx)</code>; (8) <code>:dormant-hook-leak</code> from <code>(:forbidden-hooks ctx)</code>.</li>
+  <li><code>(check-entailments entailments present-tags)</code> (<strong>Inv #9</strong>): Pure set comparison of <code>:seed/entailments</code> against realized tags (nil-safe) -&gt; <code>{:satisfied? bool :missing #{...} :forbidden-present #{...}}</code>.</li>
+  <li><code>(valid-scene-projection? proj)</code> (<strong>Inv #1 &amp; #10</strong>): Pure recursive data check (zero regex). True iff conforms to <code>::scene-projection</code> AND (1) no <code>:present</code> entry carries <code>:entity/name</code> when <code>:known-name</code> is <code>nil</code>; (2) no raw <code>:dice</code> or <code>:mka</code> numeric map appears anywhere inside <code>proj</code>; (3) no arc in <code>(:arcs proj)</code> has <code>:arc/state :dormant</code>.</li>
+  <li><code>(valid-narrator-output? output forbidden-names)</code> (<strong>Pure EDN Gate, Zero Regex</strong>): Nil-safe <code>forbidden-names</code>. Validates <code>output</code> structurally against <code>::narrator-output</code> and checks exact case-folded set membership of declared <code>(:spoken-names output)</code> against <code>forbidden-names</code>. NEVER parses or regex-matches <code>(:narrative output)</code> prose text. Returns <code>{:ok? bool :errors [{:kind kw :detail any}]}</code>.</li>
+  <li><code>(valid-critic-verdict? verdict)</code> (<strong>Semantic Critic Contract Gate</strong>): True iff <code>verdict</code> conforms to <code>::critic-verdict</code> AND <code>(= (boolean (:ok? verdict)) (empty? (:violations verdict)))</code> (rejects contradictory verdicts like <code>{:ok? true :violations [{...}]}</code> or <code>{:ok? false :violations []}</code>).</li>
 </ul>
 
 <h2>4. Mandatory Verification &amp; <code>clojure.test.check</code> Laws</h2>
@@ -160,7 +163,7 @@
   <li><strong>Calibration &amp; <code>physics-cue</code>:</strong> K vs M = <code>+1.0</code> (<code>:energy-overwhelming-matter</code>), M vs A = <code>+1.0</code> (<code>:matter-anchoring-spacetime</code>), A vs K = <code>+1.0</code> (<code>:spacetime-dispersing-energy</code>), <code>|adv| &lt; 0.15</code> -&gt; <code>:balanced-contest</code>; Fire vs young Tree &gt;&gt; Axe vs Tree; Fire vs Ancient Tree &lt; Fire vs young Tree.</li>
   <li><strong>Dice mirror symmetry:</strong> Swapping <code>(f,fo)</code> and negating <code>mod</code> + coupling mirrors <code>:direction</code> and <code>:outcome-band</code>; ties -&gt; <code>:clash</code>; uncontested skips <code>rng-fn</code>.</li>
   <li><strong>Clock monotonicity:</strong> Non-neg <code>epoch-min</code> + pos <code>dt</code> -&gt; valid clock, non-decreasing year.</li>
-  <li><strong>Invariants #1/#9/#10 &amp; 8-gate audit:</strong> <code>audit-third-wall</code> passes natural prose (<code>"die"</code>, <code>"rolls"</code>, <code>"fortune"</code>, <code>"folly"</code>, <code>"06:30"</code>, external letter clues) and catches all 8 violation kinds; <code>valid-scene-projection?</code> blocks leaked names, raw dice, and <code>:dormant</code> arcs; <code>check-entailments</code> blocks <code>:noble</code> waking in an <code>:alley</code>.</li>
+  <li><strong>Zero-Regex EDN Contracts (Inv #1/#9/#10):</strong> <code>valid-scene-projection?</code> blocks leaked names, raw dice/MKA maps, and <code>:dormant</code> arcs; <code>check-entailments</code> blocks <code>:noble</code> waking in an <code>:alley</code>; <code>valid-narrator-output?</code> rejects invalid EDN or forbidden entries in <code>:spoken-names</code> while accepting arbitrary natural prose in <code>:narrative</code> without regex; <code>valid-critic-verdict?</code> enforces <code>:ok?</code> &lt;=&gt; empty <code>:violations</code>.</li>
 </ol>
 </section>
 </body>
