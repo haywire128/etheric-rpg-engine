@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Aethel RPG Engine v2 — Slice S3: Simula 5-Axis Taxonomy, Active-Predicate Binder &amp; Double-Critic</title>
+</head>
+<body>
+<section>
+<h1>Aethel RPG Engine v2 — Slice S3: Simula 5-Axis Taxonomy, Active-Predicate Binder &amp; Double-Critic</h1>
+<p><strong>Target:</strong> Clojure 1.12 (<code>:clj</code>), 100% pure standalone functional core (ZERO I/O, ZERO mutable atoms, ZERO regex anywhere — no <code>re-find</code>, <code>re-seq</code>, <code>re-matches</code>, or <code>re-pattern</code>). Depends ONLY on standard Clojure, <code>clojure.set</code>, <code>clojure.spec.alpha</code>, and <code>clojure.test.check</code> (do NOT require external project namespaces; emit exact S1/S2-compatible M/K/A signatures, entailments, EAV triples, and <code>::critic-verdict</code> maps). Must pass Clojent SCI + JVM <code>clojure -M:test</code>, deep-module depth &gt;= 2.5, docstrings on all fns, and <code>s/fdef</code> immediately above every <code>defn</code> and <code>defn-</code>.</p>
+<p><strong>Deliverables (1 deep module + 1 test suite):</strong> <code>src/aethel/simula.clj</code> + <code>test/aethel/simula_test.clj</code>.</p>
+
+<h2>Architecture Overview — Orthogonal Simula Pipeline &amp; Pre-Commit Double-Critic</h2>
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="450" viewBox="0 0 940 450">
+  <rect x="0" y="0" width="940" height="450" rx="16" fill="#0F141E"/>
+  <text x="24" y="34" font-family="sans-serif" font-size="16" font-weight="700" fill="#F5EFE6">Aethel v2 · Slice S3 Simula World-Building &amp; Double-Critic</text>
+  <text x="916" y="34" font-family="monospace" font-size="11" fill="#9FB0C8" text-anchor="end">aethel.simula · 5 Axes · 1-of-N · Inv #5/#9/#10/#11</text>
+  <line x1="24" y1="46" x2="916" y2="46" stroke="#253146" stroke-width="1"/>
+
+  <rect x="20" y="60" width="290" height="370" rx="12" fill="#161E2D" stroke="#2C3A52" stroke-width="1.5"/>
+  <text x="36" y="85" font-family="sans-serif" font-size="13" font-weight="700" fill="#F5EFE6">1. Five Orthogonal Axes (AOT)</text>
+  <text x="36" y="102" font-family="monospace" font-size="9.5" fill="#8EA2BE">Global coverage + complexification 1..5</text>
+  <rect x="34" y="116" width="262" height="46" rx="7" fill="#182C25" stroke="#7EB693" stroke-width="1"/>
+  <text x="46" y="135" font-family="monospace" font-size="9.5" font-weight="700" fill="#D4F5E2">:geography</text>
+  <text x="46" y="151" font-family="sans-serif" font-size="9" fill="#C4DBD0">biomes, settlements, landmarks, paths</text>
+  <rect x="34" y="170" width="262" height="46" rx="7" fill="#1C233B" stroke="#8FA8F2" stroke-width="1"/>
+  <text x="46" y="189" font-family="monospace" font-size="9.5" font-weight="700" fill="#DCE5FF">:factions</text>
+  <text x="46" y="205" font-family="sans-serif" font-size="9" fill="#C4CEE8">guilds, houses, orders, mandates</text>
+  <rect x="34" y="224" width="262" height="46" rx="7" fill="#2A2416" stroke="#D9A84E" stroke-width="1"/>
+  <text x="46" y="243" font-family="monospace" font-size="9.5" font-weight="700" fill="#FFE6B3">:economy</text>
+  <text x="46" y="259" font-family="sans-serif" font-size="9" fill="#E3D4B3">scarce Materia, trade routes, crafts</text>
+  <rect x="34" y="278" width="262" height="46" rx="7" fill="#2A1D1B" stroke="#E8834A" stroke-width="1"/>
+  <text x="46" y="297" font-family="monospace" font-size="9.5" font-weight="700" fill="#FFD4BA">:social-strata</text>
+  <text x="46" y="313" font-family="sans-serif" font-size="9" fill="#D5C8BE">courts, commons, wards, etiquette</text>
+  <rect x="34" y="332" width="262" height="46" rx="7" fill="#29171C" stroke="#C45C73" stroke-width="1"/>
+  <text x="46" y="351" font-family="monospace" font-size="9.5" font-weight="700" fill="#F5B8C6">:tensions</text>
+  <text x="46" y="367" font-family="sans-serif" font-size="9" fill="#E3BAC3">dormant pressures (isolated until pulled)</text>
+  <text x="36" y="408" font-family="monospace" font-size="8.8" fill="#9AE6C2">Complexification 1..5 ALWAYS wired in</text>
+
+  <rect x="325" y="60" width="290" height="370" rx="12" fill="#161E2D" stroke="#2C3A52" stroke-width="1.5"/>
+  <text x="341" y="85" font-family="sans-serif" font-size="13" font-weight="700" fill="#F5EFE6">2. 1-of-N &amp; Predicate Binder</text>
+  <text x="341" y="102" font-family="monospace" font-size="9.5" fill="#8EA2BE">Anti-collapse + JIT + Lazy Catch-Up</text>
+  <rect x="339" y="116" width="262" height="106" rx="8" fill="#101622" stroke="#576EC2" stroke-width="1"/>
+  <text x="351" y="134" font-family="sans-serif" font-size="10" font-weight="700" fill="#B8C8FA">1-of-N Candidate Diversification</text>
+  <text x="351" y="151" font-family="monospace" font-size="8.2" fill="#DCE5FF">Scores candidate traits against</text>
+  <text x="351" y="166" font-family="monospace" font-size="8.2" fill="#DCE5FF">sibling traits (Jaccard novelty)</text>
+  <text x="351" y="181" font-family="monospace" font-size="8.2" fill="#9AE6C2">+ complexification tension check</text>
+  <text x="351" y="198" font-family="monospace" font-size="8.2" fill="#F7D794">Picks highest-diversity valid node</text>
+  <rect x="339" y="232" width="262" height="184" rx="8" fill="#101622" stroke="#3A8C6E" stroke-width="1.5"/>
+  <text x="351" y="250" font-family="sans-serif" font-size="10" font-weight="700" fill="#9AE6C2">Active-Predicate Binder (Inv #11)</text>
+  <text x="351" y="267" font-family="monospace" font-size="8.2" fill="#D4F5E2">1. Collect active player predicates</text>
+  <text x="351" y="282" font-family="monospace" font-size="8.2" fill="#D4F5E2">   (e.g. :hallowed-ground, :broken-oath)</text>
+  <text x="351" y="299" font-family="monospace" font-size="8.2" fill="#DCE5FF">2. Bind checklist into JIT locale</text>
+  <text x="351" y="314" font-family="monospace" font-size="8.2" fill="#DCE5FF">   materialization request ONCE</text>
+  <text x="351" y="331" font-family="monospace" font-size="8.2" fill="#FFD4BA">3. Cache {:tag :verdict :derive-parent}</text>
+  <text x="351" y="346" font-family="monospace" font-size="8.2" fill="#FFD4BA">   permanently as O'Doyle EAV facts</text>
+  <text x="351" y="368" font-family="monospace" font-size="8.2" fill="#F7D794">Lazy catch-up: projects stale Delta-t</text>
+  <text x="351" y="383" font-family="monospace" font-size="8.2" fill="#F7D794">from NPC priorities + M/K/A wear</text>
+  <text x="351" y="401" font-family="sans-serif" font-size="8.5" fill="#9AE6C2">Zero off-screen polling cost</text>
+
+  <rect x="630" y="60" width="290" height="370" rx="12" fill="#161E2D" stroke="#2C3A52" stroke-width="1.5"/>
+  <text x="646" y="85" font-family="sans-serif" font-size="13" font-weight="700" fill="#F5EFE6">3. Pre-Commit Double-Critic</text>
+  <text x="646" y="102" font-family="monospace" font-size="9.5" fill="#8EA2BE">Two-sided gate before ECS commit</text>
+  <rect x="644" y="116" width="262" height="90" rx="8" fill="#132620" stroke="#3A8C6E" stroke-width="1"/>
+  <text x="656" y="134" font-family="sans-serif" font-size="10" font-weight="700" fill="#9AE6C2">Critic A · Support / Coherence</text>
+  <text x="656" y="151" font-family="monospace" font-size="8.2" fill="#D4F5E2">- Valid M/K/A simplex + scale 1..10</text>
+  <text x="656" y="166" font-family="monospace" font-size="8.2" fill="#D4F5E2">- Satisfies :seed/entailments (Inv #9)</text>
+  <text x="656" y="181" font-family="monospace" font-size="8.2" fill="#D4F5E2">- Grounded facets + 2-3 room anchors</text>
+  <text x="656" y="196" font-family="monospace" font-size="8.2" fill="#D4F5E2">- Valid :npc/priorities + pronouns</text>
+  <rect x="644" y="218" width="262" height="96" rx="8" fill="#29171C" stroke="#C45C73" stroke-width="1"/>
+  <text x="656" y="236" font-family="sans-serif" font-size="10" font-weight="700" fill="#F5B8C6">Critic B · Adversarial Check</text>
+  <text x="656" y="253" font-family="monospace" font-size="8.2" fill="#F5D0D8">- Catches forbidden entailment tags</text>
+  <text x="656" y="268" font-family="monospace" font-size="8.2" fill="#F5D0D8">- Catches duplicate entity names (Inv #14)</text>
+  <text x="656" y="283" font-family="monospace" font-size="8.2" fill="#F5D0D8">- Catches mode-collapse clones (&gt;0.85)</text>
+  <text x="656" y="298" font-family="monospace" font-size="8.2" fill="#F5D0D8">- Catches dormant-hook hijack (Inv #10)</text>
+  <rect x="644" y="326" width="262" height="90" rx="8" fill="#1C2238" stroke="#576EC2" stroke-width="1.5"/>
+  <text x="656" y="344" font-family="sans-serif" font-size="10" font-weight="700" fill="#DCE5FF">Combined Verdict -&gt; EAV Commit</text>
+  <text x="656" y="361" font-family="monospace" font-size="8.2" fill="#B8C8FA">{:ok? bool :verdict :approve|:revise</text>
+  <text x="656" y="376" font-family="monospace" font-size="8.2" fill="#B8C8FA"> :violations [...] :eav-triples [...]}</text>
+  <text x="656" y="398" font-family="sans-serif" font-size="8.8" fill="#9AE6C2">ONLY :approve emits commit triples</text>
+</svg>
+
+<h2>1. Five-Axis Orthogonal Taxonomy &amp; Complexification (<code>aethel.simula</code>)</h2>
+<ul>
+  <li><strong>Five Canonical Axes:</strong> <code>#{:geography :factions :economy :social-strata :tensions}</code>.</li>
+  <li><code>(new-taxonomy opts)</code>: Nil-safe map (opt <code>:complexification-level</code> int <code>1..5</code> default <code>3</code>, <code>:world-seed</code> int default <code>42</code>). Validates complexification in <code>1..5</code> (else throws <code>ex-info {:kind :invalid-complexification}</code>). Returns immutable taxonomy map <code>{:simula/complexification int :simula/world-seed int :simula/axes {:geography {} :factions {} :economy {} :social-strata {} :tensions {}} :simula/materialized #{}}</code>.</li>
+  <li><code>(build-expansion-request taxonomy {:keys [mode axis parent-path entailments active-predicates stale-delta-min existing-siblings]})</code>: Pure request packet builder for <code>simula-weaver</code> across all 4 modes (<code>:aot-taxonomy</code>, <code>:jit-locale</code>, <code>:forger-deepen</code>, <code>:lazy-catchup</code>). <strong>Guarantee:</strong> ALWAYS wires <code>:complexification-level</code> (never dropped like v1!), includes explicit sibling trait sets for 1-of-N anti-collapse, passes <code>:seed/entailments</code> on Turn-1 wake, and passes <code>:active-predicates</code> checklist on <code>:jit-locale</code> so bespoke open-ended item conditions bind permanently on entry!</li>
+  <li><code>(select-diverse-candidate candidates sibling-trait-sets complexification-level)</code> (<strong>1-of-N Local Diversification</strong>): Given a non-empty seq of candidate node maps (each with <code>:traits</code> keyword set and optional <code>:tension-pair</code>), computes novelty against <code>sibling-trait-sets</code> using deterministic Jaccard distance <code>1.0 - (|A cap B| / |A cup B|)</code> (averaged across siblings; <code>1.0</code> if no siblings), plus a contradiction bonus when <code>(&gt;= complexification-level 3)</code> and <code>:tension-pair</code> has 2 distinct keywords. Returns <code>{:selected best-cand :novelty-score double :ranked [...]}</code>. Throws <code>ex-info {:kind :empty-candidates}</code> if candidates is empty.</li>
+</ul>
+
+<h2>2. Active-Predicate Binder &amp; Lazy Catch-Up Planning</h2>
+<ul>
+  <li><code>(bind-active-predicates locale-path predicate-verdicts)</code> (<strong>Invariant #11</strong>): Pure compiler converting structured <code>simula-weaver</code> / <code>precommit-critic</code> checklist verdicts <code>[{:predicate kw :holds? bool :derive-from-tag kw-or-nil :reason str} ...]</code> into:
+    <ul>
+      <li><code>:eav-triples</code> — <code>[[[:locale locale-path] :locale/tag pred] ...]</code> for every verdict with <code>:holds? true</code>, plus <code>:locale/evaluated-predicates</code> cache triple so the locale is never re-queried unnecessarily.</li>
+      <li><code>:hierarchy-derivations</code> — vector of <code>[child-tag parent-tag]</code> pairs whenever <code>:holds? true</code> and a non-equal <code>:derive-from-tag</code> is supplied (so future rooms with that tag inherit the implication in O(1) with zero LLM calls!).</li>
+    </ul>
+  </li>
+  <li><code>(plan-lazy-catchup locale-record current-epoch-min)</code>: Given a materialized locale map (<code>:locale/path</code>, <code>:locale/last-visited-min</code>, <code>:locale/npcs</code>, <code>:locale/algebra-sig</code>) and <code>current-epoch-min</code>, returns <code>{:needed? bool :delta-min int :time-band (:hours|:days|:weeks|:seasons) :active-priorities [...] :wear-hint kw}</code>. Returns <code>:needed? false</code> when <code>delta-min &lt; 1440</code> (under 1 day) or not yet materialized.</li>
+</ul>
+
+<h2>3. Pre-Commit Double-Critic &amp; Verified EAV Emission</h2>
+<ul>
+  <li><code>(evaluate-double-critic candidate ctx)</code>: Pure deterministic structural Double-Critic combining BOTH:
+    <ol>
+      <li><strong>Support / Coherence Critic (A):</strong> Verifies candidate has valid normalized M/K/A composition (<code>m,k,a &gt; 0</code>, sum = <code>1.0</code> &plusmn; <code>1e-9</code>, <code>:scale</code> in <code>[1.0, 10.0]</code>), satisfies <code>:must-satisfy</code> of <code>(:entailments ctx)</code> when present, has <code>&gt;= 2</code> tactile <code>:anchors</code> when <code>:kind == :locale</code>, and every NPC has non-empty <code>:priorities</code>, canonical <code>:descriptor</code>, and <code>:pronouns</code>.</li>
+      <li><strong>Adversarial Critic (B):</strong> Rejects any tag matching <code>:must-forbid</code> of <code>(:entailments ctx)</code> (<strong>Inv #9</strong>), rejects duplicate entity names/aliases matching <code>(:existing-names ctx)</code> case-insensitively (<strong>Inv #14</strong>), rejects near-clone candidates whose max Jaccard similarity with <code>(:sibling-trait-sets ctx)</code> exceeds <code>0.85</code> when <code>(&gt;= (count (:traits candidate)) 2)</code> (<strong>Inv #5</strong>), and rejects injecting an active <code>:dormant</code>-arc faction event against an unrelated <code>(:foreground-focus ctx)</code> (<strong>Inv #10</strong>).</li>
+    </ol>
+    Returns a strict S1-compatible verdict map: <code>{:ok? bool :verdict (:approve|:revise) :support-checks {...} :adversarial-checks {...} :violations [{:kind kw :reason str} ...]}</code> where <code>(= (:ok? v) (empty? (:violations v)))</code> ALWAYS holds!
+  </li>
+  <li><code>(commit-simula-node taxonomy candidate ctx)</code>: Runs <code>evaluate-double-critic</code> first. ONLY when <code>(:ok? verdict)</code> is true does it add the node into <code>taxonomy</code> (marking <code>:simula/materialized</code> for locales) and emit deterministic <code>:eav-triples</code> ready for <code>aethel.world</code>. On failure returns <code>{:committed? false :taxonomy taxonomy :verdict verdict :eav-triples []}</code> (guaranteed untouched <code>taxonomy</code>!).</li>
+</ul>
+
+<h2>4. Mandatory Verification &amp; <code>clojure.test.check</code> Laws</h2>
+<ol>
+  <li><strong>Complexification &amp; 1-of-N Anti-Collapse:</strong> <code>build-expansion-request</code> ALWAYS preserves <code>:complexification-level</code> in <code>1..5</code>; <code>select-diverse-candidate</code> always picks the novel candidate over a duplicate sibling clone; generative <code>test.check</code> law proving novelty scores lie in <code>[0.0, 1.0]</code> and Jaccard distance of identical sets is <code>0.0</code>.</li>
+  <li><strong>Pre-Commit Double-Critic Gates (Inv #5, #9, #10, #14):</strong> Noble-in-alley candidate is rejected with <code>:entailment-mismatch</code> and emits zero EAV triples; duplicate NPC name is rejected; >0.85 clone is rejected; unprovoked dormant-faction intrusion during courtship is rejected; valid candidate commits cleanly and emits non-empty <code>:eav-triples</code>.</li>
+  <li><strong>Active-Predicate Binder &amp; Lazy Catch-Up (Inv #11):</strong> Binding <code>{:predicate :hallowed-ground :holds? true :derive-from-tag :sunken-crypt}</code> emits both the locale tag EAV triple and the <code>[:sunken-crypt :hallowed-ground]</code> hierarchy derivation; stale locale after 30 days triggers <code>:needed? true :time-band :weeks</code>.</li>
+  <li><strong>Verdict Consistency &amp; Zero-Regex Check:</strong> Generative law verifying <code>(= (:ok? v) (empty? (:violations v)))</code> across all critic evaluations; zero regex primitives anywhere in <code>simula.clj</code> or <code>simula_test.clj</code>.</li>
+</ol>
+</section>
+</body>
+</html>

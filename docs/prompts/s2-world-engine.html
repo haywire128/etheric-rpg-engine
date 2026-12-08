@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Aethel RPG Engine v2 — Slice S2: EAV World Engine, Tag Hierarchy, Conditional Effects &amp; Event Log</title>
+</head>
+<body>
+<section>
+<h1>Aethel RPG Engine v2 — Slice S2: EAV World Engine, Tag Hierarchy, Conditional Effects &amp; Event Log</h1>
+<p><strong>Target:</strong> Clojure 1.12 (<code>:clj</code>), 100% pure standalone functional core (ZERO I/O, ZERO mutable atoms, ZERO regex anywhere — no <code>re-find</code>, <code>re-seq</code>, <code>re-matches</code>, or <code>re-pattern</code>). Depends ONLY on standard Clojure, <code>clojure.set</code>, <code>clojure.spec.alpha</code>, and <code>clojure.test.check</code> (do NOT require external project or third-party namespaces; emit exact S1-compatible data shapes and EAV triples so our JVM <code>odoyle-rules</code> runtime wraps this module directly). Must pass Clojent SCI + JVM <code>clojure -M:test</code>, deep-module depth &gt;= 2.5, docstrings on all fns, and <code>s/fdef</code> immediately above every <code>defn</code> and <code>defn-</code>.</p>
+<p><strong>Deliverables (1 deep module + 1 test suite):</strong> <code>src/aethel/world.clj</code> + <code>test/aethel/world_test.clj</code>.</p>
+
+<h2>Architecture Overview — EAV Facts, Tag Ontology &amp; Invariant Engine</h2>
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="450" viewBox="0 0 940 450">
+  <rect x="0" y="0" width="940" height="450" rx="16" fill="#0F141E"/>
+  <text x="24" y="34" font-family="sans-serif" font-size="16" font-weight="700" fill="#F5EFE6">Aethel v2 · Slice S2 EAV World Engine</text>
+  <text x="916" y="34" font-family="monospace" font-size="11" fill="#9FB0C8" text-anchor="end">aethel.world · Hierarchy · Effects · Inv #1-#15</text>
+  <line x1="24" y1="46" x2="916" y2="46" stroke="#253146" stroke-width="1"/>
+
+  <rect x="20" y="60" width="290" height="370" rx="12" fill="#161E2D" stroke="#2C3A52" stroke-width="1.5"/>
+  <text x="36" y="85" font-family="sans-serif" font-size="13" font-weight="700" fill="#F5EFE6">1. EAV Store &amp; Event Log</text>
+  <text x="36" y="102" font-family="monospace" font-size="9.5" fill="#8EA2BE">Immutable snapshots + O'Doyle triples</text>
+  <rect x="34" y="114" width="262" height="118" rx="8" fill="#101622" stroke="#364663" stroke-width="1"/>
+  <text x="46" y="132" font-family="sans-serif" font-size="10" font-weight="700" fill="#9AE6C2">Facts &amp; Aliases (Inv #12, #14)</text>
+  <text x="46" y="149" font-family="monospace" font-size="8.2" fill="#DCE5FF">[eid attr val] triple store</text>
+  <text x="46" y="164" font-family="monospace" font-size="8.2" fill="#DCE5FF">:entity/aliases -&gt; resolve-entity</text>
+  <text x="46" y="179" font-family="monospace" font-size="8.2" fill="#FFD4BA">:entity/status :alive|:dead|:destroyed</text>
+  <text x="46" y="194" font-family="monospace" font-size="8.2" fill="#FFD4BA">:item/holder (single-owner conservation)</text>
+  <text x="46" y="209" font-family="monospace" font-size="8.2" fill="#F7D794">:ledger/wealth-tier + holdings (Inv #15)</text>
+  <rect x="34" y="242" width="262" height="174" rx="8" fill="#101622" stroke="#576EC2" stroke-width="1"/>
+  <text x="46" y="260" font-family="sans-serif" font-size="10" font-weight="700" fill="#B8C8FA">Clock, Beats &amp; Rumors (Inv #6, #8, #13)</text>
+  <text x="46" y="277" font-family="monospace" font-size="8.2" fill="#DCE5FF">:clock/epoch-min -&gt; season/year/age</text>
+  <text x="46" y="292" font-family="monospace" font-size="8.2" fill="#DCE5FF">:locale/last-visited-min -&gt; staleness</text>
+  <text x="46" y="307" font-family="monospace" font-size="8.2" fill="#9AE6C2">:commitment/due-epoch-min -&gt; inflection</text>
+  <text x="46" y="322" font-family="monospace" font-size="8.2" fill="#DCE5FF">Tier-2 :beat/* indexed by entity/arc</text>
+  <text x="46" y="337" font-family="monospace" font-size="8.2" fill="#F7D794">:beat/witnesses + :beat/publicity</text>
+  <text x="46" y="352" font-family="monospace" font-size="8.2" fill="#DCE5FF">secret stays secret; public ripples</text>
+  <text x="46" y="370" font-family="monospace" font-size="8.2" fill="#9AE6C2">Append-only :event-log + replay-world</text>
+  <text x="46" y="396" font-family="sans-serif" font-size="8.8" fill="#8EA2BE">Bit-for-bit deterministic replay</text>
+
+  <rect x="325" y="60" width="290" height="370" rx="12" fill="#161E2D" stroke="#2C3A52" stroke-width="1.5"/>
+  <text x="341" y="85" font-family="sans-serif" font-size="13" font-weight="700" fill="#F5EFE6">2. Hierarchy &amp; Effects (Inv #11)</text>
+  <text x="341" y="102" font-family="monospace" font-size="9.5" fill="#8EA2BE">make-hierarchy · derive · isa?</text>
+  <rect x="339" y="114" width="262" height="120" rx="8" fill="#182C25" stroke="#3A8C6E" stroke-width="1.5"/>
+  <text x="351" y="132" font-family="sans-serif" font-size="10" font-weight="700" fill="#9AE6C2">Extensible Tag DAG</text>
+  <text x="351" y="149" font-family="monospace" font-size="8.2" fill="#D4F5E2">:cemetery -&gt; :consecrated -&gt; :hallowed</text>
+  <text x="351" y="164" font-family="monospace" font-size="8.2" fill="#D4F5E2">:chapel / :shrine / :ossuary -&gt; :hallowed</text>
+  <text x="351" y="179" font-family="monospace" font-size="8.2" fill="#D4F5E2">:forge / :hearth -&gt; :open-flame</text>
+  <text x="351" y="194" font-family="monospace" font-size="8.2" fill="#D4F5E2">:rainstorm / :riverbank -&gt; :wet</text>
+  <text x="351" y="212" font-family="monospace" font-size="8.2" fill="#F7D794">Desecration retracts tag cleanly</text>
+  <rect x="339" y="244" width="262" height="172" rx="8" fill="#2A2416" stroke="#D9A84E" stroke-width="1.5"/>
+  <text x="351" y="262" font-family="sans-serif" font-size="10" font-weight="700" fill="#FFE6B3">Declarative Conditional Effects</text>
+  <text x="351" y="279" font-family="monospace" font-size="8.2" fill="#E3D4B3">[:all-of [:equipped :item/blade]</text>
+  <text x="351" y="294" font-family="monospace" font-size="8.2" fill="#E3D4B3">         [:locale-tag :hallowed-ground]]</text>
+  <text x="351" y="314" font-family="monospace" font-size="8.2" fill="#9AE6C2">Fires automatically on Turn 500:</text>
+  <text x="351" y="329" font-family="monospace" font-size="8.2" fill="#D4F5E2">- :modifiers [{:source .. :delta +3}]</text>
+  <text x="351" y="344" font-family="monospace" font-size="8.2" fill="#D4F5E2">- :active-effect-cues ["hilt warms"]</text>
+  <text x="351" y="366" font-family="monospace" font-size="8.2" fill="#FFD4BA">Supports :all-of :any-of :not</text>
+  <text x="351" y="381" font-family="monospace" font-size="8.2" fill="#FFD4BA">:equipped :held :locale-tag :time-of-day</text>
+  <text x="351" y="396" font-family="monospace" font-size="8.2" fill="#FFD4BA">:bodily-state :arc-active</text>
+
+  <rect x="630" y="60" width="290" height="370" rx="12" fill="#161E2D" stroke="#2C3A52" stroke-width="1.5"/>
+  <text x="646" y="85" font-family="sans-serif" font-size="13" font-weight="700" fill="#F5EFE6">3. Guards &amp; Zero-Trust View</text>
+  <text x="646" y="102" font-family="monospace" font-size="9.5" fill="#8EA2BE">propose-transition + perceive-scene</text>
+  <rect x="644" y="114" width="262" height="156" rx="8" fill="#29171C" stroke="#C45C73" stroke-width="1.5"/>
+  <text x="656" y="132" font-family="sans-serif" font-size="10" font-weight="700" fill="#F5B8C6">Pre-Commit Transition Guards</text>
+  <text x="656" y="149" font-family="monospace" font-size="8.2" fill="#F5D0D8">- Hard amnesia lock (never false)</text>
+  <text x="656" y="164" font-family="monospace" font-size="8.2" fill="#F5D0D8">- Fever-bound/lying move check</text>
+  <text x="656" y="179" font-family="monospace" font-size="8.2" fill="#F5D0D8">- Companion drop requires separation</text>
+  <text x="656" y="194" font-family="monospace" font-size="8.2" fill="#F5D0D8">- Dead/destroyed actors/items blocked</text>
+  <text x="656" y="209" font-family="monospace" font-size="8.2" fill="#F5D0D8">- Ownership &amp; wealth conservation</text>
+  <text x="656" y="224" font-family="monospace" font-size="8.2" fill="#F5D0D8">- Anti-hijack foreground focus lock</text>
+  <text x="656" y="242" font-family="monospace" font-size="8.2" fill="#F7D794">Rejects cleanly with :violations [...]</text>
+  <rect x="644" y="280" width="262" height="136" rx="8" fill="#162A24" stroke="#3A8C6E" stroke-width="1.5"/>
+  <text x="656" y="298" font-family="sans-serif" font-size="10" font-weight="700" fill="#9AE6C2">perceive-scene (Zero-Trust O(1))</text>
+  <text x="656" y="315" font-family="monospace" font-size="8.2" fill="#D4F5E2">- Strips :entity/name if unknown</text>
+  <text x="656" y="330" font-family="monospace" font-size="8.2" fill="#D4F5E2">- Strips :dice, :mka, :dormant arcs</text>
+  <text x="656" y="345" font-family="monospace" font-size="8.2" fill="#D4F5E2">- Surfaces :active-effect-cues</text>
+  <text x="656" y="360" font-family="monospace" font-size="8.2" fill="#D4F5E2">- Surfaces :npc-frictions &amp; :anchors</text>
+  <text x="656" y="375" font-family="monospace" font-size="8.2" fill="#D4F5E2">- Caps :salient-beats (O(1) budget)</text>
+  <text x="656" y="395" font-family="sans-serif" font-size="8.8" fill="#9AE6C2">Conforms to S1 valid-scene-projection?</text>
+</svg>
+
+<h2>1. Immutable World State, EAV Store &amp; Event Log (<code>aethel.world</code>)</h2>
+<ul>
+  <li><code>(default-tag-hierarchy)</code>: Builds an extensible Clojure <code>make-hierarchy</code> DAG with canonical domain implications (using namespaced or keyword tags cleanly — note Clojure <code>derive</code> requires namespaced keywords or symbols; support BOTH via canonical keyword qualification helper so <code>:cemetery</code> / <code>:tag/cemetery</code> works transparently!):
+    <ul>
+      <li><code>:cemetery</code>, <code>:crypt</code>, <code>:ossuary</code>, <code>:burial-mound</code> -&gt; <code>:consecrated-ground</code> -&gt; <code>:hallowed-ground</code>; <code>:chapel</code>, <code>:shrine</code>, <code>:cathedral</code>, <code>:temple</code> -&gt; <code>:hallowed-ground</code>.</li>
+      <li><code>:forge</code>, <code>:hearth</code>, <code>:bonfire</code>, <code>:torchlit</code> -&gt; <code>:open-flame</code> -&gt; <code>:fire-source</code>.</li>
+      <li><code>:rainstorm</code>, <code>:riverbank</code>, <code>:marsh</code>, <code>:harbor</code> -&gt; <code>:wet-environment</code>.</li>
+      <li><code>:noble-estate</code>, <code>:manor</code>, <code>:palace</code> -&gt; <code>:high-affluence</code>; <code>:alley</code>, <code>:slum</code>, <code>:gutter</code> -&gt; <code>:low-affluence</code>; <code>:market</code>, <code>:bazaar</code>, <code>:guildhall</code> -&gt; <code>:commerce-hub</code>.</li>
+    </ul>
+  </li>
+  <li><code>(derive-tag world child-tag parent-tag)</code>: Purely extends <code>(:hierarchy world)</code> so runtime Simula discoveries (e.g., <code>:sunken-bone-garden</code> -&gt; <code>:hallowed-ground</code>) persist permanently in the session hierarchy; rejects cycles via <code>ex-info {:kind :invalid-hierarchy-derivation}</code>.</li>
+  <li><code>(tag-matches? world tags-set required-tag)</code>: Pure transitive check using Clojure's <code>isa?</code> on the qualified hierarchy (O(1) lookup, nil-safe). Also respects explicit locale retractions (<code>:locale/suppressed-tags</code>, e.g., desecrating a cemetery suppresses <code>:hallowed-ground</code> even if <code>:cemetery</code> remains!).</li>
+  <li><code>(new-world opts)</code>: Nil-safe map <code>opts</code> (opt <code>:epoch-min</code> default <code>420</code>, <code>:world-seed</code> default <code>42</code>, <code>:seed-facts</code> vector of <code>[eid attr val]</code> triples). Returns immutable world map with <code>:facts {}</code> (map of <code>eid -&gt; {attr val}</code>), <code>:hierarchy</code>, <code>:event-log []</code>, <code>:next-seq 1</code>, <code>:turn 0</code>, and baseline <code>:world/clock</code>, <code>:world/meta</code>, and <code>:player</code> defaults (with <code>:player/amnesia-locked? true</code>).</li>
+  <li><code>(assert-fact world eid attr val)</code> and <code>(retract-fact world eid attr)</code>: Pure EAV fact writers recording structured entries in <code>:event-log</code>. <strong>Hard Amnesia Guard:</strong> <code>assert-fact</code> throws <code>ex-info {:kind :amnesia-invariant-violation}</code> if anything attempts to set <code>[:player :player/amnesia-locked? false]</code>, and <code>retract-fact</code> rejects retracting <code>[:player :player/amnesia-locked?]</code>.</li>
+  <li><code>(export-eav-triples world)</code>: Exports all current facts as deterministic sorted <code>[[eid attr val] ...]</code> triples so the JVM <code>odoyle-rules</code> adapter syncs 1-to-1.</li>
+  <li><code>(replay-world initial-opts event-log)</code>: Replays an <code>:event-log</code> vector purely from <code>(new-world initial-opts)</code> and returns the exact reconstructed world state (bit-for-bit identical <code>:facts</code> and <code>:turn</code>).</li>
+</ul>
+
+<h2>2. Entity Resolution, Conditional Effects &amp; Derived Rules</h2>
+<ul>
+  <li><code>(resolve-entity world ref)</code> (<strong>Inv #14 Anti-Duplicate</strong>): Resolves an entity ID keyword OR a case-folded alias/name string against <code>:entity/name</code> and <code>:entity/aliases</code> across <code>:facts</code>. Returns matching <code>eid</code> or <code>nil</code> (zero regex — exact trimmed lower-case membership).</li>
+  <li><code>(evaluate-effects world)</code> (<strong>Inv #11 Long-Horizon Conditional Recall</strong>): Evaluates every registered effect entity (<code>:effect/when</code> + <code>:effect/grants</code>) against current player equipment/inventory, current locale tags + <code>tag-matches?</code> hierarchy, derived world clock <code>:time-of-day</code>, player <code>:player/bodily-state</code>, and active arcs. Supports recursive boolean expressions: <code>[:all-of ...]</code>, <code>[:any-of ...]</code>, <code>[:not expr]</code>, <code>[:equipped item-eid]</code>, <code>[:held item-eid]</code>, <code>[:locale-tag tag-kw]</code>, <code>[:time-of-day kw]</code>, <code>[:bodily-state kw]</code>, <code>[:arc-active arc-kw]</code>. Returns <code>{:active-effects [...] :modifiers [{:source eid :domain kw :delta int} ...] :sensory-cues [str ...]}</code>.</li>
+  <li><code>(fire-rules world)</code>: Pure deterministic rule propagation returning <code>{:world world' :derived {:clock {...} :age-years int :active-effects [...] :due-commitments [...] :stale-locale? bool :stale-delta-min int :npc-frictions [...] :witness-trigger? bool :asymmetric-stakes? bool}}</code>:
+    <ul>
+      <li>Derives 360-day clock (matching S1 <code>derive-clock</code>) + player <code>:entity/age-years</code> and <code>:player/age-band</code> (<code>:child</code> &lt;13, <code>:adolescent</code> 13..17, <code>:adult</code> 18..59, <code>:elder</code> &gt;=60) from <code>:player/birth-epoch-min</code>.</li>
+      <li>Detects due commitments where <code>(&gt;= epoch-min (:commitment/due-epoch-min c))</code> and <code>(= :open (:commitment/status c))</code>.</li>
+      <li>Detects stale locale when current locale has <code>:locale/materialized? true</code> and <code>(&gt;= (- epoch-min last-visited) (or threshold 1440))</code>.</li>
+      <li>Detects NPC priority collisions (e.g. player intent <code>:flee</code> vs present NPC priority <code>:protect-entity</code> or <code>:care-for-entity</code>) -&gt; <code>:npc-frictions</code>.</li>
+      <li>Flags <code>:asymmetric-stakes? true</code> when player <code>:algebra/sig :scale &gt;= 7.0</code> (Inv #7 OP pivot).</li>
+      <li>Flags <code>:witness-trigger? true</code> when sustained domain action counts reach <code>&gt;= 3</code> since last witness pass.</li>
+    </ul>
+  </li>
+</ul>
+
+<h2>3. Pre-Commit Transition Guard, Tier-2 Recall &amp; Zero-Trust Projection</h2>
+<ul>
+  <li><code>(propose-transition world delta)</code>: Validates and atomically applies a turn delta map (optional keys: <code>:dt-minutes</code>, <code>:posture</code>, <code>:zone</code>, <code>:move-to</code>, <code>:introduce-npcs</code>, <code>:transfer-item</code>, <code>:destroy-entity</code>, <code>:record-beat</code>, <code>:set-focus</code>, <code>:rel-delta</code>, <code>:play/scale</code>, <code>:suppress-locale-tag</code>, <code>:action-domain</code>, <code>:new-motifs</code>, <code>:external-event</code>). Checks all hard guards BEFORE committing:
+    <ol>
+      <li><strong>Bodily/Spatial (Inv #2):</strong> Rejects <code>:move-to</code> when player is <code>:fever-bound</code> or <code>:lying</code> unless <code>:effort-resolved? true</code>; rejects interacting with an inactive NPC without <code>:arrival? true</code>.</li>
+      <li><strong>Companion Continuity (Inv #2):</strong> Rejects moving locales if a <code>:companion/status :present</code> companion is left behind without explicit <code>:separate-companion? true</code> (automatically brings present companions along when moving!).</li>
+      <li><strong>Causal Permanence &amp; Ownership (Inv #12):</strong> Rejects transferring/wielding an item not held by the source or marked <code>:entity/status :destroyed</code>; rejects dialogue/actions from <code>:entity/status :dead</code> NPCs; rejects negative wealth.</li>
+      <li><strong>Relationship Hysteresis:</strong> Clamps single-turn <code>:rel-delta</code> to <code>[-0.35, 0.35]</code> and total strength to <code>[-1.0, 1.0]</code> so enemies never flip to soulmates in one turn.</li>
+      <li><strong>Anti-Hijack Focus Lock (Inv #10):</strong> If <code>:external-event</code> originates from a <code>:dormant</code> arc and <code>:public-exposure-triggered?</code> is falsy while <code>:player/foreground-focus</code> is active on a different arc, rejects with violation <code>:dormant-arc-hijack</code>!</li>
+      <li><strong>Witnessed Knowledge &amp; Rumor Propagation (Inv #13):</strong> When <code>:record-beat</code> is present, stamps <code>:beat/witnesses</code> and <code>:beat/publicity</code> (<code>:secret|:local|:regional</code>); only entities who witnessed it (or connected via social/faction edges once enough <code>:dt-minutes</code> elapse for non-secret beats) gain knowledge.</li>
+    </ol>
+    Returns <code>{:accepted? true :world world' :derived {...} :violations []}</code> on pass, or <code>{:accepted? false :world world :violations [{:kind kw :reason str} ...]}</code> with guaranteed untouched <code>world</code> on any violation.
+  </li>
+  <li><code>(recall-entity world ref)</code> and <code>(recall-arc world arc-kw)</code>: Bounded O(1) Tier-2 memory lookups returning canonical entity sheet + indexed <code>:beat/*</code> records (capped to most recent 8) + relationship stance, or active arc momentum + linked beats.</li>
+  <li><code>(perceive-scene world)</code> (<strong>Zero-Trust O(1) Projection</strong>): Builds a narrator-safe map strictly conforming to S1's <code>valid-scene-projection?</code>:
+    <ul>
+      <li><code>:location</code>, <code>:play-scale</code>, <code>:clock</code> (S1 360d shape), <code>:player</code> (only <code>:bodily-state</code>, <code>:posture</code>), <code>:present</code> (each entry has <code>:display</code> — known name if <code>[:knows :player eid] :knowledge/name-known?</code> is true, else <code>:entity/descriptor</code> — and <code>:known-name</code> nil/string, NEVER <code>:entity/name</code>!), <code>:arcs</code> (strictly filters OUT all <code>:arc/state :dormant</code> arcs!), optional <code>:player/foreground-focus</code>, <code>:active-effect-cues</code>, <code>:npc-frictions</code>, <code>:due-commitments</code>, <code>:anchors</code>, <code>:recent-beats</code> (capped to 6), and <code>:avoid-echoes</code> (last 12 motifs).</li>
+      <li>NEVER includes raw <code>:dice</code>, <code>:mka</code>, <code>:materia</code>, <code>:kinturgy</code>, <code>:aethel</code>, <code>:raw-fortune</code>, or <code>:raw-folly</code> keys anywhere inside the returned map!</li>
+    </ul>
+  </li>
+</ul>
+
+<h2>4. Mandatory Verification &amp; <code>clojure.test.check</code> Laws</h2>
+<ol>
+  <li><strong>Invariant #11 (Hallowed Cemetery at Turn 500):</strong> Equip a sword with <code>[:all-of [:equipped :item/sunblade] [:locale-tag :hallowed-ground]]</code>; advance 500 turns and enter a locale tagged ONLY <code>#{:cemetery :stone}</code> -&gt; <code>evaluate-effects</code> fires the modifier + sensory cue automatically; desecrating via <code>:suppress-locale-tag :hallowed-ground</code> deactivates it immediately.</li>
+  <li><strong>Invariants #1, #10, #12, #13, #14:</strong> <code>perceive-scene</code> omits unintroduced names, raw M/K/A/dice keys, and <code>:dormant</code> arcs; <code>propose-transition</code> blocks dormant-arc hijacks during courtship, blocks dead NPC actions &amp; destroyed/unheld item use, blocks amnesia unlock, enforces companion travel, keeps <code>:secret</code> beats hidden from non-witnesses, and resolves aliases via <code>resolve-entity</code>.</li>
+  <li><strong>Generative Replay &amp; Hysteresis Laws (<code>test.check</code>):</strong> Arbitrary sequences of valid fact mutations &amp; transitions replay identically via <code>replay-world</code>; relationship strengths always stay in <code>[-1.0, 1.0]</code> with per-turn delta clamped to <code>[-0.35, 0.35]</code>; <code>perceive-scene</code> fact count stays O(1)-bounded regardless of total historical beats.</li>
+  <li><strong>Zero-Regex Check:</strong> Zero regex primitives anywhere in <code>world.clj</code> or <code>world_test.clj</code>.</li>
+</ol>
+</section>
+</body>
+</html>

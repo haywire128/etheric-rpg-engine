@@ -89,7 +89,8 @@
 (s/def ::arc ::life-path)
 
 (s/def :player/foreground-focus
-  (s/keys :req-un [::target ::intent ::arc]))
+  (s/or :structured (s/keys :req-un [::target ::intent ::arc])
+        :arc-id keyword?))
 
 (s/def ::outcome-band keyword?)
 

@@ -1,0 +1,926 @@
+(ns aethel.dream
+  "Pure five-beat fever-dream genesis state machine and seed entailment compiler.
+  Models optional character-creation collection across six axes with confidence
+  precedence, deterministic seed-derived defaults, normalized S1-compatible
+  algebra signatures, permanent retrograde amnesia, and disjoint Turn-1
+  entailments."
+  (:require [clojure.set :as set]
+            [clojure.spec.alpha :as s]
+            [clojure.string :as string]))
+
+(def all-axes
+  "The six optional genesis axes explored across the fever-dream corridor."
+  #{:identity :station :inventory :companion :boons :aptitudes})
+
+(def beat-schedule
+  "Ordered mapping from fever-dream beat number (1..5) to target axes."
+  {1 [:identity]
+   2 [:station :inventory]
+   3 [:companion]
+   4 [:boons :aptitudes]
+   5 []})
+
+(def fever-by-beat
+  "Monotonically decreasing fever intensity values for beats 1 through 5."
+  {1 1.0
+   2 0.85
+   3 0.70
+   4 0.55
+   5 0.35})
+
+(def confidence-rank
+  "Strict precedence ordering where explicit outranks impression and default."
+  {:default 0
+   :impression 1
+   :explicit 2})
+
+(def station-ranks
+  "Canonical social station keywords recognized by the entailment compiler."
+  #{:noble :merchant :gentry :commoner :destitute :urchin})
+
+(def default-stations
+  "Deterministic default station pool used when no station is chosen in-dream."
+  [:commoner :merchant :gentry :destitute])
+
+(def default-names
+  "Deterministic pool of grounded waking names used for unrecorded identity."
+  ["Rowan" "Sera" "Alden" "Maren" "Corin" "Tamsin"
+   "Bram" "Elara" "Garrick" "Nadia" "Oren" "Vesper"])
+
+(def default-pronouns
+  "Deterministic pool of pronoun sets used for unrecorded identity."
+  ["she/her" "he/him" "they/them"])
+
+(def default-companion-names
+  "Deterministic pool of names when crystallizing a companion impression."
+  ["Kestrel" "Linden" "Sable" "Torin" "Yarrow" "Vael"])
+
+(def beat-sensory-cues
+  "Diegetic sensory motif and palette per beat without mechanical terminology."
+  {1 {:motif-axis :kinturgy
+      :sensory-palette ["shimmering heat-haze"
+                        "warped reflection in tarnished brass"
+                        "pulse drumming behind the temples"
+                        "amber glare under heavy lids"]}
+   2 {:motif-axis :materia
+      :sensory-palette ["weight of cloth against fevered skin"
+                        "scent of laundered linen or dry straw"
+                        "cool edge of a small weight in the palm"
+                        "creak of timber beneath the mattress"]}
+   3 {:motif-axis :aethel
+      :sensory-palette ["hushed breathing across a dim room"
+                        "shadow shifting near the bedside"
+                        "quiet solitude behind closed shutters"
+                        "distant voices softened by stone walls"]}
+   4 {:motif-axis :kinturgy
+      :sensory-palette ["faint spark behind closed eyes"
+                        "low hum along the fingertips"
+                        "still air answering a stray thought"
+                        "plain warmth of mortal bone and blood"]}
+   5 {:motif-axis :materia
+      :sensory-palette ["cool damp cloth pressed to the brow"
+                        "fever breaking into chilly sweat"
+                        "pale daylight filtering through shutters"
+                        "heavy gravity returning to waking limbs"]}})
+
+(def max-history-entries
+  "Upper bound on retained prose history entries within a single dream state."
+  64)
+
+(s/def ::non-blank-string (s/and string? #(not (string/blank? %))))
+(s/def ::finite-number (s/and number? #(Double/isFinite (double %))))
+(s/def ::axis all-axes)
+(s/def ::confidence #{:explicit :impression :default})
+(s/def ::value any?)
+(s/def ::seed-entry (s/keys :req-un [::value ::confidence]))
+(s/def :dream/phase #{:dreaming :ready-to-wake :awake})
+(s/def :dream/beat (s/and int? #(<= 1 % 5)))
+(s/def :dream/recorded (s/coll-of ::axis :kind set?))
+(s/def :dream/remaining (s/coll-of ::axis :kind set?))
+(s/def :dream/seeds (s/map-of ::axis ::seed-entry))
+(s/def :dream/fever-intensity
+  (s/and ::finite-number #(<= 0.0 (double %) 1.0)))
+(s/def :dream/world-seed integer?)
+(s/def :dream/history (s/coll-of string? :kind vector?))
+(s/def ::dream-state
+  (s/and (s/keys :req [:dream/phase
+                       :dream/beat
+                       :dream/recorded
+                       :dream/remaining
+                       :dream/seeds
+                       :dream/fever-intensity
+                       :dream/world-seed
+                       :dream/history])
+         #(contains? #{:dreaming :ready-to-wake} (:dream/phase %))
+         #(empty? (set/intersection (:dream/recorded %) (:dream/remaining %)))
+         #(= all-axes (set/union (:dream/recorded %) (:dream/remaining %)))
+         #(set/subset? (set (keys (:dream/seeds %))) (:dream/recorded %))))
+(s/def ::world-seed integer?)
+(s/def ::dream-opts (s/keys :opt-un [::world-seed]))
+(s/def ::beat :dream/beat)
+(s/def ::motif-axis #{:kinturgy :materia :aethel})
+(s/def ::sensory-palette
+  (s/and (s/coll-of ::non-blank-string :kind vector?) #(pos? (count %))))
+(s/def ::target-axes (s/coll-of ::axis :kind vector?))
+(s/def ::recorded :dream/recorded)
+(s/def ::remaining :dream/remaining)
+(s/def ::fever-intensity :dream/fever-intensity)
+(s/def ::ready-to-wake? boolean?)
+(s/def ::beat-cue-packet
+  (s/keys :req-un [::beat
+                   ::motif-axis
+                   ::sensory-palette
+                   ::target-axes
+                   ::recorded
+                   ::remaining
+                   ::fever-intensity
+                   ::ready-to-wake?]))
+(s/def ::extraction (s/keys :req-un [::axis ::value ::confidence]))
+(s/def ::extractions (s/coll-of ::extraction :kind sequential?))
+(s/def ::wake-now boolean?)
+(s/def ::prose string?)
+(s/def ::turn-output
+  (s/keys :req-un [::extractions ::prose] :opt-un [::wake-now]))
+(s/def ::name ::non-blank-string)
+(s/def ::age (s/and int? pos?))
+(s/def ::pronouns ::non-blank-string)
+(s/def ::identity (s/keys :req-un [::name ::age ::pronouns]))
+(s/def ::rank station-ranks)
+(s/def ::exiled? boolean?)
+(s/def ::station-detail (s/keys :req-un [::rank] :opt-un [::exiled?]))
+(s/def ::station (s/or :rank ::rank :detail ::station-detail))
+(s/def ::inventory (s/nilable (s/coll-of some?)))
+(s/def ::role keyword?)
+(s/def ::companion
+  (s/nilable
+    (s/or :none #{:none}
+          :detail (s/keys :opt-un [::name ::role])
+          :label ::non-blank-string
+          :tag keyword?)))
+(s/def ::hidden? boolean?)
+(s/def ::boon-item
+  (s/or :detail (s/keys :opt-un [::hidden?])
+        :tag keyword?
+        :label ::non-blank-string))
+(s/def ::boons (s/nilable (s/coll-of ::boon-item)))
+(s/def ::aptitudes (s/nilable (s/map-of keyword? ::finite-number)))
+(s/def ::resolved-seeds
+  (s/keys :opt-un [::identity
+                   ::station
+                   ::inventory
+                   ::companion
+                   ::boons
+                   ::aptitudes
+                   ::exiled?]))
+(s/def ::full-resolved-seeds
+  (s/and (s/keys :req-un [::identity
+                          ::station
+                          ::inventory
+                          ::companion
+                          ::boons
+                          ::aptitudes])
+         #(vector? (:inventory %))
+         #(vector? (:boons %))
+         #(map? (:aptitudes %))))
+(s/def ::must-satisfy (s/coll-of keyword? :kind set?))
+(s/def ::must-forbid (s/coll-of keyword? :kind set?))
+(s/def ::entailments
+  (s/and (s/keys :req-un [::must-satisfy ::must-forbid])
+         #(empty? (set/intersection (:must-satisfy %) (:must-forbid %)))))
+(s/def ::simplex-weight
+  (s/and double? #(Double/isFinite %) #(> % 0.0) #(< % 1.0)))
+(s/def ::materia ::simplex-weight)
+(s/def ::kinturgy ::simplex-weight)
+(s/def ::aethel ::simplex-weight)
+(s/def ::scale
+  (s/and double? #(Double/isFinite %) #(<= 1.0 % 10.0)))
+(s/def ::player-sig
+  (s/and (s/keys :req-un [::materia ::kinturgy ::aethel ::scale])
+         #(<= (Math/abs (- (+ (:materia %) (:kinturgy %) (:aethel %)) 1.0))
+              1.0e-9)))
+(s/def ::eav-triple (s/tuple keyword? qualified-keyword? some?))
+(s/def ::seed-facts
+  (s/and (s/coll-of ::eav-triple :kind vector?) #(pos? (count %))))
+(s/def ::wake-bundle
+  (s/and (s/keys :req [:dream/phase]
+                 :req-un [::resolved-seeds
+                          ::entailments
+                          ::player-sig
+                          ::seed-facts])
+         #(= :awake (:dream/phase %))
+         #(every? (fn [k] (contains? (:resolved-seeds %) k)) all-axes)
+         #(some? (get-in % [:resolved-seeds :companion]))
+         #(vector? (get-in % [:resolved-seeds :inventory]))
+         #(vector? (get-in % [:resolved-seeds :boons]))
+         #(map? (get-in % [:resolved-seeds :aptitudes]))))
+
+(s/fdef fever-for-beat
+  :args (s/cat :beat :dream/beat)
+  :ret :dream/fever-intensity)
+(defn- ^:pure fever-for-beat
+  "Returns the monotonic fever intensity double associated with beat 1..5."
+  [beat]
+  (get fever-by-beat beat 0.35))
+
+(s/fdef validate-dream-state
+  :args (s/cat :dream-state any?)
+  :ret ::dream-state)
+(defn- ^:pure validate-dream-state
+  "Validates that dream-state is an active, well-formed fever-dream state map.
+  Rejects nil, malformed, and already-awake states with structured ex-info."
+  [dream-state]
+  (when-not (and (map? dream-state) (s/valid? ::dream-state dream-state))
+    (throw (ex-info "Invalid or already-awake dream state"
+                    {:kind :invalid-dream-state
+                     :phase (when (map? dream-state)
+                              (:dream/phase dream-state))})))
+  dream-state)
+
+(s/fdef validate-extraction
+  :args (s/cat :extraction any?)
+  :ret ::extraction)
+(defn- ^:pure validate-extraction
+  "Validates an extraction map {:axis :value :confidence}, guarding numeric
+  finiteness on aptitude payloads. Throws ex-info on invalid structure."
+  [extraction]
+  (when-not (and (map? extraction)
+                 (contains? all-axes (:axis extraction))
+                 (contains? confidence-rank (:confidence extraction))
+                 (contains? extraction :value))
+    (throw (ex-info "Invalid dream extraction"
+                    {:kind :invalid-dream-extraction
+                     :axis (when (map? extraction) (:axis extraction))
+                     :confidence (when (map? extraction)
+                                   (:confidence extraction))})))
+  (when (and (= :aptitudes (:axis extraction)) (map? (:value extraction)))
+    (doseq [[_ v] (:value extraction)]
+      (when (and (number? v) (not (Double/isFinite (double v))))
+        (throw (ex-info "Non-finite aptitude value in dream extraction"
+                        {:kind :invalid-dream-extraction
+                         :axis :aptitudes})))))
+  extraction)
+
+(s/fdef validate-turn-output
+  :args (s/cat :turn-output any?)
+  :ret ::turn-output)
+(defn- ^:pure validate-turn-output
+  "Validates a structured dream turn map {:extractions :wake-now :prose}.
+  Throws ex-info with {:kind :invalid-dream-turn} when malformed."
+  [turn-output]
+  (when-not (and (map? turn-output)
+                 (contains? turn-output :extractions)
+                 (sequential? (:extractions turn-output))
+                 (string? (:prose turn-output))
+                 (or (not (contains? turn-output :wake-now))
+                     (boolean? (:wake-now turn-output))))
+    (throw (ex-info "Invalid dream turn output"
+                    {:kind :invalid-dream-turn})))
+  turn-output)
+
+(s/fdef next-open-beat
+  :args (s/cat :start-beat (s/and int? #(<= 1 % 6))
+               :remaining :dream/remaining)
+  :ret :dream/beat)
+(defn- ^:pure next-open-beat
+  "Finds the lowest beat >= start-beat (up to 4) with an unrecorded axis,
+  returning 5 when no earlier open beat remains."
+  [start-beat remaining]
+  (or (first (filter (fn [beat]
+                       (some remaining (get beat-schedule beat)))
+                     (range start-beat 5)))
+      5))
+
+(s/fdef merge-axis-seed
+  :args (s/cat :seeds :dream/seeds
+               :axis ::axis
+               :value ::value
+               :confidence ::confidence)
+  :ret :dream/seeds)
+(defn- ^:pure merge-axis-seed
+  "Merges a seed entry into :dream/seeds respecting :explicit > :impression >
+  :default precedence, with last-write-wins on equal precedence."
+  [seeds axis value confidence]
+  (let [existing (get seeds axis)
+        incoming-rank (get confidence-rank confidence)
+        existing-rank (if existing
+                        (get confidence-rank (:confidence existing))
+                        -1)]
+    (if (>= incoming-rank existing-rank)
+      (assoc seeds axis {:value value :confidence confidence})
+      seeds)))
+
+(s/fdef deterministic-pick
+  :args (s/cat :world-seed integer?
+               :salt integer?
+               :choices (s/and vector? #(pos? (count %))))
+  :ret (s/or :kw keyword? :str ::non-blank-string))
+(defn- ^:pure deterministic-pick
+  "Deterministically selects an element from choices using promoting integer
+  arithmetic on world-seed and salt without global randomness."
+  [world-seed salt choices]
+  (let [mixed (+' (*' world-seed 2654435761) (*' salt 40503))
+        idx (int (mod mixed (count choices)))]
+    (nth choices idx)))
+
+(s/fdef default-axis-value
+  :args (s/cat :world-seed integer? :axis ::axis)
+  :ret (s/or :identity ::identity
+             :station ::station
+             :inventory ::inventory
+             :companion ::companion
+             :boons ::boons
+             :aptitudes ::aptitudes))
+(defn- ^:pure default-axis-value
+  "Produces the deterministic seed-derived default value for a single axis."
+  [world-seed axis]
+  (case axis
+    :identity {:name (deterministic-pick world-seed 101 default-names)
+               :age (+ 18 (int (mod (+' (*' world-seed 1103515245) 12345) 33)))
+               :pronouns (deterministic-pick world-seed 107 default-pronouns)}
+    :station (deterministic-pick world-seed 202 default-stations)
+    :inventory []
+    :companion :none
+    :boons []
+    :aptitudes {}))
+
+(s/fdef normalize-identity-value
+  :args (s/cat :raw any? :world-seed integer?)
+  :ret ::identity)
+(defn- ^:pure normalize-identity-value
+  "Coerces an explicit or impression identity payload into a canonical map."
+  [raw world-seed]
+  (let [base (default-axis-value world-seed :identity)]
+    (cond
+      (and (string? raw) (not (string/blank? raw)))
+      (assoc base :name (string/trim raw))
+
+      (map? raw)
+      {:name (if (and (string? (:name raw)) (not (string/blank? (:name raw))))
+               (string/trim (:name raw))
+               (:name base))
+       :age (if (and (int? (:age raw)) (pos? (:age raw)))
+              (:age raw)
+              (:age base))
+       :pronouns (if (and (string? (:pronouns raw))
+                          (not (string/blank? (:pronouns raw))))
+                   (string/trim (:pronouns raw))
+                   (:pronouns base))}
+
+      :else base)))
+
+(s/fdef normalize-station-value
+  :args (s/cat :raw any? :world-seed integer?)
+  :ret ::station)
+(defn- ^:pure normalize-station-value
+  "Crystallizes a station keyword, detail map, or sensory impression into a
+  canonical station rank or exiled detail map."
+  [raw world-seed]
+  (let [impression-map {:silk :gentry
+                        :velvet :gentry
+                        :wealth :gentry
+                        :coin :merchant
+                        :ledger :merchant
+                        :trade :merchant
+                        :wool :commoner
+                        :hearth :commoner
+                        :humble :commoner
+                        :straw :destitute
+                        :gutter :destitute
+                        :cold :destitute
+                        :fallen-noble {:rank :noble :exiled? true}
+                        :exiled-noble {:rank :noble :exiled? true}}]
+    (cond
+      (contains? station-ranks raw) raw
+
+      (and (map? raw) (contains? station-ranks (:rank raw)))
+      (if (contains? raw :exiled?)
+        {:rank (:rank raw) :exiled? (boolean (:exiled? raw))}
+        {:rank (:rank raw)})
+
+      (contains? impression-map raw) (get impression-map raw)
+
+      :else (default-axis-value world-seed :station))))
+
+(s/fdef normalize-inventory-value
+  :args (s/cat :raw any?)
+  :ret ::inventory)
+(defn- ^:pure normalize-inventory-value
+  "Coerces an inventory extraction payload into a vector of non-nil items."
+  [raw]
+  (cond
+    (or (= :none raw) (false? raw)) []
+    (coll? raw) (vec (remove nil? raw))
+    (and (string? raw) (not (string/blank? raw)))
+    [{:id :keepsake :label (string/trim raw)}]
+    (keyword? raw) [raw]
+    :else []))
+
+(s/fdef normalize-companion-value
+  :args (s/cat :raw any? :conf ::confidence :world-seed integer?)
+  :ret ::companion)
+(defn- ^:pure normalize-companion-value
+  "Crystallizes a companion extraction into :none or a structured companion map."
+  [raw conf world-seed]
+  (cond
+    (or (= :none raw) (= :solitude raw) (= :alone raw) (false? raw))
+    :none
+
+    (map? raw)
+    {:name (if (and (string? (:name raw)) (not (string/blank? (:name raw))))
+             (string/trim (:name raw))
+             (deterministic-pick world-seed 303 default-companion-names))
+     :role (if (keyword? (:role raw)) (:role raw) :confidant)}
+
+    (and (string? raw) (not (string/blank? raw)))
+    {:name (if (= :explicit conf)
+             (string/trim raw)
+             (deterministic-pick world-seed 303 default-companion-names))
+     :role :confidant}
+
+    (keyword? raw)
+    {:name (deterministic-pick world-seed 303 default-companion-names)
+     :role raw}
+
+    :else :none))
+
+(s/fdef normalize-boon-entry
+  :args (s/cat :entry any?)
+  :ret ::boon-item)
+(defn- ^:pure normalize-boon-entry
+  "Normalizes a boon specification into a structured boon map."
+  [entry]
+  (cond
+    (map? entry)
+    (-> entry
+        (assoc :id (if (keyword? (:id entry)) (:id entry) :awakened-boon))
+        (assoc :tier (if (keyword? (:tier entry)) (:tier entry) :minor))
+        (assoc :hidden? (boolean (:hidden? entry))))
+
+    (keyword? entry)
+    {:id entry :tier :minor :hidden? false}
+
+    (and (string? entry) (not (string/blank? entry)))
+    {:id :custom-boon :label (string/trim entry) :tier :minor :hidden? false}
+
+    :else
+    {:id :awakened-boon :tier :minor :hidden? false}))
+
+(s/fdef normalize-boons-value
+  :args (s/cat :raw any? :conf ::confidence)
+  :ret ::boons)
+(defn- ^:pure normalize-boons-value
+  "Coerces a boons extraction payload into a vector of normalized boon maps."
+  [raw conf]
+  (cond
+    (or (= :none raw) (= :mortal raw) (false? raw)) []
+    (map? raw) [(normalize-boon-entry raw)]
+    (coll? raw) (mapv normalize-boon-entry (remove nil? raw))
+    (= :impression conf) [{:id :faint-spark :tier :minor :hidden? true}]
+    :else [(normalize-boon-entry raw)]))
+
+(s/fdef normalize-aptitudes-value
+  :args (s/cat :raw any?)
+  :ret ::aptitudes)
+(defn- ^:pure normalize-aptitudes-value
+  "Normalizes an aptitudes payload into a map of keyword to finite number."
+  [raw]
+  (cond
+    (map? raw)
+    (reduce-kv
+      (fn [acc k v]
+        (when (and (number? v) (not (Double/isFinite (double v))))
+          (throw (ex-info "Non-finite aptitude value"
+                          {:kind :invalid-dream-state :axis :aptitudes})))
+        (if (keyword? k)
+          (assoc acc k (if (number? v) v 1))
+          acc))
+      {}
+      raw)
+
+    (coll? raw)
+    (into {} (keep (fn [k] (when (keyword? k) [k 1])) raw))
+
+    (keyword? raw) {raw 1}
+    (and (string? raw) (not (string/blank? raw))) {:instinct 1}
+    :else {}))
+
+(s/fdef resolve-single-axis
+  :args (s/cat :world-seed integer?
+               :axis ::axis
+               :entry (s/nilable ::seed-entry))
+  :ret (s/or :identity ::identity
+             :station ::station
+             :inventory ::inventory
+             :companion ::companion
+             :boons ::boons
+             :aptitudes ::aptitudes))
+(defn- ^:pure resolve-single-axis
+  "Resolves a single axis from its stored extraction entry or deterministic
+  world-seed default, crystallizing :impression payloads cleanly."
+  [world-seed axis entry]
+  (let [v (:value entry)
+        conf (:confidence entry)]
+    (if (or (nil? entry) (nil? v))
+      (default-axis-value world-seed axis)
+      (case axis
+        :identity (normalize-identity-value v world-seed)
+        :station (normalize-station-value v world-seed)
+        :inventory (normalize-inventory-value v)
+        :companion (normalize-companion-value v conf world-seed)
+        :boons (normalize-boons-value v conf)
+        :aptitudes (normalize-aptitudes-value v)))))
+
+(s/fdef resolve-all-seeds
+  :args (s/cat :dream-state ::dream-state)
+  :ret ::full-resolved-seeds)
+(defn- ^:pure resolve-all-seeds
+  "Resolves all six genesis axes into canonical waking seed values."
+  [dream-state]
+  (let [seed (:dream/world-seed dream-state)
+        stored (:dream/seeds dream-state)]
+    {:identity (resolve-single-axis seed :identity (:identity stored))
+     :station (resolve-single-axis seed :station (:station stored))
+     :inventory (resolve-single-axis seed :inventory (:inventory stored))
+     :companion (resolve-single-axis seed :companion (:companion stored))
+     :boons (resolve-single-axis seed :boons (:boons stored))
+     :aptitudes (resolve-single-axis seed :aptitudes (:aptitudes stored))}))
+
+(s/fdef station-entailments
+  :args (s/cat :station (s/nilable ::station) :top-exiled? boolean?)
+  :ret ::entailments)
+(defn- ^:pure station-entailments
+  "Compiles social station and optional exile state into disjoint entailments."
+  [station top-exiled?]
+  (if (nil? station)
+    {:must-satisfy #{} :must-forbid #{}}
+    (let [rank (if (map? station) (:rank station) station)
+          exiled? (boolean (or top-exiled?
+                               (and (map? station) (:exiled? station))))]
+      (when-not (contains? station-ranks rank)
+        (throw (ex-info "Unrecognized station rank in resolved seeds"
+                        {:kind :invalid-resolved-seeds :station station})))
+      (case rank
+        :noble
+        (if exiled?
+          {:must-satisfy #{:rough-shelter :sign-of-former-rank}
+           :must-forbid #{:palace-suite}}
+          {:must-satisfy #{:private-quarters
+                           :fine-linens
+                           :dedicated-attendant}
+           :must-forbid #{:alley :straw-mat :unattended}})
+
+        (:merchant :gentry)
+        {:must-satisfy #{:clean-chamber :woven-bedding :attendant-present}
+         :must-forbid #{:alley :gutter}}
+
+        :commoner
+        {:must-satisfy #{:humble-shelter :hearth-or-cot}
+         :must-forbid #{:palace-suite}}
+
+        (:destitute :urchin)
+        {:must-satisfy #{:rough-shelter}
+         :must-forbid #{:silk-canopy :noble-retinue}}))))
+
+(s/fdef aptitude-simplex-deltas
+  :args (s/cat :aptitudes ::aptitudes)
+  :ret (s/tuple ::finite-number ::finite-number ::finite-number))
+(defn- ^:pure aptitude-simplex-deltas
+  "Accumulates bounded Materia, Kinturgy, and Aethel simplex deltas from
+  resolved player aptitudes."
+  [aptitudes]
+  (reduce-kv
+    (fn [[dm dk da] k w]
+      (let [cw (min 5.0 (Math/abs (double w)))
+            step (* 0.05 cw)]
+        (cond
+          (contains? #{:kinturgy :combat :blade :heat :will} k)
+          [dm (+ dk step) da]
+          (contains? #{:materia :craft :stone :body :endurance} k)
+          [(+ dm step) dk da]
+          (contains? #{:aethel :lore :spirit :speech :mind} k)
+          [dm dk (+ da step)]
+          :else
+          (case (int (mod (hash k) 3))
+            0 [(+ dm step) dk da]
+            1 [dm (+ dk step) da]
+            [dm dk (+ da step)]))))
+    [0.0 0.0 0.0]
+    (or aptitudes {})))
+
+(s/fdef boon-scale-boost
+  :args (s/cat :boons ::boons :explicit-boons? boolean?)
+  :ret ::finite-number)
+(defn- ^:pure boon-scale-boost
+  "Computes the additive scale elevation contributed by explicitly seeded boons."
+  [boons explicit-boons?]
+  (if (and explicit-boons? (seq boons))
+    (reduce
+      (fn [acc boon]
+        (let [tier (:tier boon)
+              step (cond
+                     (or (:op? boon)
+                         (= :op tier)
+                         (= :overpowered tier)) 6.0
+                     (= :mythic tier) 4.5
+                     (= :major tier) 1.5
+                     :else 0.5)]
+          (+ acc step)))
+      0.0
+      boons)
+    0.0))
+
+(s/fdef derive-player-sig
+  :args (s/cat :world-seed integer?
+               :resolved-seeds ::full-resolved-seeds
+               :explicit-boons? boolean?)
+  :ret ::player-sig)
+(defn- ^:pure derive-player-sig
+  "Derives a normalized S1-compatible simplex signature {:materia :kinturgy
+  :aethel :scale} with strictly positive weights summing to 1.0 and scale in
+  [1.0, 10.0] (baseline 3.0, elevated up to 9.0 for explicit OP boons)."
+  [world-seed resolved-seeds explicit-boons?]
+  (let [j-m (* 0.01 (int (mod (+' (*' world-seed 17) 3) 15)))
+        j-k (* 0.01 (int (mod (+' (*' world-seed 31) 7) 15)))
+        j-a (* 0.01 (int (mod (+' (*' world-seed 47) 11) 15)))
+        station (:station resolved-seeds)
+        rank (if (map? station) (:rank station) station)
+        st-m (case rank (:commoner :merchant) 0.10 0.0)
+        st-k (case rank (:destitute :urchin) 0.10 0.0)
+        st-a (case rank (:noble :gentry) 0.10 0.0)
+        [dm dk da] (aptitude-simplex-deltas (:aptitudes resolved-seeds))
+        boons (:boons resolved-seeds)
+        boon-m (min 1.5 (* 0.15 (count (filter #(= :materia (:affinity %)) boons))))
+        boon-k (min 1.5 (* 0.15 (count (filter #(= :kinturgy (:affinity %)) boons))))
+        boon-a (min 1.5 (* 0.15 (count (filter #(= :aethel (:affinity %)) boons))))
+        raw-m (+ 1.0 j-m st-m (min 1.5 dm) boon-m)
+        raw-k (+ 1.0 j-k st-k (min 1.5 dk) boon-k)
+        raw-a (+ 1.0 j-a st-a (min 1.5 da) boon-a)
+        total (+ raw-m raw-k raw-a)
+        m (/ raw-m total)
+        k (/ raw-k total)
+        a (- 1.0 (+ m k))
+        scale (max 1.0 (min 9.0 (+ 3.0 (boon-scale-boost boons explicit-boons?))))]
+    {:materia m :kinturgy k :aethel a :scale scale}))
+
+(s/fdef explicit-known-self
+  :args (s/cat :dream-state ::dream-state)
+  :ret (s/coll-of #{:name} :kind set?))
+(defn- ^:pure explicit-known-self
+  "Returns #{:name} only when the player explicitly supplied a non-blank name
+  during the dream; otherwise returns #{}."
+  [dream-state]
+  (let [entry (get-in dream-state [:dream/seeds :identity])
+        v (:value entry)]
+    (if (and (= :explicit (:confidence entry))
+             (or (and (string? v) (not (string/blank? v)))
+                 (and (map? v)
+                      (string? (:name v))
+                      (not (string/blank? (:name v))))))
+      #{:name}
+      #{})))
+
+(s/fdef indexed-seed-facts
+  :args (s/cat :ns-name ::non-blank-string
+               :id-prefix ::non-blank-string
+               :owner-attr qualified-keyword?
+               :spec-attr qualified-keyword?
+               :items (s/coll-of some?))
+  :ret (s/coll-of ::eav-triple :kind vector?))
+(defn- ^:pure indexed-seed-facts
+  "Builds indexed [eid owner :player] and [eid spec item] EAV triples for a
+  collection of resolved items or boons."
+  [ns-name id-prefix owner-attr spec-attr items]
+  (vec (mapcat (fn [idx item]
+                 (let [eid (keyword ns-name (str id-prefix idx))]
+                   [[eid owner-attr :player]
+                    [eid spec-attr item]]))
+               (range)
+               items)))
+
+(s/fdef companion-seed-facts
+  :args (s/cat :companion ::companion)
+  :ret (s/coll-of ::eav-triple :kind vector?))
+(defn- ^:pure companion-seed-facts
+  "Builds companion EAV triples when a companion is present, or returns an
+  empty vector when companion is nil or :none."
+  [companion]
+  (if (and (some? companion) (not= :none companion))
+    [[:companion-0 :entity/kind :companion]
+     [:companion-0 :companion/name (if (map? companion)
+                                     (:name companion)
+                                     (str companion))]
+     [:companion-0 :companion/role (if (map? companion)
+                                     (:role companion)
+                                     :confidant)]
+     [:companion-0 :companion/bound-to :player]]
+    []))
+
+(s/fdef build-seed-facts
+  :args (s/cat :resolved-seeds ::full-resolved-seeds
+               :entailments ::entailments
+               :player-sig ::player-sig
+               :known-self (s/coll-of #{:name} :kind set?))
+  :ret ::seed-facts)
+(defn- ^:pure build-seed-facts
+  "Compiles resolved seeds, entailments, player signature, and amnesia state
+  into a non-empty vector of [eid attr val] triples ready for ECS assertion."
+  [resolved-seeds entailments player-sig known-self]
+  (let [ident (:identity resolved-seeds)
+        station (:station resolved-seeds)
+        rank (if (map? station) (:rank station) station)
+        exiled? (and (map? station) (true? (:exiled? station)))
+        aptitudes (:aptitudes resolved-seeds)
+        base-facts [[:player :player/amnesia-locked? true]
+                    [:player :player/bodily-state :fever-weak]
+                    [:player :entity/posture :lying]
+                    [:player :player/knows-algebra-terms? false]
+                    [:player :player/known-self known-self]
+                    [:player :algebra/sig player-sig]
+                    [:player :identity/name (:name ident)]
+                    [:player :identity/age (:age ident)]
+                    [:player :identity/pronouns (:pronouns ident)]
+                    [:player :player/station rank]
+                    [:world :seed/entailments entailments]]
+        exile-facts (if exiled? [[:player :player/exiled? true]] [])
+        item-facts (indexed-seed-facts "item" "keepsake-" :item/owner :item/spec
+                                       (:inventory resolved-seeds))
+        comp-facts (companion-seed-facts (:companion resolved-seeds))
+        boon-facts (indexed-seed-facts "boon" "seed-" :boon/owner :boon/spec
+                                       (:boons resolved-seeds))
+        apt-facts (if (seq aptitudes)
+                    [[:player :player/aptitudes aptitudes]]
+                    [])]
+    (into [] (concat base-facts exile-facts item-facts
+                     comp-facts boon-facts apt-facts))))
+
+(s/fdef new-dream-state
+  :args (s/cat :opts (s/? (s/nilable ::dream-opts)))
+  :ret ::dream-state)
+(defn ^:pure new-dream-state
+  "Constructs the initial immutable Beat-1 fever-dream state. Accepts nil or
+  an options map with optional integer :world-seed (default 42)."
+  ([] (new-dream-state nil))
+  ([opts]
+   (when (and (some? opts) (not (map? opts)))
+     (throw (ex-info "Dream options must be nil or a map"
+                     {:kind :invalid-dream-opts})))
+   (let [seed (if (and (map? opts) (contains? opts :world-seed))
+                (:world-seed opts)
+                42)]
+     (when-not (integer? seed)
+       (throw (ex-info "World seed must be an integer"
+                       {:kind :invalid-dream-opts :world-seed seed})))
+     {:dream/phase :dreaming
+      :dream/beat 1
+      :dream/recorded #{}
+      :dream/remaining all-axes
+      :dream/seeds {}
+      :dream/fever-intensity 1.0
+      :dream/world-seed seed
+      :dream/history []})))
+
+(s/fdef beat-cue
+  :args (s/cat :dream-state ::dream-state)
+  :ret ::beat-cue-packet)
+(defn ^:pure beat-cue
+  "Computes the diegetic sensory cue packet for the current fever-dream beat.
+  Filters :target-axes to unrecorded axes and flags :ready-to-wake? when no
+  axes remain, beat reaches 5, or the state phase is :ready-to-wake."
+  [dream-state]
+  (let [st (validate-dream-state dream-state)
+        beat (:dream/beat st)
+        remaining (:dream/remaining st)
+        cue (get beat-sensory-cues beat)
+        targets (vec (filter remaining (get beat-schedule beat [])))
+        ready? (boolean (or (= :ready-to-wake (:dream/phase st))
+                            (= 5 beat)
+                            (empty? remaining)))]
+    {:beat beat
+     :motif-axis (:motif-axis cue)
+     :sensory-palette (:sensory-palette cue)
+     :target-axes targets
+     :recorded (:dream/recorded st)
+     :remaining remaining
+     :fever-intensity (:dream/fever-intensity st)
+     :ready-to-wake? ready?}))
+
+(s/fdef record-choice
+  :args (s/cat :dream-state ::dream-state :extraction ::extraction)
+  :ret ::dream-state)
+(defn ^:pure record-choice
+  "Records a validated axis extraction respecting confidence precedence
+  (:explicit > :impression > :default), updates recorded/remaining sets, and
+  advances :dream/beat and :dream/fever-intensity monotonically while skipping
+  already-filled beats."
+  [dream-state extraction]
+  (let [st (validate-dream-state dream-state)
+        {:keys [axis value confidence]} (validate-extraction extraction)
+        new-seeds (merge-axis-seed (:dream/seeds st) axis value confidence)
+        new-recorded (conj (:dream/recorded st) axis)
+        new-remaining (disj (:dream/remaining st) axis)
+        new-beat (next-open-beat (:dream/beat st) new-remaining)
+        new-phase (if (or (= 5 new-beat) (empty? new-remaining))
+                    :ready-to-wake
+                    (:dream/phase st))]
+    (assoc st
+           :dream/phase new-phase
+           :dream/beat new-beat
+           :dream/recorded new-recorded
+           :dream/remaining new-remaining
+           :dream/seeds new-seeds
+           :dream/fever-intensity (fever-for-beat new-beat))))
+
+(s/fdef apply-dream-turn
+  :args (s/cat :dream-state ::dream-state :turn-output ::turn-output)
+  :ret ::dream-state)
+(defn ^:pure apply-dream-turn
+  "Applies a structured dream turn {:extractions :wake-now :prose}, reducing
+  all extractions through record-choice, advancing beat cleanly on empty skip
+  turns, appending prose to :dream/history, and transitioning to :ready-to-wake
+  when requested or all beats complete."
+  [dream-state turn-output]
+  (let [st (validate-dream-state dream-state)
+        {:keys [extractions wake-now prose]} (validate-turn-output turn-output)
+        after-extract (reduce record-choice st extractions)
+        after-skip (if (and (empty? extractions)
+                            (not wake-now)
+                            (< (:dream/beat after-extract) 5))
+                     (let [nb (next-open-beat (inc (:dream/beat after-extract))
+                                              (:dream/remaining after-extract))]
+                       (assoc after-extract
+                              :dream/beat nb
+                              :dream/fever-intensity (fever-for-beat nb)))
+                     after-extract)
+        hist (conj (:dream/history after-skip) prose)
+        bounded-hist (if (> (count hist) max-history-entries)
+                       (subvec hist (- (count hist) max-history-entries))
+                       hist)
+        ready? (or (true? wake-now)
+                   (empty? (:dream/remaining after-skip))
+                   (= 5 (:dream/beat after-skip)))]
+    (assoc after-skip
+           :dream/history bounded-hist
+           :dream/phase (if ready? :ready-to-wake (:dream/phase after-skip)))))
+
+(s/fdef compile-entailments
+  :args (s/cat :resolved-seeds ::resolved-seeds)
+  :ret ::entailments)
+(defn ^:pure compile-entailments
+  "Deterministically compiles resolved seeds into disjoint Turn-1 entailments
+  {:must-satisfy #{...} :must-forbid #{...}} enforcing Invariant #9."
+  [resolved-seeds]
+  (when-not (map? resolved-seeds)
+    (throw (ex-info "Resolved seeds must be a map"
+                    {:kind :invalid-resolved-seeds})))
+  (let [st-ent (station-entailments (:station resolved-seeds)
+                                    (boolean (:exiled? resolved-seeds)))
+        companion (:companion resolved-seeds)
+        comp-sat (if (and (contains? resolved-seeds :companion)
+                          (some? companion)
+                          (not= :none companion))
+                   #{:companion-physically-present}
+                   #{})
+        comp-forb (cond
+                    (and (contains? resolved-seeds :companion)
+                         (= :none companion))
+                    #{:unrequested-companion}
+                    (and (contains? resolved-seeds :companion)
+                         (some? companion))
+                    #{:companion-absent}
+                    :else #{})
+        inv (:inventory resolved-seeds)
+        inv-non-empty? (and (coll? inv) (boolean (seq inv)))
+        inv-sat (if inv-non-empty? #{:keepsake-within-reach} #{})
+        inv-forb (if inv-non-empty? #{:empty-handed-wake} #{})
+        boons (:boons resolved-seeds)
+        hidden-boon? (and (coll? boons)
+                          (boolean (some #(and (map? %) (true? (:hidden? %)))
+                                         boons)))
+        boon-sat (if hidden-boon? #{:dormant-boon-concealed} #{})
+        boon-forb (if hidden-boon? #{:unprovoked-persecution} #{})]
+    {:must-satisfy (set/union (:must-satisfy st-ent) comp-sat inv-sat boon-sat)
+     :must-forbid (set/union (:must-forbid st-ent) comp-forb inv-forb boon-forb)}))
+
+(s/fdef wake-up
+  :args (s/cat :dream-state ::dream-state)
+  :ret ::wake-bundle)
+(defn ^:pure wake-up
+  "Terminal transition that resolves all unrecorded and impression axes
+  deterministically from :dream/world-seed, derives a normalized S1-compatible
+  simplex signature, locks permanent retrograde amnesia, compiles Turn-1
+  entailments, and emits the waking ECS hand-off bundle."
+  [dream-state]
+  (let [st (validate-dream-state dream-state)
+        resolved (resolve-all-seeds st)
+        explicit-boons? (= :explicit (get-in st [:dream/seeds :boons :confidence]))
+        player-sig (derive-player-sig (:dream/world-seed st)
+                                      resolved
+                                      explicit-boons?)
+        entailments (compile-entailments resolved)
+        known-self (explicit-known-self st)
+        seed-facts (build-seed-facts resolved entailments player-sig known-self)]
+    {:dream/phase :awake
+     :resolved-seeds resolved
+     :entailments entailments
+     :player-sig player-sig
+     :seed-facts seed-facts}))
