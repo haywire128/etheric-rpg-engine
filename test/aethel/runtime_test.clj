@@ -83,9 +83,14 @@
                          :dt-minutes 10})
 
                 :narrator-oracle
-                (pr-str {:narrative "You brace against the cedar headboard as the woman in grey steadies your cup. 'Easy, my lord—I am Elara,' she says softly beside the silver pitcher."
-                         :spoken-names ["Elara"]
-                         :new-motifs ["silver pitcher"]})
+                (let [payload (clojure.edn/read-string (:user-payload req))]
+                  (if (:wake-transition? payload)
+                    (pr-str {:narrative "The heat breaks against blinding glare—\n\n* * *\n\nYour eyes snap open flat on your back in a sunlit cedar bedchamber, fist clenched on cool linen while the woman in grey steadies a cup. 'Easy, my lord—I am Elara,' she says softly. Reaching for yesterday meets only a smooth blank."
+                             :spoken-names ["Elara"]
+                             :new-motifs ["silver pitcher"]})
+                    (pr-str {:narrative "You brace against the cedar headboard as the woman in grey steadies your cup. 'Easy, my lord—I am Elara,' she says softly beside the silver pitcher."
+                             :spoken-names ["Elara"]
+                             :new-motifs ["silver pitcher"]})))
 
                 :precommit-critic
                 (let [n (swap! critic-calls inc)]
@@ -494,9 +499,9 @@
                              :dream-thread "The bell rings once and the mist thins into morning."
                              :prose "You pull the bell rope and the mist snaps apart in bright morning glare."})))
                 :simula-weaver
-                (pr-str {:id :loc/waking-room
+                (pr-str {:id :loc/timber-loft
                          :kind :locale
-                         :descriptor "A plain timber loft above a quiet lane."
+                         :descriptor "A plain dry timber loft above a quiet lane."
                          :traits #{:safe-waking-room :humble-shelter :hearth-or-cot :companion-absent}
                          :anchors ["salt-crusted shutter" "worn wool blanket"]
                          :algebra/sig {:materia 0.4 :kinturgy 0.3 :aethel 0.3 :scale 3.0}
@@ -504,7 +509,7 @@
                          :items []
                          :predicate-verdicts []})
                 :narrator-oracle
-                (pr-str {:narrative "Grey morning light slips through the salt-crusted shutter as you wake flat beneath a worn wool blanket, your limbs heavy and your past completely blank."
+                (pr-str {:narrative "The bronze bell booms and the rope vanishes out of your clenched fingers as glare swallows the stair.\n\n* * *\n\nYour eyes snap open flat on your back beneath plain dry beams, fist clutching twisted wool while morning light slips through the shutter. You reach for yesterday and meet only a smooth, sudden blank."
                          :spoken-names []
                          :new-motifs ["grey morning through shutter slats"]})
                 :precommit-critic
@@ -532,6 +537,8 @@
       (let [wake-critic-ctx (last @critic-payloads)]
         (is (= :semantic-prose-judge (:mode wake-critic-ctx)))
         (is (true? (:wake-transition? wake-critic-ctx)))
+        (is (= :loc/timber-loft (get-in t2 [:session :session/world :facts :player :player/location])))
+        (is (map? (:dream-scene-to-contrast wake-critic-ctx)))
         (is (= "You pull the bell rope and the mist snaps apart in bright morning glare."
                (:dream-closing-beat wake-critic-ctx)))))
     ;; Verify flexible director modifier normalization for resolve-stakes
@@ -751,4 +758,50 @@
           facts-set (set (:seed-facts woken-f))]
       (is (contains? facts-set [:player :player/bodily-state :fever-bound]))
       (is (contains? facts-set [:player :dream/outcome :forced-awake]))
-      (is (contains? facts-set [:player :dream/beat-fever? false])))))
+      (is (contains? facts-set [:player :dream/beat-fever? false]))))
+  (testing "Wake snap-cut enforces '* * *' divider and spoken full names resolve first-name NPCs"
+    (let [narr-calls (atom 0)
+          mock-client
+          (llm/make-mock-llm
+            (fn [req]
+              (case (:role req)
+                :dream-weaver
+                (pr-str {:extractions [{:axis :identity :value {:name "Orla"} :confidence :explicit}
+                                       {:axis :station :value :commoner :confidence :explicit}]
+                         :pacing :break
+                         :wake-now true
+                         :dream-outcome :beaten
+                         :scene-label "roaring glass kiln"
+                         :dream-thread "The iron damper tears free."
+                         :prose "The damper breaks free in roaring amber glare."})
+                :simula-weaver
+                (pr-str {:id :loc/quiet-garret
+                         :kind :locale
+                         :descriptor "A dry sunlit garret with plain plaster beams."
+                         :traits #{:safe-waking-room :humble-shelter :hearth-or-cot :companion-absent}
+                         :anchors ["dry wool blanket" "dusty skylight"]
+                         :algebra/sig {:materia 0.4 :kinturgy 0.3 :aethel 0.3 :scale 3.0}
+                         :npcs [{:id :npc/bram :name "Bram" :descriptor "bandy-legged watchman" :pronouns "he/him" :priorities #{:keep-peace} :companion? false}]
+                         :items []
+                         :predicate-verdicts []})
+                :narrator-oracle
+                (let [n (swap! narr-calls inc)]
+                  (if (= n 1)
+                    ;; First attempt omits '* * *' -> must be deterministically rejected!
+                    (pr-str {:narrative "The glare fades and you wake quietly in a plain room."
+                             :spoken-names []
+                             :new-motifs []})
+                    (pr-str {:narrative "The iron damper rips free in a roar of glare—\n\n* * *\n\nYour eyes snap open flat on your back in dry morning light, fist clutching twisted wool while a watchman says, \"Bram Tull, watch.\" Reaching for yesterday meets only a smooth blank."
+                             :spoken-names ["Bram Tull"]
+                             :new-motifs ["twisted wool in clenched fist"]})))
+                :precommit-critic
+                (pr-str {:ok? true :verdict :approve :violations []}))))
+          s0 (runtime/new-session {:world-seed 411 :llm-client mock-client :critic-enabled? true})
+          o0 (runtime/open-session! s0)
+          w1 (runtime/step-turn! (:session o0) "I tear the damper open.")]
+      (is (true? (:ok? w1)))
+      (is (= 2 (:attempts (:channel-b w1))))
+      (is (clojure.string/includes? (:channel-a w1) "* * *"))
+      (is (= :loc/quiet-garret (get-in w1 [:session :session/world :facts :player :player/location])))
+      (is (true? (get-in w1 [:session :session/world :facts [:knows :player :npc/bram] :knowledge/name-known?])))
+      (is (contains? (get-in w1 [:session :session/world :facts :npc/bram :entity/aliases]) "Bram Tull")))))
