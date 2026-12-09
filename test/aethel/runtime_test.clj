@@ -804,4 +804,30 @@
       (is (clojure.string/includes? (:channel-a w1) "* * *"))
       (is (= :loc/quiet-garret (get-in w1 [:session :session/world :facts :player :player/location])))
       (is (true? (get-in w1 [:session :session/world :facts [:knows :player :npc/bram] :knowledge/name-known?])))
-      (is (contains? (get-in w1 [:session :session/world :facts :npc/bram :entity/aliases]) "Bram Tull")))))
+      (is (contains? (get-in w1 [:session :session/world :facts :npc/bram :entity/aliases]) "Bram Tull"))))
+  (testing "Duplicate occupation guard blocks cloning a companion's trade and player-profile firewall strips raw dream geography"
+    (let [w (world/new-world
+              {:epoch-min 420
+               :seed-facts [[:loc/garret :entity/descriptor "Dry chandler's garret"]
+                            [:loc/garret :locale/materialized? true]
+                            [:player :player/location :loc/garret]
+                            [:player :dream/outcome :beaten]
+                            [:player :dream/beat-fever? true]
+                            [:player :dream/resolution-manner "kicked open the roaring kiln hatch into the ash-yard"]
+                            [:npc/ondrey :entity/name "Ondrey"]
+                            [:npc/ondrey :entity/descriptor "a rangy carter in a canvas coat with a rag-bound wrist"]
+                            [:npc/ondrey :entity/location :loc/garret]
+                            [:npc/ondrey :entity/status :alive]
+                            [:npc/ondrey :entity/pronouns "they/them"]]})
+          dup-errs (runtime/duplicate-occupation-violations
+                     w
+                     {:npcs [{:id :npc/bram :name "Bram" :descriptor "a long-limbed carter in a mud-hemmed cloak"}]})
+          clean-errs (runtime/duplicate-occupation-violations
+                       w
+                       {:npcs [{:id :npc/corin :name "Corin" :descriptor "a barrel-chested cooper with tarred knuckles"}]})
+          prof (runtime/player-profile-summary w)]
+      (is (= 1 (count dup-errs)))
+      (is (clojure.string/includes? (first dup-errs) "carter"))
+      (is (empty? clean-errs))
+      (is (= :beaten (get-in prof [:dream-resolution :outcome])))
+      (is (nil? (get-in prof [:dream-resolution :resolution-manner]))))))
