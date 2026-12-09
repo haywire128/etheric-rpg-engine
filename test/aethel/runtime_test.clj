@@ -699,25 +699,45 @@
       (is (= 1 (count (get-in w3 [:resolved-seeds :inventory]))))
       (is (= 1 (count (get-in w3 [:resolved-seeds :boons]))))
       (is (= "she/her" (get-in w3 [:resolved-seeds :companion :pronouns])))
-      ;; Verify waking :boon-echo fires on non-spamming cadence (turns 2, 6...) and strips M/K/A jargon!
+      ;; Verify waking :boon-echo fires on real (:turn w) cadence (turns 2, 6...), strips M/K/A jargon,
+      ;; handles generic boon IDs cleanly, AND named NPCs retain :visual-cue in build-narrator-scene-packet!
       (let [wb0 (world/new-world
                   {:epoch-min 420
-                   :seed-facts (into [[:loc/room :entity/descriptor "Loft"]
-                                      [:loc/room :locale/materialized? true]
-                                      [:player :player/location :loc/room]
-                                      [:boon/spark :boon/owner :player]
-                                      [:boon/spark :boon/spec {:id :boon/spark :label "pale aethel seed-spark"}]]
-                                     [])})
-            wb2 (assoc wb0 :world/turn 2)
-            wb3 (assoc wb0 :world/turn 3)
-            wb6 (assoc wb0 :world/turn 6)
-            echo2 (runtime/narrator-safe-boon-echo wb2)]
+                   :seed-facts [[:loc/room :entity/descriptor "Loft"]
+                                [:loc/room :locale/materialized? true]
+                                [:player :player/location :loc/room]
+                                [:npc/pell :entity/name "Pell"]
+                                [:npc/pell :entity/descriptor "a chandler's runner of about twelve with tallow smeared on one cuff"]
+                                [:npc/pell :entity/location :loc/room]
+                                [:npc/pell :entity/status :alive]
+                                [:npc/pell :entity/pronouns "he/him"]
+                                [[:knows :player :npc/pell] :knowledge/name-known? true]
+                                [:boon/spark :boon/owner :player]
+                                [:boon/spark :boon/spec {:id :boon/spark :label "pale aethel seed-spark"}]]})
+            wb2 (assoc wb0 :turn 2)
+            wb3 (assoc wb0 :turn 3)
+            wb6 (assoc wb0 :turn 6)
+            echo2 (runtime/narrator-safe-boon-echo wb2)
+            wb-generic (-> (world/new-world
+                             {:epoch-min 420
+                              :seed-facts [[:loc/room :entity/descriptor "Loft"]
+                                           [:loc/room :locale/materialized? true]
+                                           [:player :player/location :loc/room]
+                                           [:boon/seed-0 :boon/owner :player]
+                                           [:boon/seed-0 :boon/spec {:id :spent-boldly :tier :minor :hidden? false}]]})
+                           (assoc :turn 2))
+            od2 (odoyle/world->session wb2)
+            pkt2 (runtime/build-narrator-scene-packet od2 wb2)
+            pell-entry (first (filter #(= "Pell" (:known-name %)) (:present pkt2)))]
         (is (nil? (runtime/narrator-safe-boon-echo wb0)))
         (is (string? echo2))
         (is (clojure.string/includes? echo2 "pale seed-spark"))
         (is (not (clojure.string/includes? (clojure.string/lower-case echo2) "aethel")))
         (is (nil? (runtime/narrator-safe-boon-echo wb3)))
-        (is (string? (runtime/narrator-safe-boon-echo wb6)))))
+        (is (string? (runtime/narrator-safe-boon-echo wb6)))
+        (is (clojure.string/includes? (runtime/narrator-safe-boon-echo wb-generic) "quiet uncanny pulse"))
+        (is (= "a chandler's runner of about twelve with tallow smeared on one cuff" (:visual-cue pell-entry)))
+        (is (string? (:boon-echo pkt2)))))
     ;; Verify explicit :forced-awake wakes :fever-bound with :dream/beat-fever? false
     (let [df0 (aethel.dream/new-dream-state {:world-seed 602})
           df1 (aethel.dream/apply-dream-turn
