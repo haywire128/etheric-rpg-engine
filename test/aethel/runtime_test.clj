@@ -606,3 +606,129 @@
       (is (= "Nora" (get-in woken [:resolved-seeds :companion :name])))
       (is (contains? (get-in woken [:entailments :must-satisfy]) :riverfront))
       (is (contains? (get-in woken [:entailments :must-satisfy]) :dormant-boon-concealed)))))
+
+(deftest dynamic-dream-pull-lifecycle-and-fever-discovery-test
+  (testing ":untouched -> :offered -> :captured | :declined pull lifecycle, neutral pronouns, beat-the-dream outcome, and O'Doyle fever-discovery unlock"
+    (let [d0 (aethel.dream/new-dream-state {:world-seed 601})
+          ;; Offer :identity and :companion via dramatic friction
+          d1 (aethel.dream/apply-dream-turn
+               d0
+               {:extractions []
+                :offered-axes [:identity :companion]
+                :pacing :linger
+                :wake-now false
+                :scene-label "lantern-lit lockgate"
+                :prose "A watchman squints through the mist.\n\n\"You're not Bram — who are you, and is that hound yours?\""})
+          ;; Capture :identity (no pronouns specified -> neutral they/them) and decline :companion cleanly
+          d2 (aethel.dream/apply-dream-turn
+               d1
+               {:extractions [{:axis :identity :value "Soren" :confidence :explicit}
+                              {:axis :station :value {:rank :custom :label "canal lock-smith" :must-satisfy #{:canal-trade} :must-forbid #{:palace}} :confidence :explicit}
+                              {:axis :aptitudes :value {:craft {:level 2 :affinity :materia}} :confidence :explicit}]
+                :declined-axes [:companion :boons :inventory]
+                :pacing :break
+                :wake-now true
+                :dream-outcome :beaten
+                :resolution-manner "levered the flooded iron lock-pin straight against the rising surge"
+                :scene-label "breaking floodgate"
+                :prose "You haul the iron pin true.\n\nThe black surge breaks cleanly into pale cold air."})
+          woken (aethel.dream/wake-up d2)
+          w0 (world/new-world {:epoch-min 420
+                               :world-seed 601
+                               :seed-facts (into [[:loc/room :entity/descriptor "Damp lockhouse room"]
+                                                  [:loc/room :locale/tags #{:canal-trade}]
+                                                  [:loc/room :locale/anchors ["wet timber" "cool water"]]
+                                                  [:loc/room :locale/materialized? true]
+                                                  [:player :player/location :loc/room]]
+                                                 (mapv (fn [[e a v]]
+                                                         (if (and (= e :player) (= a :entity/posture))
+                                                           [:player :player/posture v]
+                                                           [e a v]))
+                                                       (:seed-facts woken)))})
+          od0 (odoyle/world->session w0)
+          q0 (odoyle/query-engine-state od0 w0)
+          p0 (odoyle/project-scene-via-odoyle od0 w0)
+          prof0 (runtime/player-profile-summary w0)
+          ;; Later an NPC mentions the player burned with a near-fatal fever -> :discover-fever? true
+          tr (world/propose-transition w0 {:dt-minutes 10 :discover-fever? true})
+          w1 (:world tr)
+          od1 (odoyle/sync-world-delta od0 w0 w1)
+          q1 (odoyle/query-engine-state od1 w1)
+          p1 (odoyle/project-scene-via-odoyle od1 w1)]
+      ;; Facet pull lifecycle verified
+      (is (= :offered (get-in d1 [:dream/facet-states :identity])))
+      (is (= :offered (get-in d1 [:dream/facet-states :companion])))
+      (is (= :untouched (get-in d1 [:dream/facet-states :station])))
+      (is (= :captured (get-in d2 [:dream/facet-states :identity])))
+      (is (= :declined (get-in d2 [:dream/facet-states :companion])))
+      (is (= :none (get-in woken [:resolved-seeds :companion])))
+      (is (= [] (get-in woken [:resolved-seeds :boons])))
+      ;; Neutral pronouns preserved when unstated
+      (is (= "they/them" (get-in woken [:resolved-seeds :identity :pronouns])))
+      ;; Before discovery: fever-beat belief is strictly hidden from waking scene projection!
+      (is (false? (:beat-fever-unlocked? q0)))
+      (is (nil? (:fever-beat-conviction p0)))
+      (is (true? (get-in prof0 [:dream-resolution :beat-fever?])))
+      (is (false? (get-in prof0 [:dream-resolution :fever-discovered?])))
+      ;; After discovery: O'Doyle ::fever-beat-belief unlocks the quiet earned waking conviction!
+      (is (true? (:accepted? tr)))
+      (is (true? (:beat-fever-unlocked? q1)))
+      (is (true? (get-in w1 [:facts :player :player/fever-survivor-belief])))
+      (is (string? (:fever-beat-conviction p1)))
+      (is (clojure.string/includes? (:fever-beat-conviction p1) "iron lock-pin"))
+      ;; One-shot delivery: once narrated, :beat-fever-unlocked? stays true while :fever-beat-conviction stops repeating!
+      (let [w2 (world/assert-fact w1 :player :dream/conviction-narrated? true)
+            od2 (odoyle/sync-world-delta od1 w1 w2)
+            q2 (odoyle/query-engine-state od2 w2)
+            p2 (odoyle/project-scene-via-odoyle od2 w2)]
+        (is (true? (:beat-fever-unlocked? q2)))
+        (is (nil? (:fever-beat-conviction p2)))))
+    ;; Verify single-map :inventory / :boons never get wiped to [] and companion :pronouns carry through!
+    (let [inv-ext (runtime/normalize-dream-extraction-for-s4
+                    {:axis :inventory :value {:id :item/fern :label "folded waxed paper with fern"} :confidence :explicit})
+          boon-ext (runtime/normalize-dream-extraction-for-s4
+                     {:axis :boons :value {:id :boon/spark :label "pale seed-spark" :hidden? true} :confidence :explicit})
+          d3 (aethel.dream/apply-dream-turn
+               (aethel.dream/new-dream-state {:world-seed 603})
+               {:extractions [inv-ext boon-ext
+                              {:axis :companion :value {:name "Sable" :role :confidant :pronouns "she/her"} :confidence :explicit}]
+                :pacing :break :wake-now true :dream-outcome :beaten :prose "Break."})
+          w3 (aethel.dream/wake-up d3)]
+      (is (= 1 (count (:value inv-ext))))
+      (is (= 1 (count (:value boon-ext))))
+      (is (= 1 (count (get-in w3 [:resolved-seeds :inventory]))))
+      (is (= 1 (count (get-in w3 [:resolved-seeds :boons]))))
+      (is (= "she/her" (get-in w3 [:resolved-seeds :companion :pronouns])))
+      ;; Verify waking :boon-echo fires on non-spamming cadence (turns 2, 6...) and strips M/K/A jargon!
+      (let [wb0 (world/new-world
+                  {:epoch-min 420
+                   :seed-facts (into [[:loc/room :entity/descriptor "Loft"]
+                                      [:loc/room :locale/materialized? true]
+                                      [:player :player/location :loc/room]
+                                      [:boon/spark :boon/owner :player]
+                                      [:boon/spark :boon/spec {:id :boon/spark :label "pale aethel seed-spark"}]]
+                                     [])})
+            wb2 (assoc wb0 :world/turn 2)
+            wb3 (assoc wb0 :world/turn 3)
+            wb6 (assoc wb0 :world/turn 6)
+            echo2 (runtime/narrator-safe-boon-echo wb2)]
+        (is (nil? (runtime/narrator-safe-boon-echo wb0)))
+        (is (string? echo2))
+        (is (clojure.string/includes? echo2 "pale seed-spark"))
+        (is (not (clojure.string/includes? (clojure.string/lower-case echo2) "aethel")))
+        (is (nil? (runtime/narrator-safe-boon-echo wb3)))
+        (is (string? (runtime/narrator-safe-boon-echo wb6)))))
+    ;; Verify explicit :forced-awake wakes :fever-bound with :dream/beat-fever? false
+    (let [df0 (aethel.dream/new-dream-state {:world-seed 602})
+          df1 (aethel.dream/apply-dream-turn
+                df0
+                {:extractions []
+                 :pacing :break
+                 :wake-now true
+                 :dream-outcome :forced-awake
+                 :prose "You tear your eyes open before the heat can hold you."})
+          woken-f (aethel.dream/wake-up df1)
+          facts-set (set (:seed-facts woken-f))]
+      (is (contains? facts-set [:player :player/bodily-state :fever-bound]))
+      (is (contains? facts-set [:player :dream/outcome :forced-awake]))
+      (is (contains? facts-set [:player :dream/beat-fever? false])))))

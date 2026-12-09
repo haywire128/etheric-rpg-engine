@@ -7,6 +7,7 @@
  {:test {:extra-paths ["test" "dev"]
          :extra-deps {org.clojure/test.check {:mvn/version "1.1.1"}}
          :main-opts ["-m" "test-runner"]}
+  :play {:main-opts ["-m" "aethel.play-session"]}
   :playtest {:extra-paths ["test" "dev"]
              :main-opts ["-m" "aethel.cli"]}
   :live-playtest {:extra-paths ["test" "dev"]

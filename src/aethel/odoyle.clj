@@ -6,6 +6,7 @@
   stakes, and conditional effects into deterministic RETE working memory."
   (:require [clojure.set :as cset]
             [clojure.spec.alpha :as s]
+            [clojure.string :as cstr]
             [odoyle.rules :as o]
             [aethel.contracts :as contracts]
             [aethel.world :as world]))
@@ -156,7 +157,12 @@
       [:player :algebra/sig sig]
       :when (and (map? sig)
                  (number? (:scale sig))
-                 (>= (double (:scale sig)) asymmetric-scale-threshold))]}))
+                 (>= (double (:scale sig)) asymmetric-scale-threshold))]
+
+     ::fever-beat-belief
+     [:what
+      [:player :dream/beat-fever? true]
+      [:player :dream/fever-discovered? true]]}))
 
 (s/fdef base-session
   :args (s/cat)
@@ -305,6 +311,7 @@
         focus-matches (o/query-all session ::foreground-focus)
         focus (:focus (first focus-matches))
         asymmetric? (boolean (seq (o/query-all session ::asymmetric-stakes)))
+        beat-fever-unlocked? (boolean (seq (o/query-all session ::fever-beat-belief)))
         active-effects (world/evaluate-effects w)]
     (cond-> {:present-actors present
              :known-names known-names
@@ -317,7 +324,8 @@
              :registered-effects reg-effects
              :active-effects active-effects
              :held-items held-items
-             :asymmetric-stakes? asymmetric?}
+             :asymmetric-stakes? asymmetric?
+             :beat-fever-unlocked? beat-fever-unlocked?}
       (some? focus) (assoc :foreground-focus focus))))
 
 (s/fdef project-scene-via-odoyle
@@ -337,12 +345,21 @@
         norm-bs (if (s/valid? ::contracts/bodily-state raw-bs) raw-bs :hale)
         raw-pos (get-in base-proj [:player :posture])
         norm-pos (if (s/valid? ::contracts/posture raw-pos) raw-pos :standing)
+        fever-conviction-pending? (and (:beat-fever-unlocked? summary)
+                                       (not (true? (get-in w [:facts :player :dream/conviction-narrated?]))))
+        fever-manner (when fever-conviction-pending?
+                       (get-in w [:facts :player :dream/resolution-manner]))
         projected (-> base-proj
                       (assoc :location-path loc-path
                              :clock contract-clock
                              :player {:bodily-state norm-bs :posture norm-pos}
                              :odoyle/active-companions (:active-companions summary)
                              :odoyle/asymmetric-stakes? (:asymmetric-stakes? summary))
+                      (cond-> fever-conviction-pending?
+                        (assoc :fever-beat-conviction
+                               (if (and (string? fever-manner) (not (cstr/blank? fever-manner)))
+                                 (str "one-shot waking realization: quiet unshakeable gut belief that you fought through and beat it (" fever-manner ")")
+                                 "one-shot waking realization: quiet unshakeable gut belief that you fought through the crushing heat and beat it")))
                       (assoc :present
                              (mapv (fn [entry]
                                      (cond-> {:display (:display entry)

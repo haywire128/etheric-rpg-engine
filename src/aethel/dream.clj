@@ -140,14 +140,20 @@
 (s/def ::wake-now boolean?)
 (s/def ::prose string?)
 (s/def ::pacing #{:linger :advance :break})
+(s/def ::facet-status #{:untouched :offered :captured :declined})
+(s/def ::offered-axes (s/nilable (s/coll-of ::axis)))
+(s/def ::declined-axes (s/nilable (s/coll-of ::axis)))
+(s/def ::dream-outcome (s/nilable keyword?))
+(s/def ::resolution-manner (s/nilable string?))
 (s/def ::scene-label (s/nilable (s/or :kw keyword? :text string?)))
 (s/def ::dream-thread (s/nilable string?))
-(s/def ::new-motifs (s/nilable (s/coll-of string? :kind sequential?)))
+(s/def ::new-motifs (s/nilable (s/coll-of string?)))
 (s/def ::custom-entailments (s/nilable (s/keys :opt-un [::must-satisfy ::must-forbid])))
 (s/def ::turn-output
   (s/keys :req-un [::extractions ::prose]
           :opt-un [::wake-now ::pacing ::scene-label ::dream-thread
-                   ::new-motifs ::custom-entailments]))
+                   ::new-motifs ::custom-entailments
+                   ::offered-axes ::declined-axes ::dream-outcome ::resolution-manner]))
 (s/def ::name ::non-blank-string)
 (s/def ::age (s/and int? pos?))
 (s/def ::pronouns ::non-blank-string)
@@ -356,7 +362,7 @@
   (case axis
     :identity {:name (deterministic-pick world-seed 101 default-names)
                :age (+ 18 (int (mod (+' (*' world-seed 1103515245) 12345) 33)))
-               :pronouns (deterministic-pick world-seed 107 default-pronouns)}
+               :pronouns "they/them"}
     :station (deterministic-pick world-seed 202 default-stations)
     :inventory []
     :companion :none
@@ -367,12 +373,14 @@
   :args (s/cat :raw any? :world-seed integer?)
   :ret ::identity)
 (defn- ^:pure normalize-identity-value
-  "Coerces an explicit or impression identity payload into a canonical map."
+  "Coerces an explicit or impression identity payload into a canonical map.
+  Defaults unspecified pronouns to neutral they/them so internal summaries
+  never misgender an unstated character across dream-to-world handoff."
   [raw world-seed]
   (let [base (default-axis-value world-seed :identity)]
     (cond
       (and (string? raw) (not (string/blank? raw)))
-      (assoc base :name (string/trim raw))
+      (assoc base :name (string/trim raw) :pronouns "they/them")
 
       (map? raw)
       {:name (if (and (string? (:name raw)) (not (string/blank? (:name raw))))
@@ -384,7 +392,7 @@
        :pronouns (if (and (string? (:pronouns raw))
                           (not (string/blank? (:pronouns raw))))
                    (string/trim (:pronouns raw))
-                   (:pronouns base))}
+                   "they/them")}
 
       :else base)))
 
@@ -439,10 +447,12 @@
   :args (s/cat :raw any?)
   :ret ::inventory)
 (defn- ^:pure normalize-inventory-value
-  "Coerces an inventory extraction payload into a vector of non-nil items."
+  "Coerces an inventory extraction payload into a vector of non-nil items.
+  Handles single item maps cleanly before sequential coll? checks."
   [raw]
   (cond
     (or (= :none raw) (false? raw)) []
+    (map? raw) [raw]
     (coll? raw) (vec (remove nil? raw))
     (and (string? raw) (not (string/blank? raw)))
     [{:id :keepsake :label (string/trim raw)}]
@@ -479,8 +489,10 @@
                         id-name
                         :else
                         (deterministic-pick world-seed 303 default-companion-names))]
-      {:name chosen-name
-       :role (if (keyword? (:role raw)) (:role raw) :confidant)})
+      (cond-> {:name chosen-name
+               :role (if (keyword? (:role raw)) (:role raw) :confidant)}
+        (and (string? (:pronouns raw)) (not (string/blank? (:pronouns raw))))
+        (assoc :pronouns (string/trim (:pronouns raw)))))
 
     (and (string? raw) (not (string/blank? raw)))
     {:name (if (= :explicit conf)
@@ -857,6 +869,8 @@
       :dream/beat 1
       :dream/recorded #{}
       :dream/remaining all-axes
+      :dream/facet-states (zipmap all-axes (repeat :untouched))
+      :dream/outcome :pending
       :dream/seeds {}
       :dream/fever-intensity 1.0
       :dream/world-seed seed
@@ -933,14 +947,15 @@
   :ret ::dream-state)
 (defn ^:pure apply-dream-turn
   "Applies a structured dream turn {:extractions :wake-now :prose :pacing :scene-label
-  :dream-thread :new-motifs :custom-entailments}. Supports both backwards-compatible
-  beat progression (:pacing nil|:advance) and open multi-turn narrative dream
-  exploration (:pacing :linger stays in-dream without forced ejection until :break
-  or :wake-now true)."
+  :dream-thread :new-motifs :custom-entailments :offered-axes :declined-axes
+  :dream-outcome :resolution-manner}. Supports backwards-compatible beat progression
+  and dynamic-length playable dream exploration with :untouched -> :offered ->
+  :captured | :declined facet pull tracking."
   [dream-state turn-output]
   (let [st (validate-dream-state dream-state)
         {:keys [extractions wake-now prose pacing scene-label dream-thread
-                new-motifs custom-entailments]} (validate-turn-output turn-output)
+                new-motifs custom-entailments offered-axes declined-axes
+                dream-outcome resolution-manner]} (validate-turn-output turn-output)
         linger? (= :linger pacing)
         break? (or (true? wake-now) (= :break pacing))
         after-extract
@@ -954,16 +969,51 @@
                   st
                   extractions)
           (reduce record-choice st extractions))
+        valid-offered (filter #(contains? all-axes %) (or offered-axes []))
+        valid-declined (filter #(contains? all-axes %) (or declined-axes []))
+        extracted-axes (into #{} (map :axis) extractions)
+        after-decline
+        (reduce (fn [acc ax]
+                  (if (contains? (:dream/seeds acc) ax)
+                    acc
+                    (assoc acc
+                           :dream/recorded (conj (:dream/recorded acc) ax)
+                           :dream/remaining (disj (:dream/remaining acc) ax))))
+                after-extract
+                valid-declined)
+        base-facets (or (:dream/facet-states after-decline)
+                        (reduce (fn [m ax]
+                                  (assoc m ax (if (contains? (:dream/recorded after-decline) ax)
+                                                :captured
+                                                :untouched)))
+                                {}
+                                all-axes))
+        facets-after-offered (reduce (fn [m ax]
+                                       (if (= :untouched (get m ax :untouched))
+                                         (assoc m ax :offered)
+                                         m))
+                                     base-facets
+                                     valid-offered)
+        facets-after-declined (reduce (fn [m ax]
+                                        (if (= :captured (get m ax))
+                                          m
+                                          (assoc m ax :declined)))
+                                      facets-after-offered
+                                      valid-declined)
+        next-facets (reduce (fn [m ax] (assoc m ax :captured))
+                            facets-after-declined
+                            extracted-axes)
         after-skip (if (and (not linger?)
                             (empty? extractions)
+                            (empty? valid-declined)
                             (not break?)
-                            (< (:dream/beat after-extract) 5))
-                     (let [nb (next-open-beat (inc (:dream/beat after-extract))
-                                              (:dream/remaining after-extract))]
-                       (assoc after-extract
+                            (< (:dream/beat after-decline) 5))
+                     (let [nb (next-open-beat (inc (:dream/beat after-decline))
+                                              (:dream/remaining after-decline))]
+                       (assoc after-decline
                               :dream/beat nb
                               :dream/fever-intensity (fever-for-beat nb)))
-                     after-extract)
+                     after-decline)
         hist (conj (:dream/history after-skip) prose)
         bounded-hist (if (> (count hist) max-history-entries)
                        (subvec hist (- (count hist) max-history-entries))
@@ -997,10 +1047,17 @@
                      break? :ready-to-wake
                      explicit-stay? :dreaming
                      ready? :ready-to-wake
-                     :else (:dream/phase after-scene-beat))]
+                     :else (:dream/phase after-scene-beat))
+        next-outcome (cond
+                       (contains? #{:beaten :forced-awake} dream-outcome) dream-outcome
+                       (and break? (= :pending (or (:dream/outcome after-scene-beat) :pending)))
+                       (if (>= (count (:dream/recorded after-scene-beat)) 3) :beaten :forced-awake)
+                       :else (or (:dream/outcome after-scene-beat) :pending))]
     (cond-> (assoc after-scene-beat
                    :dream/history bounded-hist
-                   :dream/phase next-phase)
+                   :dream/phase next-phase
+                   :dream/facet-states next-facets
+                   :dream/outcome next-outcome)
       (or (some? pacing) (some? (:dream/turn-count after-scene-beat)))
       (assoc :dream/turn-count (inc (long (or (:dream/turn-count after-scene-beat) 0))))
       (some? next-scene)
@@ -1008,6 +1065,8 @@
              :dream/turns-in-scene turns-in-scene)
       (and (string? dream-thread) (not (string/blank? dream-thread)))
       (assoc :dream/thread dream-thread)
+      (and (string? resolution-manner) (not (string/blank? resolution-manner)))
+      (assoc :dream/resolution-manner (string/trim resolution-manner))
       (seq merged-motifs)
       (assoc :dream/motifs merged-motifs)
       merged-ent
@@ -1073,7 +1132,24 @@
                       (merge-custom-entailments base-ent custom)
                       base-ent)
         known-self (explicit-known-self st)
-        seed-facts (build-seed-facts resolved entailments player-sig known-self)]
+        raw-outcome (:dream/outcome st)
+        outcome (if (contains? #{:beaten :forced-awake} raw-outcome) raw-outcome :beaten)
+        forced? (= :forced-awake raw-outcome)
+        base-facts (build-seed-facts resolved entailments player-sig known-self)
+        bodily-facts (if forced?
+                       (mapv (fn [t]
+                               (if (= [:player :player/bodily-state :fever-weak] t)
+                                 [:player :player/bodily-state :fever-bound]
+                                 t))
+                             base-facts)
+                       base-facts)
+        manner (:dream/resolution-manner st)
+        dream-meta-facts (cond-> [[:player :dream/outcome outcome]
+                                  [:player :dream/beat-fever? (= :beaten outcome)]
+                                  [:player :dream/fever-discovered? false]]
+                           (and (string? manner) (not (string/blank? manner)))
+                           (conj [:player :dream/resolution-manner (string/trim manner)]))
+        seed-facts (into bodily-facts dream-meta-facts)]
     {:dream/phase :awake
      :resolved-seeds resolved
      :entailments entailments

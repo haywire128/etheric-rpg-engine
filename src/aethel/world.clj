@@ -1455,7 +1455,13 @@
                            acc))
                        w5
                        npcs))
-             w5)]
+             w5)
+        w7 (if (true? (:discover-fever? delta))
+             (let [w-disc (assert-fact w6 :player :dream/fever-discovered? true)]
+               (if (true? (get-in w-disc [:facts :player :dream/beat-fever?]))
+                 (assert-fact w-disc :player :player/fever-survivor-belief true)
+                 w-disc))
+             w6)]
     (if-let [dt (:derive-tag delta)]
       (let [pairs (if (and (vector? dt) (= 2 (count dt)) (keyword? (first dt))) [dt] dt)]
         (reduce (fn [acc [child parent]]
@@ -1463,9 +1469,9 @@
                     (try (derive-tag acc child parent)
                          (catch Exception _ acc))
                     acc))
-                w6
+                w7
                 pairs))
-      w6)))
+      w7)))
 
 (s/fdef apply-meta-and-event-deltas
   :args (s/cat :world ::world :delta ::transition-delta :epoch-min ::epoch-min :turn ::turn)
