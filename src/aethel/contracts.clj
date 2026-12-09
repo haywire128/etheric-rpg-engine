@@ -26,7 +26,7 @@
   #{:identity :station :inventory :companion :boons :aptitudes})
 
 (s/def ::life-path
-  #{:martial :mercantile :domestic :courtly :sovereign :arcane})
+  keyword?)
 
 (s/def ::arc-state
   #{:dormant :ambient :active :foreground})
@@ -34,13 +34,13 @@
 (s/def :arc/state ::arc-state)
 
 (s/def ::beat-kind
-  #{:promise :betrayal :oath :discovery :injury :union :founding :debt})
+  keyword?)
 
 (s/def ::bodily-state
-  #{:fever-bound :fever-weak :wounded :fatigued :hale})
+  keyword?)
 
 (s/def ::posture
-  #{:lying :sitting :standing :kneeling :mounted})
+  keyword?)
 
 (s/def ::physics-cue
   #{:energy-overwhelming-matter

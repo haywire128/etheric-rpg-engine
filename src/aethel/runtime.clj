@@ -61,8 +61,16 @@
   (let [low (string/lower-case (or prose ""))]
     (not-any? #(string/includes? low %) forbidden-dream-prose-terms)))
 
+(s/def ::pacing #{:linger :advance :break})
+(s/def ::scene-label (s/nilable (s/or :kw keyword? :text string?)))
+(s/def ::dream-thread (s/nilable string?))
+(s/def ::must-satisfy (s/coll-of keyword? :kind set?))
+(s/def ::must-forbid (s/coll-of keyword? :kind set?))
+(s/def ::custom-entailments (s/nilable (s/keys :opt-un [::must-satisfy ::must-forbid])))
 (s/def ::rt-dream-output
-  (s/and (s/keys :req-un [::extractions ::wake-now ::prose])
+  (s/and (s/keys :req-un [::extractions ::wake-now ::prose]
+                 :opt-un [::pacing ::scene-label ::dream-thread
+                          ::new-motifs ::custom-entailments])
          #(clean-dream-prose? (:prose %))))
 
 (s/def ::narrative ::non-blank-str)
@@ -122,32 +130,32 @@
    {:system-prompt
     (string/join
       "\n"
-      ["ROLE: :dream-weaver for Aethel RPG Engine (5-beat sensory fever dream before waking)."
-       "Never show menus, bulleted lists, or questionnaire forms. Every beat reflects a real fever:"
-       "Beat 1 heat-haze (:identity: name/age/pronouns), Beat 2 linen/straw weight (:station :inventory),"
-       "Beat 3 bedside presence or solitude (:companion), Beat 4 spark/will (:boons :aptitudes), Beat 5 break."
-       "On Beat 1, do NOT mention straw, pallet, silk, palace, or alley (station is Beat 2); keep Beat 1 purely heat, breath, amber light, and a warped reflection."
-       "Input map includes :beat-cue, :answering-beat-cue, :next-beat-cue (when answering), :recent-prose, and :player-input (nil on opening Beat 1)."
-       "On opening (:player-input nil), evoke :beat-cue. When responding to :player-input, absorb what the player answered in 1 sentence, then immediately pivot into the fresh sensory imagery of :next-beat-cue (Beat 2 cloth/weight/keepsake, Beat 3 bedside presence/solitude, Beat 4 spark/aptitude/will) so each turn organically invites the next choice!"
-       "Extract ONLY what the player actually stated or implied into :extractions:"
+      ["ROLE: :dream-weaver — director & narrator of Aethel's Playable Fever-Dream Mini-Game."
+       "The player may be a FIRST-TIME human who knows NOTHING about character creation or axes."
+       "NEVER act like an intake form, menu, or quiz ('Who are you? What is your class/station?')."
+       "Treat the fever dream as a deeply immersive, reactive, playable surreal mini-game spanning ~6-10 organic turns (or waking immediately ONLY if the player explicitly forces themselves awake / rushes to wake)."
+       "ON OPENING (:player-input nil): Invent a fresh, uniquely seeded, explorable dreamscape (vary widely per :world-seed — rain-streaked glass gallery, tide-lapped stone stair, lantern-lit mist bridge, warm forge-smoke corridor, shifting shuttered loft — NOT tarnished brass every time!). Give 2-3 tactile physical affordances a curious newcomer naturally wants to touch, open, follow, or question, with ZERO intake questions."
+       "PLAYABLE LIMINAL ENCOUNTERS (weave organically in ANY order following the player's curiosity; linger 2-3 turns in any encounter when the player explores or talks!):"
+       "  - Threshold & Curiosity: answer 'Where am I?' / 'Hello?' / hesitation purely in-world through dream physics."
+       "  - Reflection / Calling Voice (:identity): emerge via mirror, stamped pass, or muffled voice beyond a wall; accept uncertainty or nicknames without nagging."
+       "  - Shifting Threshold & Stubborn Weight (:station, :inventory): rooms/cloth shift to match what the player gravitates toward; let them pick up, test, or leave one small portable keepsake. ANY open background works: {:rank :custom :label \"vivid open background\" :must-satisfy #{:tag1 :tag2} :must-forbid #{:tag3}} (or canonical :noble/:merchant/:gentry/:commoner/:destitute/:urchin)."
+       "  - Silhouette in the Glare (:companion): a tangible, embodied living figure or creature (a familiar traveler leaning in a doorway, a quiet watcher on a stool, a lean hound, a steady friend — NEVER a disembodied voice or inanimate wall) the player can converse with over 2+ turns, name, trust, or walk past into solitude (:none). Extract :companion ONLY once the player bonds with or acknowledges a real living companion figure (or chooses solitude :none)."
+       "  - The Fever's Micro-Trial (:aptitudes, optional :boons): a brief, vivid surreal obstacle (jammed sluice, rising heat-wall, collapsing stair, locked reliquary) played across 2+ turns: first let the player inspect/act on the obstacle, then resolve their action (:aptitudes) and let an uncanny spark offer itself so the player decides on the next turn whether to seize it openly, tuck it out of sight (:hidden? true), or set it aside as mortal bone & blood."
+       "  - The Break (:pacing :break, :wake-now true): ONLY on the turn AFTER the micro-trial & uncanny-spark choice have resolved into an earned climax (typically dream turn 6-10+) OR if the player explicitly forces themselves awake."
+       "PACING CONTROL (CRITICAL): Emit :pacing :linger (or :advance when shifting rooms) while exploring, conversing, or mid-trial. NEVER resolve an obstacle or force a boon onto the player on a turn where they only inspected it, and NEVER emit :pacing :break / :wake-now true on the same turn an uncanny spark first appears!"
+       "Extract ONLY what the player genuinely expressed or demonstrated through action into :extractions:"
        "  {:axis :identity|:station|:inventory|:companion|:boons|:aptitudes :value <val> :confidence :explicit|:impression|:default}"
-       "Canonical value shapes:"
-       "  :identity -> {:name \"...\" :age 24 :pronouns \"she/her\"}"
-       "  :station -> :noble|:merchant|:gentry|:commoner|:destitute|:urchin OR {:rank :noble :exiled? true}"
-       "  :inventory -> ONLY portable/held keepsake items carried on the player's person [{:id :item/slug :label \"tactile description\"}]; NEVER put beds, furniture, rooms, or bedsheets in :inventory (those belong to :station)!"
-       "  :companion -> :none OR {:name \"...\" :role :attendant|:scout|:sibling|:confidant}"
+       "  :companion -> {:name \"RealName\" :role :confidant|:ally|:kin} (use exact name spoken in-dream!) or :none"
+       "  :inventory -> ONLY small portable keepsakes carried on the player [{:id :item/slug :label \"...\"}]; NEVER beds/furniture/rooms."
        "  :boons -> [{:id :boon/slug :label \"...\" :tier :minor|:major|:op :op? bool :hidden? bool :affinity :kinturgy|:materia|:aethel}]"
-       "  :aptitudes -> {:blade 2 :trade 1 ...}"
-       "If player skips/shrugs, emit :extractions [] and advance cleanly without nagging."
-       "On Beat 4, if the player declines magic or special traits, record BOTH :boons [] and :aptitudes {} (or set :wake-now true) so Beat 4 flows cleanly into waking."
-       "If player dumps multiple axes at once, extract ALL of them; if player rushes to wake or beat is 5, set :wake-now true."
-       "Keep :prose 2-4 vivid STRICT 2nd-person ('you'/'your') sensory sentences grounded in heat, cloth, breath, or shadow — NEVER switch to 3rd-person ('she'/'he') even after extracting player pronouns!"
-       "NEVER mention engine or algebra jargon ('kinturgy', 'materia', 'aethel', 'stats', 'dice', 'boons', 'aptitudes', 'axes') in :prose — evoke spark, weight, or stillness purely through the senses!"
-       "Output STRICT EDN ONLY (no markdown prose outside EDN):"
-       "{:extractions [...] :wake-now false :prose \"...\"}"])
+       "  :aptitudes -> {:skill {:level 2 :affinity :kinturgy|:materia|:aethel} ...}"
+       "Optionally emit :custom-entailments {:must-satisfy #{...} :must-forbid #{...}} for any unique waking-world implication of the dream."
+       "PROSE LAWS: 3-5 vivid STRICT 2nd-person ('you'/'your') sensory sentences — NEVER 3rd-person ('she'/'he') for the player, NEVER echo :recent-prose or :avoid-echoes, NEVER puppeteer unrequested choices, NEVER mention engine/algebra jargon ('kinturgy', 'materia', 'aethel', 'stats', 'dice', 'boons', 'aptitudes', 'axes')."
+       "Output STRICT EDN ONLY:"
+       "{:extractions [] :pacing :linger :wake-now false :scene-label \"rain-streaked gallery\" :dream-thread \"1-2 sentence dream continuity\" :new-motifs [\"short sensory phrase\"] :prose \"...\"}"])
     :output-spec ::rt-dream-output
     :max-tokens 4096
-    :temperature 0.65}
+    :temperature 0.72}
 
    :simula-weaver
    {:system-prompt
@@ -158,7 +166,7 @@
        ":resolved-seeds, :active-predicates, :existing-names, :sibling-trait-sets, and :intent-hint."
        "CRITICAL INVARIANT #9: Every tag in :must-satisfy MUST appear in :traits; ZERO tags in :must-forbid may appear in :traits."
        "CRITICAL INVARIANT #2: If :companion is :none, NEVER spawn a companion NPC (:companion? true)."
-       "If :companion is a map {:name N :role R}, include that exact companion NPC in :npcs with :companion? true."
+       "If :companion is a map {:name N :role R}, include an EMBODIED, mobile living person or creature in :npcs with :companion? true — NEVER a disembodied voice or inanimate object! If N is an abstract dream-label rather than a personal name, give the waking companion a real culturally fitting personal :name (masked behind a concrete physical :descriptor until introduced) whose manner or voice echoes the dream."
        "CRITICAL INVARIANT #14: Never reuse any full name or given/first name in :existing-names."
        "CRITICAL INVARIANT #11: For every predicate in :active-predicates, evaluate honestly in :predicate-verdicts"
        "  [{:predicate kw :holds? bool :derive-from-tag kw-or-nil :reason \"...\"}]."
@@ -188,14 +196,15 @@
        "  (recall-entity ref) / (recall-arc arc-kw) -> bounded Tier-2 memory lookup"
        "  (assert-fact! eid attr val) / (retract-fact! eid attr) / (fire-rules!)"
        "  (propose-transition! delta-map) -> validates & commits world state delta:"
-       "    delta-map optional keys: :dt-minutes (nat-int), :posture (:lying|:sitting|:standing|:kneeling|:mounted),"
-       "    :bodily-state (:fever-bound|:fever-weak|:wounded|:fatigued|:hale), :intent (:flee|:harm|:steal|:explore|:converse|:court|:trade),"
+       "    delta-map optional keys: :dt-minutes (nat-int), :posture (any open keyword, e.g. :lying :sitting :standing :crouching :climbing :bound),"
+       "    :bodily-state (any open keyword, e.g. :fever-bound :fever-weak :wounded :fatigued :hale :poisoned :soaked), :intent (any open keyword),"
        "    :move-to :loc/id, :effort-resolved? bool, :introduce-npcs [:npc/id ...], :set-focus :arc/id,"
-       "    :rel-delta [{:target :npc/id :delta 0.15}], :play/scale (:intimate|:local|:regional|:realm),"
+       "    :rel-delta [{:target :npc/id :delta 0.15}], :npc-friction {:npc :npc/id :reason \"...\"}, :clear-npc-friction :npc/id,"
+       "    :derive-tag [:child-tag :parent-tag], :play/scale (:intimate|:local|:regional|:realm),"
        "    :record-beat {:summary \"...\" :entities [...] :witnesses #{:player ...} :publicity :secret|:local|:regional :arc :arc/id},"
        "    :transfer-item {:item :item/id :from :eid :to :eid :equip? bool}, :wield-item :item/id, :suppress-locale-tag :tag."
        "  (materialize-locale! :loc/slug {:hint \"...\" :tags #{...}}) -> Simula JIT new room + Active-Predicate Binder!"
-       "  (resolve-stakes {:action-kind :observe|:speak-casual|:exert|:persuade|:combat|:trade :contested? bool :risk-level :none|:low|:moderate|:high :target-sig {:materia 0.4 :kinturgy 0.3 :aethel 0.3 :scale 3.0}})"
+       "  (resolve-stakes {:action-kind <kw> :contested? bool :risk-level :none|:low|:moderate|:high :modifiers [int ...] :target-sig {:materia 0.4 :kinturgy 0.3 :aethel 0.3 :scale 3.0}}) ;; check :player-profile for matching aptitudes/boons to supply honest integer :modifiers like [-1 2]!"
        "RULES:"
        "1. ALWAYS advance realistic :dt-minutes (> 0 for actions/dialogue/travel/montages; use 1440+ for days, 129600 for seasons)."
        "2. NEVER invent pre-awakening memories or set :player/amnesia-locked? false."
@@ -224,13 +233,13 @@
        "   NEVER invent or reveal a character's personal name unless it is in :known-name OR the NPC explicitly introduces themselves in dialogue right now (and if they do, list that name in :spoken-names)."
        "3. PERMANENT RETROGRADE AMNESIA: Never write pre-awakening memories, childhood flashbacks, or sudden name recollection."
        "4. ZERO THIRD-WALL LEAKS: Never mention dice, rolls, stats, margins, M/K/A, Kinturgy/Materia/Aethel terms, arcs, HP, or engine rules."
-       "5. SITUATIONAL CUES: If :scene :active-effect-cues is non-empty, weave EVERY sensory cue organically into the prose."
+       "5. SITUATIONAL CUES: If :scene :active-effect-cues is non-empty, weave EVERY sensory cue organically into the prose. If :lazy-catchup is present and :needed? true (returning to an earlier location after days/weeks away), weave tangible signs of elapsed time and off-screen change naturally into the room."
        "6. INTENT PRIMACY: Stay faithful to :scene :player/foreground-focus and the player's action. Never hijack the scene with unprovoked factions/cults/hunters."
        "7. NO MENUS: End cleanly on an open physical/social beat — NEVER output numbered options or 'What do you do?' lists."
        "8. FRESH IMAGERY (ANTI-ECHO): Never repeat exact sensory clauses or anchor wording already used in :recent-prose or :scene :avoid-echoes; show fresh physical angles, light, sound, or gesture each turn."
        "9. If an NPC already has a non-nil :known-name in :scene :present, address them naturally by name (never have them re-introduce themselves as a stranger)."
        "10. CLOCK, GEAR & AGENCY FIDELITY: Match lighting/sky strictly to :scene :clock :time-of-day (:dawn/:morning/:noon/:afternoon/:dusk/:night); reference only gear present in :scene :held-items or the room; cover every beat the player attempted (e.g., if they reached for pre-awakening memories, render the blank refusal directly); NEVER puppeteer actions, questions, or dialogue the player did not speak in :player-input (e.g. if they enter a room to look around, show what they see/hear without claiming they already questioned an NPC)."
-       "11. STRICT OUTCOME & POSTURE OBEDIENCE: :event-summary and :scene :player :posture are binding ground truth. If :event-summary says an attempt failed or :posture is still :lying, NEVER narrate the player succeeding or propping upright against a wall/headboard — show the genuine failure or physical limit cleanly."
+       "11. STRICT OUTCOME & POSTURE OBEDIENCE: :event-summary and :scene :player :posture are binding ground truth. If :event-summary says an attempt failed or :posture is still :lying, NEVER narrate the player succeeding or propping upright against a wall/headboard — show the genuine failure or physical limit cleanly. On :wake-transition? true, :player-input happened inside the final dream beat (already resolved in :dream-closing-beat); carry its fading sensation smoothly into waking :lying and :fever-weak in reality without treating the dream action as a failed waking move or inventing waking speech/actions."
        "Output STRICT EDN ONLY:"
        "{:narrative \"2-5 crisp grounded sentences...\" :spoken-names [\"...\"] :new-motifs [\"short sensory phrase\"]}"])
     :output-spec ::rt-narrator-output
@@ -241,15 +250,20 @@
    {:system-prompt
     (string/join
       "\n"
-      ["ROLE: :precommit-critic (:semantic-prose-judge for Aethel RPG Engine)."
-       "Audit :narrative semantically against :scene, :player-input, :known-names, :amnesia-locked?, :foreground-focus."
-       "Reject (:ok? false :verdict :revise) ONLY for genuine invariant violations:"
+      ["ROLE: :precommit-critic (:semantic-prose-judge and :dream-prose-judge for Aethel RPG Engine)."
+       "Audit :narrative (or :prose) semantically against the provided context."
+       "When :mode is :dream-prose-judge, reject ONLY for:"
+       "- Third-wall/algebra jargon ('kinturgy', 'materia', 'aethel', 'stats', 'dice', 'axes', numbered choice menus) or blunt character-creation form interrogation ('What is your name, age, pronouns, and class?')."
+       "- Switching away from 2nd-person ('you'/'your') into 3rd-person ('she'/'he') for the player."
+       "- Puppeteering major player choices/dialogue not requested in :player-input, or copying verbatim sentences from :recent-prose."
+       "When :mode is :semantic-prose-judge, reject (:ok? false :verdict :revise) ONLY for genuine invariant violations:"
        "- Third-wall leaks (dice, roll numbers, stats, HP, M/K/A jargon, system/rules language, numbered choice menus)."
        "- Epistemic leaks (naming an NPC whose :known-name is nil without them introducing themselves aloud in dialogue)."
        "- Amnesia violation (inventing pre-awakening biographical flashbacks when :amnesia-locked? is true)."
        "- Dormant-hook hijack (injecting unprovoked external hunters/inquisitors/cults that derail :foreground-focus)."
        "- Contradicting physical posture/location (e.g. narrating the player upright/propped against a headboard/wall when :scene :player :posture is :lying or :event-summary says they stayed flat), clock :time-of-day lighting (e.g. sunlight at :night), committed :event-summary/:open-commitments outcome (e.g. narrating an accepted bargain when :event-summary says refused, or vice versa), or dropping a present companion without explanation."
        "- Puppeteering major player choices/dialogue not requested in :player-input."
+       "NOTE on :wake-transition? true: :player-input occurred inside the final beat of the fever dream (already resolved in :dream-closing-beat); transitioning from that dissolving dream sensation into waking :lying and :fever-weak in reality is the REQUIRED fever-break transition — NOT puppeteering or negating the dream action. Still reject genuine waking-room violations (epistemic leaks, jargon, amnesia flashbacks, or deciding what the player says/does after waking)."
        "Do NOT nitpick literary style when all invariants hold. Approve cleanly when valid."
        "Output STRICT EDN ONLY:"
        "{:ok? true :verdict :approve :violations []}"
@@ -652,6 +666,36 @@
 ;; 16-Function Live Sandbox Bindings (Atomic Turn-Local Cell)
 ;; ---------------------------------------------------------------------------
 
+(s/fdef normalize-director-modifiers
+  :args (s/cat :raw any?)
+  :ret (s/coll-of integer? :kind vector?))
+(defn ^:pure normalize-director-modifiers
+  "Coerces flexible director-supplied :modifiers (vector of integers, finite floats,
+  or labeled modifier maps like {:source :fever-weak :delta -1} / {:mod -1} /
+  {:fever-weak -1}, or a top-level map/number) into clean integer deltas for
+  aethel.dice/resolve-action without weakening dice's own strict unit contract."
+  [raw]
+  (let [num->long (fn [x]
+                    (when (and (number? x) (Double/isFinite (double x)))
+                      (Math/round (double x))))
+        entry->longs
+        (fn [e]
+          (cond
+            (number? e) (if-let [n (num->long e)] [n] [])
+            (map? e)
+            (let [known (some #(num->long (get e %))
+                              [:delta :value :mod :modifier :bonus :penalty :amount :weight :level])]
+              (if (some? known)
+                [known]
+                (vec (keep num->long (vals e)))))
+            :else []))]
+    (cond
+      (nil? raw) []
+      (number? raw) (entry->longs raw)
+      (map? raw) (entry->longs raw)
+      (sequential? raw) (vec (mapcat entry->longs raw))
+      :else [])))
+
 (s/fdef build-turn-sandbox-bindings
   :args (s/cat :turn-atom #(instance? clojure.lang.IAtom %)
                :llm-client ::llm/llm-client
@@ -836,7 +880,7 @@
                             (algebra/coupling-summary
                               (normalize-simplex actor-sig)
                               (normalize-simplex target-sig))))
-             all-mods (vec (concat (or (:modifiers action-ctx) []) effect-mods))
+             all-mods (vec (concat (normalize-director-modifiers (:modifiers action-ctx)) effect-mods))
              step (:rng-step st)
              rng (make-seeded-rng (:world-seed st) step)
              ctx' (cond-> (assoc (or action-ctx {}) :modifiers all-mods)
@@ -924,27 +968,51 @@
   :args (s/cat :session map?)
   :ret map?)
 (defn open-session!
-  "Renders the Beat-1 sensory fever-dream opening via :dream-weaver without
-  collecting player input yet."
+  "Opens the playable narrative Fever-Dream Mini-Game via :dream-weaver with a
+  fresh, uniquely seeded surreal threshold (zero menus or intake questions)."
   [session]
-  (let [cue (dream/beat-cue (:session/dream session))
+  (let [dream-st (:session/dream session)
+        cue (dream/beat-cue dream-st)
+        seed (:session/world-seed session)
         resp (invoke-runtime-role
                (:session/llm-client session)
                :dream-weaver
-               {:beat-cue cue
+               {:world-seed seed
+                :mode :open-dream-minigame
+                :beat-cue cue
+                :dream-minigame {:dream-turn 0
+                                 :current-scene nil
+                                 :turns-in-scene 0
+                                 :dream-thread nil
+                                 :recorded-dossier {}
+                                 :unexplored-facets (vec (sort dream/all-axes))
+                                 :avoid-echoes []}
                 :recent-prose []
                 :player-input nil
-                :instruction "Open Beat 1 of the sensory fever dream with heat-haze and a warped reflection. Invite an organic response without menus."})]
+                :instruction "Open the playable fever-dream mini-game in a fresh, uniquely seeded surreal liminal space (vary setting by :world-seed; NOT tarnished brass every time). Offer 2-3 tactile physical affordances a curious first-time player can touch, open, approach, or call out to — with ZERO intake questions or quizzes."})]
     (if-not (:ok? resp)
       {:ok? false :session session :error (:error resp) :errors (:errors resp)}
-      (let [prose (get-in resp [:data :prose])
+      (let [out (:data resp)
+            prose (:prose out)
+            next-dream (cond-> (assoc dream-st :dream/turn-count 0)
+                         (:scene-label out) (assoc :dream/scene (:scene-label out) :dream/turns-in-scene 1)
+                         (and (string? (:dream-thread out)) (not (string/blank? (:dream-thread out))))
+                         (assoc :dream/thread (:dream-thread out))
+                         (seq (:new-motifs out))
+                         (assoc :dream/motifs (vec (filter string? (:new-motifs out)))))
             next-sess (-> session
+                          (assoc :session/dream next-dream)
                           (update :session/recent-prose append-recent-prose prose)
                           (update-in [:session/stats :llm-cost] + (:cost resp)))]
         {:ok? true
          :session next-sess
          :channel-a prose
-         :channel-b {:phase :fever-dream :beat (:beat cue) :turn 0 :cost (:cost resp)}}))))
+         :channel-b {:phase :fever-dream
+                     :beat (:beat cue)
+                     :dream-scene (:dream/scene next-dream)
+                     :dream-thread (:dream/thread next-dream)
+                     :turn 0
+                     :cost (:cost resp)}}))))
 
 (s/fdef known-locales-map
   :args (s/cat :w (s/nilable ::world/world))
@@ -1032,6 +1100,66 @@
                  {:id eid
                   :summary (or (:commitment/summary attrs) (name eid))
                   :due-epoch-min (:commitment/due-epoch-min attrs)})))))
+
+(s/fdef player-profile-summary
+  :args (s/cat :w (s/nilable ::world/world))
+  :ret map?)
+(defn ^:pure player-profile-summary
+  "Returns the director-only player profile (open background, station, aptitudes,
+  boons, pronouns) so :codeact-director never has to guess player traits from prose."
+  [w]
+  (if-not (map? w)
+    {}
+    (let [pf (get-in w [:facts :player])
+          boons (->> (:facts w)
+                     (filter (fn [[_ attrs]] (= :player (:boon/owner attrs))))
+                     (sort-by (fn [[eid _]] (pr-str eid)))
+                     (mapv (fn [[eid attrs]]
+                             (assoc (if (map? (:boon/spec attrs)) (:boon/spec attrs) {:spec (:boon/spec attrs)})
+                                    :id eid))))]
+      (cond-> {:station (:player/station pf)
+               :aptitudes (or (:player/aptitudes pf) {})
+               :boons boons}
+        (string? (:identity/name pf)) (assoc :name (:identity/name pf))
+        (string? (:identity/pronouns pf)) (assoc :pronouns (:identity/pronouns pf))
+        (string? (:player/background pf)) (assoc :background (:player/background pf))))))
+
+(s/fdef compute-stale-return-catchup
+  :args (s/cat :w0 ::world/world :w-final ::world/world)
+  :ret (s/nilable map?))
+(defn ^:pure compute-stale-return-catchup
+  "Automatically computes a Simula lazy off-screen catch-up plan whenever the
+  player moves into an already-materialized locale whose last-visited delta
+  meets or exceeds one simulated day (1440 min)."
+  [w0 w-final]
+  (let [loc-before (get-in w0 [:facts :player :player/location])
+        loc-after (get-in w-final [:facts :player :player/location])
+        prev-loc (when (and loc-after (not= loc-before loc-after))
+                   (get-in w0 [:facts loc-after]))]
+    (when (and (true? (:locale/materialized? prev-loc))
+               (integer? (:locale/last-visited-min prev-loc)))
+      (let [now-min (or (get-in w-final [:facts :world/clock :clock/epoch-min]) 0)
+            loc-npcs (vec (for [[eid attrs] (:facts w-final)
+                                :when (and (not= eid :player)
+                                           (= loc-after (:entity/location attrs))
+                                           (not= :dead (:entity/status attrs))
+                                           (not= :destroyed (:entity/status attrs)))]
+                            {:id eid
+                             :name (:entity/name attrs)
+                             :descriptor (:entity/descriptor attrs)
+                             :priorities (:npc/priorities attrs)}))
+            raw-sig (:algebra/sig prev-loc)
+            sim-sig (when (map? raw-sig)
+                      (let [nsig (normalize-simplex raw-sig)]
+                        {:m (:materia nsig) :k (:kinturgy nsig) :a (:aethel nsig) :scale (:scale nsig)}))
+            plan (simula/plan-lazy-catchup
+                   {:locale/path loc-after
+                    :locale/materialized? true
+                    :locale/last-visited-min (:locale/last-visited-min prev-loc)
+                    :locale/npcs loc-npcs
+                    :locale/algebra-sig sim-sig}
+                   now-min)]
+        (when (:needed? plan) plan)))))
 
 (s/fdef record-spoken-names-and-motifs
   :args (s/cat :w ::world/world :narr-data map?)
@@ -1141,7 +1269,9 @@
                                    :spoken-names (:spoken-names narrator-out)
                                    :new-motifs (:new-motifs narrator-out)}
                             (:event-summary extra) (assoc :event-summary (:event-summary extra))
-                            (:outcome-band extra) (assoc :outcome-band (:outcome-band extra)))
+                            (:outcome-band extra) (assoc :outcome-band (:outcome-band extra))
+                            (true? (:wake-transition? extra)) (assoc :wake-transition? true)
+                            (string? (:dream-closing-beat extra)) (assoc :dream-closing-beat (:dream-closing-beat extra)))
                resp (invoke-runtime-role (:session/llm-client session) :precommit-critic critic-ctx {:max-retries 2})]
            (if-not (:ok? resp)
              {:ok? false
@@ -1235,6 +1365,11 @@
                        (:hierarchy-derivations loc-res))
             od-sess (odoyle/world->session w1)
             scene (build-narrator-scene-packet od-sess w1)
+            dream-thread (:dream/thread next-dream)
+            dream-closing-beat (last (:dream/history next-dream))
+            wake-summary (str "The fever finally breaks after the final dream beat completes ("
+                              (or dream-thread "heat and shifting shadows dissolve")
+                              "). Transition cleanly from the fading dream sensation into cool waking reality: the player opens their eyes lying fever-weak in the exact surroundings entailed by the fever dream, with permanent retrograde amnesia.")
             max-r (long (or (:session/max-retries session) default-max-turn-retries))]
         (loop [attempt 1
                prior-v []
@@ -1242,22 +1377,28 @@
           (let [narr-res (invoke-runtime-role
                            (:session/llm-client session)
                            :narrator-oracle
-                           {:scene scene
-                            :event-summary "The fever finally breaks. You wake with permanent retrograde amnesia in the exact surroundings entailed by your fever dream."
-                            :narrative-cues {:outcome-band :uncontested
-                                             :intensity-tier :moderate
-                                             :friction-present? false
-                                             :physics-cue :none}
-                            :recent-prose (:session/recent-prose session)
-                            :player-input player-input
-                            :prior-violations prior-v})
+                           (cond-> {:scene scene
+                                    :wake-transition? true
+                                    :event-summary wake-summary
+                                    :narrative-cues {:outcome-band :uncontested
+                                                     :intensity-tier :moderate
+                                                     :friction-present? false
+                                                     :physics-cue :none}
+                                    :recent-prose (:session/recent-prose session)
+                                    :player-input player-input
+                                    :prior-violations prior-v}
+                             (string? dream-closing-beat) (assoc :dream-closing-beat dream-closing-beat)))
                 c1 (+ narr-cost (double (or (:cost narr-res) 0.0)))]
             (if-not (:ok? narr-res)
               (if (< attempt max-r)
                 (recur (inc attempt) (conj prior-v (str "Narrator error: " (:error narr-res))) c1)
                 {:ok? false :session session :error (:error narr-res) :violations [(:detail (first (:errors narr-res)))]})
               (let [narr-data (:data narr-res)
-                    critic-res (verify-prose-with-critic session scene narr-data player-input)
+                    critic-res (verify-prose-with-critic
+                                 session scene narr-data player-input
+                                 {:wake-transition? true
+                                  :dream-closing-beat dream-closing-beat
+                                  :event-summary wake-summary})
                     c2 (+ c1 (double (or (:cost critic-res) 0.0)))]
                 (if-not (:ok? critic-res)
                   (if (< attempt max-r)
@@ -1277,6 +1418,7 @@
                                              :session/wake-bundle wake-bundle)
                                       (update :session/recent-prose append-recent-prose (:narrative narr-data))
                                       (update-in [:session/stats :llm-cost] + total-cost)
+                                      (update-in [:session/stats :rollbacks] + (dec attempt))
                                       (update-in [:session/stats :turns] inc)
                                       (update :session/event-log conj
                                               {:turn next-turn
@@ -1303,60 +1445,144 @@
                                  :critic (:verdict critic-res)
                                  :cost total-cost}}))))))))))
 
+(s/fdef verify-dream-prose-with-critic
+  :args (s/cat :session map? :dream-st ::dream/dream-state :dream-out map? :player-input string?)
+  :ret map?)
+(defn- verify-dream-prose-with-critic
+  "Audits fever-dream mini-game prose with :precommit-critic (:mode :dream-prose-judge)
+  for zero jargon, strict 2nd-person POV, anti-quiz immersion, and anti-puppeteering."
+  [session dream-st dream-out player-input]
+  (if-not (:session/critic-enabled? session)
+    {:ok? true :verdict {:ok? true :verdict :approve :violations []} :cost 0.0}
+    (let [critic-ctx {:mode :dream-prose-judge
+                      :player-input player-input
+                      :current-scene (:dream/scene dream-st)
+                      :dream-thread (:dream/thread dream-st)
+                      :recent-prose (:session/recent-prose session)
+                      :prose (:prose dream-out)
+                      :narrative (:prose dream-out)}
+          resp (invoke-runtime-role (:session/llm-client session) :precommit-critic critic-ctx {:max-retries 2})]
+      (if-not (:ok? resp)
+        {:ok? false
+         :error (:error resp)
+         :violations ["Dream critic returned invalid verdict"]
+         :cost (double (or (:cost resp) 0.0))}
+        (let [v (:data resp)]
+          (if (:ok? v)
+            {:ok? true :verdict v :cost (:cost resp)}
+            {:ok? false
+             :error :critic-rejected
+             :violations (mapv #(if (map? %) (:reason %) (str %)) (:violations v))
+             :verdict v
+             :cost (:cost resp)}))))))
+
 (s/fdef step-dream-turn!
   :args (s/cat :session map? :player-input ::non-blank-str)
   :ret map?)
 (defn- step-dream-turn!
-  "Steps one fever-dream turn through :dream-weaver and S4 dream state machine,
-  supplying both :answering-beat-cue and :next-beat-cue so prose advances smoothly
-  into the next sensory beat every turn."
+  "Steps one turn of the playable narrative Fever-Dream Mini-Game through
+  :dream-weaver, S4 dream state machine, and :precommit-critic (:dream-prose-judge)
+  with bounded silent revision and full multi-turn scene lingering."
   [session player-input]
   (let [dream-st (:session/dream session)
         cue (dream/beat-cue dream-st)
         next-cue (when (< (:dream/beat dream-st) 5)
                    (dream/beat-cue (assoc dream-st :dream/beat (inc (:dream/beat dream-st)))))
-        resp (invoke-runtime-role
-               (:session/llm-client session)
-               :dream-weaver
-               (cond-> {:beat-cue cue
-                        :answering-beat-cue cue
-                        :recent-prose (:session/recent-prose session)
-                        :player-input player-input}
-                 next-cue (assoc :next-beat-cue next-cue)))]
-    (if-not (:ok? resp)
-      {:ok? false :session session :error (:error resp) :errors (:errors resp)}
-      (let [raw-out (:data resp)
-            norm-exts (mapv normalize-dream-extraction-for-s4 (:extractions raw-out))
-            next-dream (dream/apply-dream-turn
-                         dream-st
-                         {:extractions norm-exts
-                          :wake-now (boolean (:wake-now raw-out))
-                          :prose (:prose raw-out)})
-            sess-mid (-> session
-                         (assoc :session/dream next-dream)
-                         (update-in [:session/stats :llm-cost] + (:cost resp)))]
-        (if (= :ready-to-wake (:dream/phase next-dream))
-          (wake-and-materialize! sess-mid next-dream player-input)
-          (let [next-turn (inc (:session/turn session))
-                next-sess (-> sess-mid
-                              (assoc :session/turn next-turn)
-                              (update :session/recent-prose append-recent-prose (:prose raw-out))
-                              (update-in [:session/stats :turns] inc)
-                              (update :session/event-log conj
-                                      {:turn next-turn
-                                       :phase :fever-dream
-                                       :beat (:dream/beat next-dream)
-                                       :input player-input
-                                       :extractions norm-exts}))]
-            {:ok? true
-             :session next-sess
-             :channel-a (:prose raw-out)
-             :channel-b {:phase :fever-dream
-                         :turn next-turn
-                         :beat (:dream/beat next-dream)
-                         :recorded (:dream/recorded next-dream)
-                         :remaining (:dream/remaining next-dream)
-                         :cost (:cost resp)}}))))))
+        max-r (long (or (:session/max-retries session) default-max-turn-retries))
+        dream-turn-num (inc (long (or (:dream/turn-count dream-st) (:session/turn session) 0)))
+        remaining-facets (vec (sort (:dream/remaining dream-st)))
+        pacing-note (cond
+                      (seq remaining-facets)
+                      "Stay in-dream (:pacing :linger or :advance) while facets remain unexplored or mid-trial; let the player act on each obstacle & uncanny spark before breaking (unless they explicitly demand to wake up)."
+                      (< dream-turn-num 7)
+                      "All facets have emerged — let the climactic beat breathe before breaking, or break (:pacing :break, :wake-now true) once the player takes their closing threshold step."
+                      :else
+                      "Ready for an earned fever-break climax (:pacing :break, :wake-now true) whenever the player's action resolves the threshold.")
+        minigame-ctx {:dream-turn dream-turn-num
+                      :current-scene (:dream/scene dream-st)
+                      :turns-in-scene (long (or (:dream/turns-in-scene dream-st) 0))
+                      :dream-thread (:dream/thread dream-st)
+                      :recorded-dossier (into {} (map (fn [[k v]] [k (:value v)]) (:dream/seeds dream-st)))
+                      :unexplored-facets remaining-facets
+                      :pacing-guidance pacing-note
+                      :avoid-echoes (vec (or (:dream/motifs dream-st) []))}]
+    (loop [attempt 1
+           prior-v []
+           total-cost 0.0
+           rollbacks 0]
+      (let [resp (invoke-runtime-role
+                   (:session/llm-client session)
+                   :dream-weaver
+                   (cond-> {:world-seed (:session/world-seed session)
+                            :mode :open-dream-minigame
+                            :dream-minigame minigame-ctx
+                            :beat-cue cue
+                            :answering-beat-cue cue
+                            :recent-prose (:session/recent-prose session)
+                            :player-input player-input}
+                     next-cue (assoc :next-beat-cue next-cue)
+                     (seq prior-v) (assoc :prior-violations prior-v)))
+            c1 (+ total-cost (double (or (:cost resp) 0.0)))]
+        (if-not (:ok? resp)
+          (if (< attempt max-r)
+            (recur (inc attempt) (conj prior-v (str "Dream EDN error: " (:error resp))) c1 (inc rollbacks))
+            {:ok? false :session session :error (:error resp) :errors (:errors resp) :violations prior-v})
+          (let [raw-out (:data resp)
+                norm-exts (mapv normalize-dream-extraction-for-s4 (:extractions raw-out))
+                turn-map (cond-> {:extractions norm-exts
+                                  :wake-now (boolean (:wake-now raw-out))
+                                  :prose (:prose raw-out)}
+                           (:pacing raw-out) (assoc :pacing (:pacing raw-out))
+                           (:scene-label raw-out) (assoc :scene-label (:scene-label raw-out))
+                           (:dream-thread raw-out) (assoc :dream-thread (:dream-thread raw-out))
+                           (:new-motifs raw-out) (assoc :new-motifs (:new-motifs raw-out))
+                           (:custom-entailments raw-out) (assoc :custom-entailments (:custom-entailments raw-out)))
+                next-dream (dream/apply-dream-turn dream-st turn-map)]
+            (if (= :ready-to-wake (:dream/phase next-dream))
+              (let [sess-mid (-> session
+                                 (assoc :session/dream next-dream)
+                                 (update-in [:session/stats :llm-cost] + c1)
+                                 (update-in [:session/stats :rollbacks] + rollbacks))]
+                (wake-and-materialize! sess-mid next-dream player-input))
+              (let [critic-res (verify-dream-prose-with-critic session dream-st raw-out player-input)
+                    c2 (+ c1 (double (or (:cost critic-res) 0.0)))]
+                (if-not (:ok? critic-res)
+                  (if (< attempt max-r)
+                    (recur (inc attempt) (into prior-v (:violations critic-res)) c2 (inc rollbacks))
+                    {:ok? false :session session :error (:error critic-res) :violations (into prior-v (:violations critic-res))})
+                  (let [next-turn (inc (:session/turn session))
+                        next-sess (-> session
+                                      (assoc :session/dream next-dream
+                                             :session/turn next-turn)
+                                      (update :session/recent-prose append-recent-prose (:prose raw-out))
+                                      (update-in [:session/stats :llm-cost] + c2)
+                                      (update-in [:session/stats :rollbacks] + rollbacks)
+                                      (update-in [:session/stats :turns] inc)
+                                      (update :session/event-log conj
+                                              {:turn next-turn
+                                               :phase :fever-dream
+                                               :beat (:dream/beat next-dream)
+                                               :scene (:dream/scene next-dream)
+                                               :pacing (:pacing raw-out)
+                                               :input player-input
+                                               :extractions norm-exts
+                                               :critic (:verdict critic-res)}))]
+                    {:ok? true
+                     :session next-sess
+                     :channel-a (:prose raw-out)
+                     :channel-b {:phase :fever-dream
+                                 :turn next-turn
+                                 :attempts attempt
+                                 :rollbacks rollbacks
+                                 :rollback-reasons prior-v
+                                 :beat (:dream/beat next-dream)
+                                 :dream-scene (:dream/scene next-dream)
+                                 :dream-pacing (or (:pacing raw-out) :advance)
+                                 :dream-thread (:dream/thread next-dream)
+                                 :recorded (:dream/recorded next-dream)
+                                 :remaining (:dream/remaining next-dream)
+                                 :critic (:verdict critic-res)
+                                 :cost c2}}))))))))))
 
 (s/fdef step-awake-turn!
   :args (s/cat :session map? :player-input ::non-blank-str)
@@ -1391,6 +1617,7 @@
                              :last-coupling nil
                              :cost 0.0})
             dir-ctx {:scene scene0
+                     :player-profile (player-profile-summary w0)
                      :odoyle-summary (dissoc summary0 :dormant-arcs)
                      :known-locales (known-locales-map w0)
                      :held-items (player-held-items w0)
@@ -1430,6 +1657,7 @@
                               w-post)
                     od-final (odoyle/sync-world-delta (:odoyle st-after) w-post w-final)
                     scene-final (build-narrator-scene-packet od-final w-final)
+                    lazy-catchup (compute-stale-return-catchup w0 w-final)
                     event-summary (or (when (map? res-val) (:event-summary res-val))
                                       (if (seq (:transition-violations st-after))
                                         (str "Attempt blocked by world constraints: "
@@ -1443,12 +1671,13 @@
                     narr-res (invoke-runtime-role
                                llm-client
                                :narrator-oracle
-                               {:scene scene-final
-                                :event-summary event-summary
-                                :narrative-cues cues
-                                :recent-prose (:session/recent-prose session)
-                                :player-input player-input
-                                :prior-violations prior-violations}
+                               (cond-> {:scene scene-final
+                                        :event-summary event-summary
+                                        :narrative-cues cues
+                                        :recent-prose (:session/recent-prose session)
+                                        :player-input player-input
+                                        :prior-violations prior-violations}
+                                 lazy-catchup (assoc :lazy-catchup lazy-catchup))
                                {:max-retries 2})
                     cost3 (+ cost2 (double (or (:cost narr-res) 0.0)))]
                 (if-not (:ok? narr-res)
@@ -1482,6 +1711,7 @@
                                    :transition-violations (:transition-violations st-after)
                                    :active-effects (get-in (odoyle/query-engine-state od-committed w-with-motifs)
                                                            [:active-effects :active-effects])
+                                   :lazy-catchup lazy-catchup
                                    :context-fact-count (count (world/export-eav-triples w-with-motifs))
                                    :projected-entity-count (count (:present scene-final))
                                    :critic (:verdict critic-res)

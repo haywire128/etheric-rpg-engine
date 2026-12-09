@@ -5,6 +5,7 @@
   (:require [clojure.edn]
             [clojure.test :refer [deftest is testing]]
             [aethel.codeact :as codeact]
+            [aethel.dream]
             [aethel.llm :as llm]
             [aethel.odoyle :as odoyle]
             [aethel.runtime :as runtime]
@@ -211,7 +212,7 @@
                                                   :confidence :explicit}]
                                    :wake-now false
                                    :prose "Tamsin steadies, and beneath her shoulder the fabric thickens into heavy linen."})))
-          s0 (runtime/new-session {:llm-client mock-client :world-seed 77})
+          s0 (runtime/new-session {:llm-client mock-client :world-seed 77 :critic-enabled? false})
           r1 (runtime/step-turn! s0 "Tamsin, twenty-six, she/her.")
           parsed-user (clojure.edn/read-string (:user-payload @captured))]
       (is (true? (:ok? r1)))
@@ -361,3 +362,247 @@
   (testing "clean-dream-prose? and ::rt-dream-output block kinturgy/materia/aethel leaks"
     (is (false? (runtime/clean-dream-prose? "Is it kinturgy, materia, or aethel?")))
     (is (true? (runtime/clean-dream-prose? "A quiet spark warms your fingertips in the hush.")))))
+
+(deftest open-engine-and-playable-dream-minigame-test
+  (testing "Playable dream mini-game lingers without forced ejection, audits with dream critic, preserves open backgrounds/semantic aptitudes, open postures/frictions, and auto lazy catch-up"
+    (let [critic-modes (atom [])
+          mock-client
+          (llm/make-mock-llm
+            (fn [req]
+              (case (:role req)
+                :dream-weaver
+                (if (clojure.string/includes? (:user-payload req) ":player-input nil")
+                  (pr-str {:extractions []
+                           :pacing :linger
+                           :wake-now false
+                           :scene-label "rain-streaked glass gallery"
+                           :dream-thread "Disoriented arrival in a warm rain-streaked gallery."
+                           :new-motifs ["rain-streaked glass"]
+                           :prose "Warm rain drums along tall panes while a half-open iron door breathes salt air into the gallery."})
+                  (pr-str {:extractions [{:axis :station
+                                          :value {:rank :custom
+                                                  :label "shipwrecked lighthouse keeper"
+                                                  :must-satisfy #{:coastal-shelter :oil-lamp}
+                                                  :must-forbid #{:inland-palace}}
+                                          :confidence :explicit}
+                                         {:axis :aptitudes
+                                          :value {:navigation {:level 3 :affinity :aethel}}
+                                          :confidence :explicit}]
+                           :pacing :linger
+                           :wake-now false
+                           :scene-label "rain-streaked glass gallery"
+                           :dream-thread "Player touched the salt-slick latch and lingered to ask where they are."
+                           :custom-entailments {:must-satisfy #{:salt-air} :must-forbid #{:desert-tent}}
+                           :prose "You test the cold iron latch and salt damp clings to your fingers while a lantern sways down the stair."}))
+                :precommit-critic
+                (let [payload (clojure.edn/read-string (:user-payload req))]
+                  (swap! critic-modes conj (:mode payload))
+                  (pr-str {:ok? true :verdict :approve :violations []})))))
+          s0 (runtime/new-session {:world-seed 91 :llm-client mock-client :critic-enabled? true})
+          o0 (runtime/open-session! s0)
+          t1 (runtime/step-turn! (:session o0) "Hello? Where am I? I touch the wet door latch.")
+          t2 (runtime/step-turn! (:session t1) "I peer down the lantern-lit stair and listen.")
+          woken (aethel.dream/wake-up (:session/dream (:session t2)))]
+      (is (true? (:ok? o0)))
+      (is (true? (:ok? t1)))
+      (is (true? (:ok? t2)))
+      ;; Lingering stayed in :fever-dream across turns without premature ejection!
+      (is (= :fever-dream (:session/phase (:session t2))))
+      (is (= [:dream-prose-judge :dream-prose-judge] @critic-modes))
+      ;; Open custom background & custom entailments preserved cleanly on wake-up!
+      (is (= "shipwrecked lighthouse keeper" (get-in woken [:resolved-seeds :station :label])))
+      (is (contains? (get-in woken [:entailments :must-satisfy]) :coastal-shelter))
+      (is (contains? (get-in woken [:entailments :must-satisfy]) :salt-air))
+      (is (contains? (get-in woken [:entailments :must-forbid]) :inland-palace))
+      (is (contains? (get-in woken [:entailments :must-forbid]) :desert-tent))
+      (is (> (get-in woken [:player-sig :aethel]) (get-in woken [:player-sig :kinturgy]))))
+    ;; Verify open postures/bodily-state, dynamic NPC frictions, player-profile, and auto lazy catch-up!
+    (let [w0 (world/new-world
+               {:epoch-min 3500
+                :seed-facts [[:loc/inn :entity/descriptor "The Salt Lantern"]
+                             [:loc/inn :locale/tags #{:hearth}]
+                             [:loc/inn :locale/anchors ["peat fire" "brass bell"]]
+                             [:loc/inn :locale/materialized? true]
+                             [:loc/inn :locale/last-visited-min 500]
+                             [:loc/inn :algebra/sig {:materia 0.5 :kinturgy 0.3 :aethel 0.2 :scale 3.0}]
+                             [:loc/quay :entity/descriptor "Stone Quay"]
+                             [:loc/quay :locale/tags #{:harbor}]
+                             [:loc/quay :locale/anchors ["bollard" "wet rope"]]
+                             [:loc/quay :locale/materialized? true]
+                             [:loc/quay :locale/last-visited-min 3400]
+                             [:player :player/location :loc/quay]
+                             [:player :player/background "shipwrecked lighthouse keeper"]
+                             [:player :player/aptitudes {:navigation {:level 3 :affinity :aethel}}]
+                             [:npc/warden :entity/name "Bram"]
+                             [:npc/warden :entity/descriptor "salt-stained harbor warden"]
+                             [:npc/warden :entity/location :loc/inn]
+                             [:npc/warden :entity/status :alive]
+                             [:npc/warden :npc/priorities #{:keep-peace}]]})
+          tr (world/propose-transition
+               w0
+               {:dt-minutes 30
+                :move-to :loc/inn
+                :posture :crouching
+                :bodily-state :soaked
+                :npc-friction {:npc :npc/warden :reason "broke harbour curfew"}
+                :derive-tag [:salt-lantern :coastal-shelter]})
+          w1 (:world tr)
+          od1 (odoyle/world->session w1)
+          proj (odoyle/project-scene-via-odoyle od1 w1)
+          od-st (odoyle/query-engine-state od1 w1)
+          catchup (runtime/compute-stale-return-catchup w0 w1)
+          profile (runtime/player-profile-summary w1)]
+      (is (true? (:accepted? tr)))
+      (is (= :crouching (get-in proj [:player :posture])))
+      (is (= :soaked (get-in proj [:player :bodily-state])))
+      (is (some #(= "broke harbour curfew" (:reason %)) (:priority-collisions od-st)))
+      (is (true? (:needed? catchup)))
+      (is (= "shipwrecked lighthouse keeper" (:background profile)))
+      (is (isa? (:hierarchy w1) :tag/salt-lantern :tag/coastal-shelter)))))
+
+(deftest wake-transition-critic-context-and-rollback-accounting-test
+  (testing "Scene shifts advance lingering dream beat without waking, and wake-transition threads :wake-transition? + counts wake rollbacks honestly"
+    (let [critic-payloads (atom [])
+          critic-calls (atom 0)
+          dream-turn-idx (atom 0)
+          mock-client
+          (llm/make-mock-llm
+            (fn [req]
+              (case (:role req)
+                :dream-weaver
+                (let [n (swap! dream-turn-idx inc)]
+                  (cond
+                    (= n 1)
+                    (pr-str {:extractions []
+                             :pacing :linger
+                             :wake-now false
+                             :scene-label "lantern-lit pier"
+                             :dream-thread "Warm mist clings to salt timbers."
+                             :prose "Lantern light sways along slick pier planks while a low timber door stands ajar."})
+                    (= n 2)
+                    (pr-str {:extractions [{:axis :identity :value {:name "Kestrel"} :confidence :explicit}]
+                             :pacing :linger
+                             :wake-now false
+                             :scene-label "the watchhouse stair"
+                             :dream-thread "Stepped inside the watchhouse stair."
+                             :prose "You push the timber door and step onto cool watchhouse stone where a brass bell hangs."})
+                    :else
+                    (pr-str {:extractions [{:axis :station :value :commoner :confidence :explicit}]
+                             :pacing :break
+                             :wake-now true
+                             :scene-label "breaking glare"
+                             :dream-thread "The bell rings once and the mist thins into morning."
+                             :prose "You pull the bell rope and the mist snaps apart in bright morning glare."})))
+                :simula-weaver
+                (pr-str {:id :loc/waking-room
+                         :kind :locale
+                         :descriptor "A plain timber loft above a quiet lane."
+                         :traits #{:safe-waking-room :humble-shelter :hearth-or-cot :companion-absent}
+                         :anchors ["salt-crusted shutter" "worn wool blanket"]
+                         :algebra/sig {:materia 0.4 :kinturgy 0.3 :aethel 0.3 :scale 3.0}
+                         :npcs []
+                         :items []
+                         :predicate-verdicts []})
+                :narrator-oracle
+                (pr-str {:narrative "Grey morning light slips through the salt-crusted shutter as you wake flat beneath a worn wool blanket, your limbs heavy and your past completely blank."
+                         :spoken-names []
+                         :new-motifs ["grey morning through shutter slats"]})
+                :precommit-critic
+                (let [payload (clojure.edn/read-string (:user-payload req))
+                      c (swap! critic-calls inc)]
+                  (swap! critic-payloads conj payload)
+                  ;; Force one revision on wake transition (2nd critic call) to verify honest rollback accounting
+                  (if (and (= :semantic-prose-judge (:mode payload)) (= c 2))
+                    (pr-str {:ok? false :verdict :revise :violations ["Test wake revision"]})
+                    (pr-str {:ok? true :verdict :approve :violations []}))))))
+          s0 (runtime/new-session {:world-seed 99 :llm-client mock-client :critic-enabled? true})
+          o0 (runtime/open-session! s0)
+          t1 (runtime/step-turn! (:session o0) "I push open the timber door and step onto the watchhouse stair.")
+          t2 (runtime/step-turn! (:session t1) "I pull the brass bell rope hard.")]
+      (is (true? (:ok? o0)))
+      (is (true? (:ok? t1)))
+      (is (= :fever-dream (:session/phase (:session t1))))
+      ;; Scene shift during :linger advanced beat from 1 -> 2 without forcing wake-up!
+      (is (= 2 (get-in t1 [:session :session/dream :dream/beat])))
+      ;; Turn 2 broke the fever cleanly after 1 simulated critic revision
+      (is (true? (:ok? t2)))
+      (is (= :awake (:session/phase (:session t2))))
+      (is (= 1 (get-in t2 [:channel-b :rollbacks])))
+      (is (= 1 (get-in t2 [:session :session/stats :rollbacks])))
+      (let [wake-critic-ctx (last @critic-payloads)]
+        (is (= :semantic-prose-judge (:mode wake-critic-ctx)))
+        (is (true? (:wake-transition? wake-critic-ctx)))
+        (is (= "You pull the bell rope and the mist snaps apart in bright morning glare."
+               (:dream-closing-beat wake-critic-ctx)))))
+    ;; Verify flexible director modifier normalization for resolve-stakes
+    (is (= [-1 2 1 -2]
+           (runtime/normalize-director-modifiers
+             [-1 {:source :craft :bonus 2} {:reason "focus" :mod 1} {:fever-weak -2}])))
+    (is (= [2] (runtime/normalize-director-modifiers {:aptitude 2})))
+    (is (= [-1] (runtime/normalize-director-modifiers -1)))
+    ;; Verify companion name extraction from :label / :id and :pacing :advance non-auto-wake!
+    (let [d0 (aethel.dream/new-dream-state {:world-seed 8831})
+          d1 (aethel.dream/apply-dream-turn
+               d0
+               {:extractions [{:axis :identity :value "Sera" :confidence :explicit}
+                              {:axis :station :value :commoner :confidence :explicit}
+                              {:axis :inventory :value [{:id :item/lens :label "cracked lens"}] :confidence :explicit}
+                              {:axis :companion :value {:id :companion/ilsa :label "Ilsa, the glasshouse mender"} :confidence :explicit}
+                              {:axis :aptitudes :value {:craft {:level 2 :affinity :materia}} :confidence :explicit}
+                              {:axis :boons :value [] :confidence :explicit}]
+                :pacing :advance
+                :wake-now false
+                :scene-label "glasshouse"
+                :prose "You steady the sluice."})
+          woken (aethel.dream/wake-up d1)]
+      (is (= :dreaming (:dream/phase d1)))
+      (is (= "Ilsa" (get-in woken [:resolved-seeds :companion :name]))))))
+
+(deftest naive-player-persona-matrix-test
+  (testing "1-2 word confused probes linger safely, impatient Beat-1 skip coerces all 6 axes, and one-shot oversharer seeds all axes cleanly"
+    ;; 1. 1-2 word confused probes ("hello?", "look") linger without stall or premature wake
+    (let [d0 (aethel.dream/new-dream-state {:world-seed 301})
+          d1 (aethel.dream/apply-dream-turn
+               d0
+               {:extractions [] :pacing :linger :wake-now false
+                :scene-label "mist bridge"
+                :prose "Your voice comes back soft off wet stone while a brass lantern sways over the rail."})
+          d2 (aethel.dream/apply-dream-turn
+               d1
+               {:extractions [] :pacing :linger :wake-now false
+                :scene-label "mist bridge"
+                :prose "Fog curls around the lantern post and a wooden hatch stands slightly ajar beside your boot."})]
+      (is (= :dreaming (:dream/phase d2)))
+      (is (= 2 (:dream/turn-count d2)))
+      (is (= aethel.dream/all-axes (:dream/remaining d2))))
+    ;; 2. Impatient Beat-1 skipper ("wake up") coerces coherent defaults across all 6 axes (Inv #9)
+    (let [d0 (aethel.dream/new-dream-state {:world-seed 302})
+          d1 (aethel.dream/apply-dream-turn
+               d0
+               {:extractions [] :pacing :break :wake-now true
+                :prose "You wrench your eyes open against the glare and the fever breaks at once."})
+          woken (aethel.dream/wake-up d1)]
+      (is (= :ready-to-wake (:dream/phase d1)))
+      (is (= :awake (:dream/phase woken)))
+      (is (= #{:identity :station :inventory :companion :boons :aptitudes}
+             (set (keys (:resolved-seeds woken)))))
+      (is (empty? (clojure.set/intersection (get-in woken [:entailments :must-satisfy])
+                                            (get-in woken [:entailments :must-forbid])))))
+    ;; 3. One-shot oversharer seeds all 6 axes in a single turn without re-asking
+    (let [d0 (aethel.dream/new-dream-state {:world-seed 303})
+          d1 (aethel.dream/apply-dream-turn
+               d0
+               {:extractions [{:axis :identity :value {:name "Bram" :age 34 :pronouns "he/him"} :confidence :explicit}
+                              {:axis :station :value {:rank :custom :label "river ferryman" :must-satisfy #{:riverfront} :must-forbid #{:palace}} :confidence :explicit}
+                              {:axis :inventory :value [{:id :item/ferry-token :label "stamped copper ferry-token"}] :confidence :explicit}
+                              {:axis :companion :value {:name "Nora" :role :confidant} :confidence :explicit}
+                              {:axis :aptitudes :value {:seamanship {:level 2 :affinity :materia}} :confidence :explicit}
+                              {:axis :boons :value [{:id :boon/river-calm :tier :minor :hidden? true :affinity :aethel}] :confidence :explicit}]
+                :pacing :break :wake-now true
+                :prose "Everything settles at once as river mist parts into daylight."})
+          woken (aethel.dream/wake-up d1)]
+      (is (empty? (:dream/remaining d1)))
+      (is (= "river ferryman" (get-in woken [:resolved-seeds :station :label])))
+      (is (= "Nora" (get-in woken [:resolved-seeds :companion :name])))
+      (is (contains? (get-in woken [:entailments :must-satisfy]) :riverfront))
+      (is (contains? (get-in woken [:entailments :must-satisfy]) :dormant-boon-concealed)))))

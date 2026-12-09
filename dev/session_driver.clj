@@ -58,6 +58,11 @@
                   (pprint/pprint
                     {:turn turn-num
                      :phase (:session/phase sess)
+                     :dream-scene (:dream-scene ch-b)
+                     :dream-pacing (:dream-pacing ch-b)
+                     :dream-thread (:dream-thread ch-b)
+                     :dream-recorded (:recorded ch-b)
+                     :dream-remaining (:remaining ch-b)
                      :attempts (:attempts ch-b)
                      :rollbacks (:rollbacks ch-b)
                      :rollback-reasons (:rollback-reasons ch-b)
@@ -67,6 +72,7 @@
                      :stakes (:stakes ch-b)
                      :transition-violations (:transition-violations ch-b)
                      :entailment-check (:entailment-check ch-b)
+                     :lazy-catchup (:lazy-catchup ch-b)
                      :critic (:critic ch-b)
                      :active-effects (:active-effects ch-b)
                      :known-names (get-in insp [:odoyle :known-names])
@@ -142,6 +148,9 @@
           {:turn turn-num
            :phase (:session/phase s1)
            :dream-beat (:dream-beat insp)
+           :dream-scene (:dream-scene ch-b)
+           :dream-pacing (:dream-pacing ch-b)
+           :dream-thread (:dream-thread ch-b)
            :dream-recorded (:recorded ch-b)
            :dream-remaining (:remaining ch-b)
            :clock (fmt-clock (:clock insp))
@@ -169,6 +178,7 @@
            :stale-locales (get-in insp [:odoyle :stale-locales])
            :known-locales (keys (:known-locales insp))
            :active-effects (:active-effects ch-b)
+           :lazy-catchup (when-let [lc (:lazy-catchup ch-b)] (select-keys lc [:needed? :elapsed-band :delta-min]))
            :dormant-arcs (get-in insp [:odoyle :dormant-arcs])
            :context-facts (:context-fact-count ch-b)
            :recent-beats-count (count (:recent-beats scene))

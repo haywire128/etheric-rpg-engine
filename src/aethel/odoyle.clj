@@ -126,6 +126,15 @@
                           prios
                           (get world/priority-collisions intent #{})))))]
 
+     ::dynamic-npc-frictions
+     [:what
+      [:player :player/location loc]
+      [npc :entity/location loc]
+      [fid :friction/reason reason]
+      :when (and (not= npc :player)
+                 (= fid [:friction npc])
+                 (string? reason))]
+
      ::registered-effects
      [:what
       [eid :effect/when cond-expr]
@@ -276,6 +285,15 @@
                                  (vec (sort (cset/intersection
                                               prios
                                               (get world/priority-collisions intent #{}))))})))
+        dyn-frictions (->> (o/query-all session ::dynamic-npc-frictions)
+                           (remove #(contains? inactive-set (:npc %)))
+                           (sort-by #(sort-key (:npc %)))
+                           (mapv (fn [{:keys [npc reason]}]
+                                   {:npc npc
+                                    :player-intent (or (get-in w [:facts [:friction npc] :friction/intent]) :open)
+                                    :conflicting-priorities [(or (get-in w [:facts [:friction npc] :friction/priority]) :open-friction)]
+                                    :reason reason})))
+        all-collisions (into collisions dyn-frictions)
         reg-effects (->> (o/query-all session ::registered-effects)
                          (sort-by #(sort-key (:eid %)))
                          (mapv :eid))
@@ -295,7 +313,7 @@
              :dormant-arcs dormant-arcs
              :due-commitments due-commitments
              :stale-locales stale-locales
-             :priority-collisions collisions
+             :priority-collisions all-collisions
              :registered-effects reg-effects
              :active-effects active-effects
              :held-items held-items

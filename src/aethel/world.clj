@@ -884,33 +884,45 @@
   :ret ::npc-frictions)
 
 (defn- ^:pure detect-npc-frictions
-  "Detects priority collisions between :player/intent and present living NPCs."
+  "Detects both baseline priority collisions and open LLM-asserted dynamic
+  NPC frictions ([:friction npc] :friction/reason ...) for present living NPCs."
   [world loc-eid]
-  (let [intent (get-in world [:facts :player :player/intent])
-        conflicting (get priority-collisions intent #{})]
-    (if (empty? conflicting)
-      []
-      (->> (:facts world)
-           (filter (fn [[eid attrs]]
-                     (and (not= eid :player)
-                          (= loc-eid (:entity/location attrs))
-                          (not= :dead (:entity/status attrs))
-                          (not= :destroyed (:entity/status attrs)))))
-           (sort-by (fn [[eid _]] (eid-sort-key eid)))
-           (mapcat (fn [[eid attrs]]
-                     (let [prios (cond
-                                   (set? (:npc/priorities attrs)) (:npc/priorities attrs)
-                                   (keyword? (:npc/priority attrs)) #{(:npc/priority attrs)}
-                                   :else #{})]
-                       (for [p (sort (cset/intersection prios conflicting))]
-                         {:npc eid
-                          :priority p
-                          :player-intent intent
-                          :reason (str "Collision between player intent "
-                                       (name intent)
-                                       " and NPC priority "
-                                       (name p))}))))
-           vec))))
+  (let [facts (:facts world)
+        intent (get-in facts [:player :player/intent])
+        conflicting (get priority-collisions intent #{})
+        present-npcs (->> facts
+                          (filter (fn [[eid attrs]]
+                                    (and (not= eid :player)
+                                         (= loc-eid (:entity/location attrs))
+                                         (not= :dead (:entity/status attrs))
+                                         (not= :destroyed (:entity/status attrs)))))
+                          (sort-by (fn [[eid _]] (eid-sort-key eid))))
+        baseline (if (empty? conflicting)
+                   []
+                   (mapcat (fn [[eid attrs]]
+                             (let [prios (cond
+                                           (set? (:npc/priorities attrs)) (:npc/priorities attrs)
+                                           (keyword? (:npc/priority attrs)) #{(:npc/priority attrs)}
+                                           :else #{})]
+                               (for [p (sort (cset/intersection prios conflicting))]
+                                 {:npc eid
+                                  :priority p
+                                  :player-intent intent
+                                  :reason (str "Collision between player intent "
+                                               (name intent)
+                                               " and NPC priority "
+                                               (name p))})))
+                           present-npcs))
+        dynamic (keep (fn [[eid _]]
+                        (let [fmap (get facts [:friction eid])
+                              reason (:friction/reason fmap)]
+                          (when (and (string? reason) (not (string/blank? reason)))
+                            {:npc eid
+                             :priority (or (:friction/priority fmap) :open-friction)
+                             :player-intent (or (:friction/intent fmap) intent :open)
+                             :reason reason})))
+                      present-npcs)]
+    (vec (concat baseline dynamic))))
 
 (s/fdef sync-derived-age-facts
   :args (s/cat :world ::world :age-years ::age-years :age-band ::age-band)
@@ -1417,13 +1429,43 @@
              (if-let [focus (:set-focus delta)]
                (assert-fact w2 :player :player/foreground-focus focus)
                (retract-fact w2 :player :player/foreground-focus))
-             w2)]
-    (if-let [sup (:suppress-locale-tag delta)]
-      (let [loc (if (map? sup) (:locale sup) (get-in w3 [:facts :player :player/location]))
-            tag (qualify-tag (if (map? sup) (:tag sup) sup))
-            cur (or (get-in w3 [:facts loc :locale/suppressed-tags]) #{})]
-        (assert-fact w3 loc :locale/suppressed-tags (conj cur tag)))
-      w3)))
+             w2)
+        w4 (if-let [sup (:suppress-locale-tag delta)]
+             (let [loc (if (map? sup) (:locale sup) (get-in w3 [:facts :player :player/location]))
+                   tag (qualify-tag (if (map? sup) (:tag sup) sup))
+                   cur (or (get-in w3 [:facts loc :locale/suppressed-tags]) #{})]
+               (assert-fact w3 loc :locale/suppressed-tags (conj cur tag)))
+             w3)
+        w5 (if-let [fric (:npc-friction delta)]
+             (let [entries (if (map? fric) [fric] fric)]
+               (reduce (fn [acc {:keys [npc reason priority intent]}]
+                         (if (and (valid-eid? npc) (string? reason) (not (string/blank? reason)))
+                           (cond-> (assert-fact acc [:friction npc] :friction/reason reason)
+                             (keyword? priority) (assert-fact [:friction npc] :friction/priority priority)
+                             (keyword? intent) (assert-fact [:friction npc] :friction/intent intent))
+                           acc))
+                       w4
+                       entries))
+             w4)
+        w6 (if-let [clr (:clear-npc-friction delta)]
+             (let [npcs (if (coll? clr) clr [clr])]
+               (reduce (fn [acc npc]
+                         (if (valid-eid? npc)
+                           (retract-fact acc [:friction npc] :friction/reason)
+                           acc))
+                       w5
+                       npcs))
+             w5)]
+    (if-let [dt (:derive-tag delta)]
+      (let [pairs (if (and (vector? dt) (= 2 (count dt)) (keyword? (first dt))) [dt] dt)]
+        (reduce (fn [acc [child parent]]
+                  (if (and (keyword? child) (keyword? parent))
+                    (try (derive-tag acc child parent)
+                         (catch Exception _ acc))
+                    acc))
+                w6
+                pairs))
+      w6)))
 
 (s/fdef apply-meta-and-event-deltas
   :args (s/cat :world ::world :delta ::transition-delta :epoch-min ::epoch-min :turn ::turn)

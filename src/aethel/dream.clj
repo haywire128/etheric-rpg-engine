@@ -139,16 +139,26 @@
 (s/def ::extractions (s/coll-of ::extraction :kind sequential?))
 (s/def ::wake-now boolean?)
 (s/def ::prose string?)
+(s/def ::pacing #{:linger :advance :break})
+(s/def ::scene-label (s/nilable (s/or :kw keyword? :text string?)))
+(s/def ::dream-thread (s/nilable string?))
+(s/def ::new-motifs (s/nilable (s/coll-of string? :kind sequential?)))
+(s/def ::custom-entailments (s/nilable (s/keys :opt-un [::must-satisfy ::must-forbid])))
 (s/def ::turn-output
-  (s/keys :req-un [::extractions ::prose] :opt-un [::wake-now]))
+  (s/keys :req-un [::extractions ::prose]
+          :opt-un [::wake-now ::pacing ::scene-label ::dream-thread
+                   ::new-motifs ::custom-entailments]))
 (s/def ::name ::non-blank-string)
 (s/def ::age (s/and int? pos?))
 (s/def ::pronouns ::non-blank-string)
 (s/def ::identity (s/keys :req-un [::name ::age ::pronouns]))
-(s/def ::rank station-ranks)
+(s/def ::rank (s/or :canonical station-ranks :custom #{:custom}))
 (s/def ::exiled? boolean?)
-(s/def ::station-detail (s/keys :req-un [::rank] :opt-un [::exiled?]))
-(s/def ::station (s/or :rank ::rank :detail ::station-detail))
+(s/def ::label ::non-blank-string)
+(s/def ::station-detail
+  (s/keys :req-un [::rank]
+          :opt-un [::exiled? ::label ::must-satisfy ::must-forbid]))
+(s/def ::station (s/or :rank station-ranks :detail ::station-detail))
 (s/def ::inventory (s/nilable (s/coll-of some?)))
 (s/def ::role keyword?)
 (s/def ::companion
@@ -163,7 +173,12 @@
         :tag keyword?
         :label ::non-blank-string))
 (s/def ::boons (s/nilable (s/coll-of ::boon-item)))
-(s/def ::aptitudes (s/nilable (s/map-of keyword? ::finite-number)))
+(s/def ::level ::finite-number)
+(s/def ::affinity #{:kinturgy :materia :aethel})
+(s/def ::aptitude-val
+  (s/or :num ::finite-number
+        :semantic (s/keys :req-un [::level] :opt-un [::affinity])))
+(s/def ::aptitudes (s/nilable (s/map-of keyword? ::aptitude-val)))
 (s/def ::resolved-seeds
   (s/keys :opt-un [::identity
                    ::station
@@ -254,8 +269,13 @@
                                    (:confidence extraction))})))
   (when (and (= :aptitudes (:axis extraction)) (map? (:value extraction)))
     (doseq [[_ v] (:value extraction)]
-      (when (and (number? v) (not (Double/isFinite (double v))))
+      (cond
+        (and (number? v) (not (Double/isFinite (double v))))
         (throw (ex-info "Non-finite aptitude value in dream extraction"
+                        {:kind :invalid-dream-extraction
+                         :axis :aptitudes}))
+        (and (map? v) (number? (:level v)) (not (Double/isFinite (double (:level v)))))
+        (throw (ex-info "Non-finite aptitude level in dream extraction"
                         {:kind :invalid-dream-extraction
                          :axis :aptitudes})))))
   extraction)
@@ -372,8 +392,8 @@
   :args (s/cat :raw any? :world-seed integer?)
   :ret ::station)
 (defn- ^:pure normalize-station-value
-  "Crystallizes a station keyword, detail map, or sensory impression into a
-  canonical station rank or exiled detail map."
+  "Crystallizes a station keyword, open background string, detail map, or sensory
+  impression into a canonical station rank or open custom background map."
   [raw world-seed]
   (let [impression-map {:silk :gentry
                         :velvet :gentry
@@ -388,16 +408,30 @@
                         :gutter :destitute
                         :cold :destitute
                         :fallen-noble {:rank :noble :exiled? true}
-                        :exiled-noble {:rank :noble :exiled? true}}]
+                        :exiled-noble {:rank :noble :exiled? true}}
+        kw-set (fn [xs] (into #{} (filter keyword?) (or xs [])))]
     (cond
       (contains? station-ranks raw) raw
 
-      (and (map? raw) (contains? station-ranks (:rank raw)))
-      (if (contains? raw :exiled?)
-        {:rank (:rank raw) :exiled? (boolean (:exiled? raw))}
-        {:rank (:rank raw)})
+      (and (map? raw)
+           (or (contains? station-ranks (:rank raw))
+               (and (string? (:label raw)) (not (string/blank? (:label raw))))
+               (seq (kw-set (:must-satisfy raw)))
+               (seq (kw-set (:must-forbid raw)))))
+      (let [r (if (contains? station-ranks (:rank raw)) (:rank raw) :custom)
+            ms (kw-set (:must-satisfy raw))
+            mf (set/difference (kw-set (:must-forbid raw)) ms)]
+        (cond-> {:rank r}
+          (contains? raw :exiled?) (assoc :exiled? (boolean (:exiled? raw)))
+          (and (string? (:label raw)) (not (string/blank? (:label raw))))
+          (assoc :label (string/trim (:label raw)))
+          (seq ms) (assoc :must-satisfy ms)
+          (seq mf) (assoc :must-forbid mf)))
 
       (contains? impression-map raw) (get impression-map raw)
+
+      (and (string? raw) (not (string/blank? raw)))
+      {:rank :custom :label (string/trim raw)}
 
       :else (default-axis-value world-seed :station))))
 
@@ -426,10 +460,27 @@
     :none
 
     (map? raw)
-    {:name (if (and (string? (:name raw)) (not (string/blank? (:name raw))))
-             (string/trim (:name raw))
-             (deterministic-pick world-seed 303 default-companion-names))
-     :role (if (keyword? (:role raw)) (:role raw) :confidant)}
+    (let [raw-label (when (and (string? (:label raw)) (not (string/blank? (:label raw))))
+                      (let [trimmed (string/trim (:label raw))
+                            comma-idx (string/index-of trimmed ",")]
+                        (if (and comma-idx (pos? comma-idx))
+                          (string/trim (subs trimmed 0 comma-idx))
+                          trimmed)))
+          id-name (when (keyword? (:id raw))
+                    (let [nm (name (:id raw))]
+                      (when (not (string/blank? nm))
+                        (string/capitalize nm))))
+          chosen-name (cond
+                        (and (string? (:name raw)) (not (string/blank? (:name raw))))
+                        (string/trim (:name raw))
+                        (and (string? raw-label) (not (string/blank? raw-label)))
+                        raw-label
+                        (and (string? id-name) (not (string/blank? id-name)))
+                        id-name
+                        :else
+                        (deterministic-pick world-seed 303 default-companion-names))]
+      {:name chosen-name
+       :role (if (keyword? (:role raw)) (:role raw) :confidant)})
 
     (and (string? raw) (not (string/blank? raw)))
     {:name (if (= :explicit conf)
@@ -482,18 +533,33 @@
   :args (s/cat :raw any?)
   :ret ::aptitudes)
 (defn- ^:pure normalize-aptitudes-value
-  "Normalizes an aptitudes payload into a map of keyword to finite number."
+  "Normalizes an aptitudes payload into a map of keyword to finite number or
+  semantic {:level num :affinity kw} entry."
   [raw]
   (cond
     (map? raw)
     (reduce-kv
       (fn [acc k v]
-        (when (and (number? v) (not (Double/isFinite (double v))))
+        (cond
+          (and (number? v) (not (Double/isFinite (double v))))
           (throw (ex-info "Non-finite aptitude value"
-                          {:kind :invalid-dream-state :axis :aptitudes})))
-        (if (keyword? k)
-          (assoc acc k (if (number? v) v 1))
-          acc))
+                          {:kind :invalid-dream-state :axis :aptitudes}))
+
+          (and (map? v) (number? (:level v)) (not (Double/isFinite (double (:level v)))))
+          (throw (ex-info "Non-finite aptitude level"
+                          {:kind :invalid-dream-state :axis :aptitudes}))
+
+          (not (keyword? k)) acc
+
+          (map? v)
+          (let [lvl (if (number? (:level v)) (:level v) 1)
+                aff (:affinity v)]
+            (assoc acc k (if (contains? #{:kinturgy :materia :aethel} aff)
+                           {:level lvl :affinity aff}
+                           lvl)))
+
+          :else
+          (assoc acc k (if (number? v) v 1))))
       {}
       raw)
 
@@ -549,50 +615,64 @@
   :args (s/cat :station (s/nilable ::station) :top-exiled? boolean?)
   :ret ::entailments)
 (defn- ^:pure station-entailments
-  "Compiles social station and optional exile state into disjoint entailments."
+  "Compiles social station (canonical rank or open LLM-authored background map)
+  and optional exile state into disjoint entailments."
   [station top-exiled?]
   (if (nil? station)
     {:must-satisfy #{} :must-forbid #{}}
     (let [rank (if (map? station) (:rank station) station)
           exiled? (boolean (or top-exiled?
-                               (and (map? station) (:exiled? station))))]
-      (when-not (contains? station-ranks rank)
-        (throw (ex-info "Unrecognized station rank in resolved seeds"
-                        {:kind :invalid-resolved-seeds :station station})))
-      (case rank
-        :noble
-        (if exiled?
-          {:must-satisfy #{:rough-shelter :sign-of-former-rank}
-           :must-forbid #{:palace-suite}}
-          {:must-satisfy #{:private-quarters
-                           :fine-linens
-                           :dedicated-attendant}
-           :must-forbid #{:alley :straw-mat :unattended}})
+                               (and (map? station) (:exiled? station))))
+          custom? (and (map? station) (= :custom rank))
+          _ (when-not (or custom? (contains? station-ranks rank))
+              (throw (ex-info "Unrecognized station rank in resolved seeds"
+                              {:kind :invalid-resolved-seeds :station station})))
+          base (if custom?
+                 {:must-satisfy #{} :must-forbid #{}}
+                 (case rank
+                   :noble
+                   (if exiled?
+                     {:must-satisfy #{:rough-shelter :sign-of-former-rank}
+                      :must-forbid #{:palace-suite}}
+                     {:must-satisfy #{:private-quarters
+                                      :fine-linens
+                                      :dedicated-attendant}
+                      :must-forbid #{:alley :straw-mat :unattended}})
 
-        (:merchant :gentry)
-        {:must-satisfy #{:clean-chamber :woven-bedding :attendant-present}
-         :must-forbid #{:alley :gutter}}
+                   (:merchant :gentry)
+                   {:must-satisfy #{:clean-chamber :woven-bedding :attendant-present}
+                    :must-forbid #{:alley :gutter}}
 
-        :commoner
-        {:must-satisfy #{:humble-shelter :hearth-or-cot}
-         :must-forbid #{:palace-suite}}
+                   :commoner
+                   {:must-satisfy #{:humble-shelter :hearth-or-cot}
+                    :must-forbid #{:palace-suite}}
 
-        (:destitute :urchin)
-        {:must-satisfy #{:rough-shelter}
-         :must-forbid #{:silk-canopy :noble-retinue}}))))
+                   (:destitute :urchin)
+                   {:must-satisfy #{:rough-shelter}
+                    :must-forbid #{:silk-canopy :noble-retinue}}))
+          extra-sat (into #{} (filter keyword?) (when (map? station) (:must-satisfy station)))
+          extra-forb (into #{} (filter keyword?) (when (map? station) (:must-forbid station)))
+          sat (set/union (:must-satisfy base) extra-sat)
+          forb (set/difference (set/union (:must-forbid base) extra-forb) sat)]
+      {:must-satisfy sat :must-forbid forb})))
 
 (s/fdef aptitude-simplex-deltas
   :args (s/cat :aptitudes ::aptitudes)
   :ret (s/tuple ::finite-number ::finite-number ::finite-number))
 (defn- ^:pure aptitude-simplex-deltas
   "Accumulates bounded Materia, Kinturgy, and Aethel simplex deltas from
-  resolved player aptitudes."
+  resolved player aptitudes, preferring explicit LLM-assigned :affinity."
   [aptitudes]
   (reduce-kv
-    (fn [[dm dk da] k w]
-      (let [cw (min 5.0 (Math/abs (double w)))
+    (fn [[dm dk da] k v]
+      (let [w (if (map? v) (or (:level v) 1) v)
+            aff (when (map? v) (:affinity v))
+            cw (min 5.0 (Math/abs (double w)))
             step (* 0.05 cw)]
         (cond
+          (= :kinturgy aff) [dm (+ dk step) da]
+          (= :materia aff)  [(+ dm step) dk da]
+          (= :aethel aff)   [dm dk (+ da step)]
           (contains? #{:kinturgy :combat :blade :heat :will} k)
           [dm (+ dk step) da]
           (contains? #{:materia :craft :stone :body :endurance} k)
@@ -742,6 +822,9 @@
                     [:player :player/station rank]
                     [:world :seed/entailments entailments]]
         exile-facts (if exiled? [[:player :player/exiled? true]] [])
+        bg-facts (if (and (map? station) (string? (:label station)) (not (string/blank? (:label station))))
+                   [[:player :player/background (:label station)]]
+                   [])
         item-facts (indexed-seed-facts "item" "keepsake-" :item/owner :item/spec
                                        (:inventory resolved-seeds))
         comp-facts (companion-seed-facts (:companion resolved-seeds))
@@ -750,7 +833,7 @@
         apt-facts (if (seq aptitudes)
                     [[:player :player/aptitudes aptitudes]]
                     [])]
-    (into [] (concat base-facts exile-facts item-facts
+    (into [] (concat base-facts exile-facts bg-facts item-facts
                      comp-facts boon-facts apt-facts))))
 
 (s/fdef new-dream-state
@@ -830,20 +913,50 @@
            :dream/seeds new-seeds
            :dream/fever-intensity (fever-for-beat new-beat))))
 
+(s/fdef merge-custom-entailments
+  :args (s/cat :existing (s/nilable ::custom-entailments)
+               :incoming (s/nilable ::custom-entailments))
+  :ret ::entailments)
+(defn- ^:pure merge-custom-entailments
+  "Merges open LLM-synthesized waking entailments while guaranteeing strict disjointness."
+  [existing incoming]
+  (let [kw-set (fn [xs] (into #{} (filter keyword?) (or xs [])))
+        sat (set/union (kw-set (:must-satisfy existing))
+                       (kw-set (:must-satisfy incoming)))
+        forb (set/difference (set/union (kw-set (:must-forbid existing))
+                                        (kw-set (:must-forbid incoming)))
+                             sat)]
+    {:must-satisfy sat :must-forbid forb}))
+
 (s/fdef apply-dream-turn
   :args (s/cat :dream-state ::dream-state :turn-output ::turn-output)
   :ret ::dream-state)
 (defn ^:pure apply-dream-turn
-  "Applies a structured dream turn {:extractions :wake-now :prose}, reducing
-  all extractions through record-choice, advancing beat cleanly on empty skip
-  turns, appending prose to :dream/history, and transitioning to :ready-to-wake
-  when requested or all beats complete."
+  "Applies a structured dream turn {:extractions :wake-now :prose :pacing :scene-label
+  :dream-thread :new-motifs :custom-entailments}. Supports both backwards-compatible
+  beat progression (:pacing nil|:advance) and open multi-turn narrative dream
+  exploration (:pacing :linger stays in-dream without forced ejection until :break
+  or :wake-now true)."
   [dream-state turn-output]
   (let [st (validate-dream-state dream-state)
-        {:keys [extractions wake-now prose]} (validate-turn-output turn-output)
-        after-extract (reduce record-choice st extractions)
-        after-skip (if (and (empty? extractions)
-                            (not wake-now)
+        {:keys [extractions wake-now prose pacing scene-label dream-thread
+                new-motifs custom-entailments]} (validate-turn-output turn-output)
+        linger? (= :linger pacing)
+        break? (or (true? wake-now) (= :break pacing))
+        after-extract
+        (if linger?
+          (reduce (fn [acc ext]
+                    (let [{:keys [axis value confidence]} (validate-extraction ext)]
+                      (assoc acc
+                             :dream/seeds (merge-axis-seed (:dream/seeds acc) axis value confidence)
+                             :dream/recorded (conj (:dream/recorded acc) axis)
+                             :dream/remaining (disj (:dream/remaining acc) axis))))
+                  st
+                  extractions)
+          (reduce record-choice st extractions))
+        after-skip (if (and (not linger?)
+                            (empty? extractions)
+                            (not break?)
                             (< (:dream/beat after-extract) 5))
                      (let [nb (next-open-beat (inc (:dream/beat after-extract))
                                               (:dream/remaining after-extract))]
@@ -855,12 +968,50 @@
         bounded-hist (if (> (count hist) max-history-entries)
                        (subvec hist (- (count hist) max-history-entries))
                        hist)
-        ready? (or (true? wake-now)
-                   (empty? (:dream/remaining after-skip))
-                   (= 5 (:dream/beat after-skip)))]
-    (assoc after-skip
-           :dream/history bounded-hist
-           :dream/phase (if ready? :ready-to-wake (:dream/phase after-skip)))))
+        prev-scene (:dream/scene after-skip)
+        next-scene (or scene-label prev-scene)
+        scene-shifted? (and linger? (some? prev-scene) (some? scene-label) (not= prev-scene scene-label))
+        after-scene-beat (if scene-shifted?
+                           (let [nb (min 4 (inc (:dream/beat after-skip)))]
+                             (assoc after-skip
+                                    :dream/beat nb
+                                    :dream/fever-intensity (fever-for-beat nb)))
+                           after-skip)
+        turns-in-scene (if (= next-scene prev-scene)
+                         (inc (long (or (:dream/turns-in-scene after-scene-beat) 0)))
+                         1)
+        merged-motifs (let [clean (filter #(and (string? %) (not (string/blank? %))) (or new-motifs []))]
+                        (if (seq clean)
+                          (vec (take-last 16 (concat (or (:dream/motifs after-scene-beat) []) clean)))
+                          (:dream/motifs after-scene-beat)))
+        merged-ent (when (or (:dream/custom-entailments after-scene-beat) custom-entailments)
+                     (merge-custom-entailments (:dream/custom-entailments after-scene-beat)
+                                               custom-entailments))
+        explicit-stay? (contains? #{:linger :advance} pacing)
+        ready? (if explicit-stay?
+                 false
+                 (or break?
+                     (empty? (:dream/remaining after-scene-beat))
+                     (= 5 (:dream/beat after-scene-beat))))
+        next-phase (cond
+                     break? :ready-to-wake
+                     explicit-stay? :dreaming
+                     ready? :ready-to-wake
+                     :else (:dream/phase after-scene-beat))]
+    (cond-> (assoc after-scene-beat
+                   :dream/history bounded-hist
+                   :dream/phase next-phase)
+      (or (some? pacing) (some? (:dream/turn-count after-scene-beat)))
+      (assoc :dream/turn-count (inc (long (or (:dream/turn-count after-scene-beat) 0))))
+      (some? next-scene)
+      (assoc :dream/scene next-scene
+             :dream/turns-in-scene turns-in-scene)
+      (and (string? dream-thread) (not (string/blank? dream-thread)))
+      (assoc :dream/thread dream-thread)
+      (seq merged-motifs)
+      (assoc :dream/motifs merged-motifs)
+      merged-ent
+      (assoc :dream/custom-entailments merged-ent))))
 
 (s/fdef compile-entailments
   :args (s/cat :resolved-seeds ::resolved-seeds)
@@ -898,8 +1049,9 @@
                                          boons)))
         boon-sat (if hidden-boon? #{:dormant-boon-concealed} #{})
         boon-forb (if hidden-boon? #{:unprovoked-persecution} #{})]
-    {:must-satisfy (set/union (:must-satisfy st-ent) comp-sat inv-sat boon-sat)
-     :must-forbid (set/union (:must-forbid st-ent) comp-forb inv-forb boon-forb)}))
+    (let [sat (set/union (:must-satisfy st-ent) comp-sat inv-sat boon-sat)
+          forb (set/difference (set/union (:must-forbid st-ent) comp-forb inv-forb boon-forb) sat)]
+      {:must-satisfy sat :must-forbid forb})))
 
 (s/fdef wake-up
   :args (s/cat :dream-state ::dream-state)
@@ -916,7 +1068,10 @@
         player-sig (derive-player-sig (:dream/world-seed st)
                                       resolved
                                       explicit-boons?)
-        entailments (compile-entailments resolved)
+        base-ent (compile-entailments resolved)
+        entailments (if-let [custom (:dream/custom-entailments st)]
+                      (merge-custom-entailments base-ent custom)
+                      base-ent)
         known-self (explicit-known-self st)
         seed-facts (build-seed-facts resolved entailments player-sig known-self)]
     {:dream/phase :awake
