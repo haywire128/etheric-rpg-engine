@@ -510,14 +510,34 @@
   :args (s/cat :entry any?)
   :ret ::boon-item)
 (defn- ^:pure normalize-boon-entry
-  "Normalizes a boon specification into a structured boon map."
+  "Normalizes a boon specification into a structured boon map while preserving
+  rich tangible capability fields (:label, :capability, :trigger-tags, :domain,
+  :dice-delta, :sensory)."
   [entry]
   (cond
     (map? entry)
-    (-> entry
-        (assoc :id (if (keyword? (:id entry)) (:id entry) :awakened-boon))
-        (assoc :tier (if (keyword? (:tier entry)) (:tier entry) :minor))
-        (assoc :hidden? (boolean (:hidden? entry))))
+    (let [raw-tags (:trigger-tags entry)
+          clean-tags (when (coll? raw-tags)
+                       (into #{} (filter keyword?) raw-tags))
+          raw-delta (or (:dice-delta entry) (:delta entry))
+          clean-delta (when (and (number? raw-delta) (Double/isFinite (double raw-delta)))
+                        (max 1 (min 6 (long (Math/round (double raw-delta))))))]
+      (cond-> (-> entry
+                  (assoc :id (if (keyword? (:id entry)) (:id entry) :awakened-boon))
+                  (assoc :tier (if (keyword? (:tier entry)) (:tier entry) :minor))
+                  (assoc :hidden? (boolean (:hidden? entry))))
+        (and (string? (:label entry)) (not (string/blank? (:label entry))))
+        (assoc :label (string/trim (:label entry)))
+        (and (string? (:capability entry)) (not (string/blank? (:capability entry))))
+        (assoc :capability (string/trim (:capability entry)))
+        (and (string? (:sensory entry)) (not (string/blank? (:sensory entry))))
+        (assoc :sensory (string/trim (:sensory entry)))
+        (seq clean-tags)
+        (assoc :trigger-tags clean-tags)
+        (some? clean-delta)
+        (assoc :dice-delta clean-delta)
+        (keyword? (:domain entry))
+        (assoc :domain (:domain entry))))
 
     (keyword? entry)
     {:id entry :tier :minor :hidden? false}
@@ -807,6 +827,58 @@
      [:companion-0 :companion/bound-to :player]]
     []))
 
+(s/fdef default-boon-delta
+  :args (s/cat :tier (s/nilable keyword?) :op? (s/nilable boolean?))
+  :ret pos-int?)
+(defn- ^:pure default-boon-delta
+  "Maps a boon tier keyword into a bounded integer stakes modifier delta."
+  [tier op?]
+  (cond
+    (or (true? op?) (= :op tier) (= :overpowered tier)) 5
+    (= :mythic tier) 4
+    (= :major tier) 3
+    :else 2))
+
+(s/fdef boon-effect-seed-facts
+  :args (s/cat :boons ::boons)
+  :ret (s/coll-of ::eav-triple :kind vector?))
+(defn- ^:pure boon-effect-seed-facts
+  "Compiles any dream boon carrying non-empty :trigger-tags into a live O'Doyle
+  conditional effect entity [:eff/boon-i ...] so world/evaluate-effects and
+  Simula's Active-Predicate Binder activate it automatically across play."
+  [boons]
+  (vec
+    (mapcat
+      (fn [idx boon]
+        (let [tags (when (map? boon)
+                     (into #{} (filter keyword?) (:trigger-tags boon)))]
+          (when (seq tags)
+            (let [eff-eid (keyword "eff" (str "boon-" idx))
+                  sorted-tags (vec (sort tags))
+                  when-expr (if (= 1 (count sorted-tags))
+                              [:locale-tag (first sorted-tags)]
+                              (into [:any-of] (mapv #(vector :locale-tag %) sorted-tags)))
+                  dom (or (when (keyword? (:domain boon)) (:domain boon))
+                          (when (keyword? (:affinity boon)) (:affinity boon))
+                          :aethel)
+                  delta (if (integer? (:dice-delta boon))
+                          (max 1 (min 6 (long (:dice-delta boon))))
+                          (default-boon-delta (:tier boon) (:op? boon)))
+                  cue (or (when (and (string? (:sensory boon)) (not (string/blank? (:sensory boon))))
+                            (string/trim (:sensory boon)))
+                          (when (and (string? (:capability boon)) (not (string/blank? (:capability boon))))
+                            (string/trim (:capability boon)))
+                          (when (and (string? (:label boon)) (not (string/blank? (:label boon))))
+                            (string/trim (:label boon)))
+                          "an unmistakable physical edge answers your touch")]
+              [[eff-eid :effect/owner :player]
+               [eff-eid :effect/when when-expr]
+               [eff-eid :effect/grants {:domain dom
+                                        :delta delta
+                                        :sensory-cue cue}]]))))
+      (range)
+      (or boons []))))
+
 (s/fdef build-seed-facts
   :args (s/cat :resolved-seeds ::full-resolved-seeds
                :entailments ::entailments
@@ -842,11 +914,12 @@
         comp-facts (companion-seed-facts (:companion resolved-seeds))
         boon-facts (indexed-seed-facts "boon" "seed-" :boon/owner :boon/spec
                                        (:boons resolved-seeds))
+        boon-eff-facts (boon-effect-seed-facts (:boons resolved-seeds))
         apt-facts (if (seq aptitudes)
                     [[:player :player/aptitudes aptitudes]]
                     [])]
     (into [] (concat base-facts exile-facts bg-facts item-facts
-                     comp-facts boon-facts apt-facts))))
+                     comp-facts boon-facts boon-eff-facts apt-facts))))
 
 (s/fdef new-dream-state
   :args (s/cat :opts (s/? (s/nilable ::dream-opts)))

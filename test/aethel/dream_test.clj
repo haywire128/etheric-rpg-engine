@@ -368,3 +368,34 @@
                          1.0e-9)
                      (<= 1.0 (:scale sig) 10.0)))))]
       (is (:pass? result) (pr-str result)))))
+
+(deftest tangible-boon-compiles-into-odoyle-effect-triples-test
+  (testing "Rich dream boons with :trigger-tags preserve capability metadata and emit live :eff/boon-* triples"
+    (let [d0 (core/new-dream-state {:world-seed 909})
+          d1 (core/record-choice
+               d0
+               {:axis :boons
+                :value [{:id :boon/forge-grip
+                         :label "heat-proof grip"
+                         :capability "Grip scalding iron bare-handed without blistering; frost-pale veins trace the knuckles."
+                         :trigger-tags [:open-flame :forge]
+                         :domain :materia
+                         :dice-delta 3
+                         :sensory "Your bare hand closes around glowing iron with zero sting while pale frost veins spider across your knuckles."
+                         :tier :minor
+                         :hidden? false}]
+                :confidence :explicit})
+          woken (core/wake-up d1)
+          boon (first (get-in woken [:resolved-seeds :boons]))
+          facts-map (reduce (fn [m [e a v]] (assoc-in m [e a] v)) {} (:seed-facts woken))]
+      (is (= #{:open-flame :forge} (:trigger-tags boon)))
+      (is (= 3 (:dice-delta boon)))
+      (is (= :materia (:domain boon)))
+      (is (s/valid? ::core/wake-bundle woken))
+      (is (= :player (get-in facts-map [:eff/boon-0 :effect/owner])))
+      (is (= [:any-of [:locale-tag :forge] [:locale-tag :open-flame]]
+             (get-in facts-map [:eff/boon-0 :effect/when])))
+      (is (= {:domain :materia
+              :delta 3
+              :sensory-cue "Your bare hand closes around glowing iron with zero sting while pale frost veins spider across your knuckles."}
+             (get-in facts-map [:eff/boon-0 :effect/grants]))))))

@@ -520,3 +520,40 @@
                             (<= (count (:avoid-echoes proj)) 12)
                             (<= (count (:anchors proj)) 8)))))]
       (is (:pass? result)))))
+
+(deftest advance-to-time-of-day-and-wealth-conservation-test
+  (testing ":advance-to-time-of-day advances same-day and next-day clocks cleanly and rejects invalid bands"
+    (let [w-morn (core/new-world {:epoch-min 582})
+          r-dusk (core/propose-transition w-morn {:advance-to-time-of-day :dusk})
+          r-even (core/propose-transition w-morn {:dt-minutes 20 :advance-to-time-of-day :evening})
+          r-next-morn (core/propose-transition w-morn {:advance-to-time-of-day :morning})
+          r-plus-day-morn (core/propose-transition w-morn {:dt-minutes 1440 :advance-to-time-of-day :morning})
+          r-bad (core/propose-transition w-morn {:advance-to-time-of-day :midnight-snack})]
+      (is (true? (:accepted? r-dusk)))
+      (is (= 1110 (get-in r-dusk [:derived :clock :epoch-min])))
+      (is (= :dusk (get-in r-dusk [:derived :clock :time-of-day])))
+      (is (= 1 (get-in r-dusk [:derived :clock :day])))
+      (is (true? (:accepted? r-even)))
+      (is (= 1200 (get-in r-even [:derived :clock :epoch-min])))
+      (is (= :evening (get-in r-even [:derived :clock :time-of-day])))
+      (is (= 1 (get-in r-even [:derived :clock :day])))
+      (is (true? (:accepted? r-next-morn)))
+      (is (= 1920 (get-in r-next-morn [:derived :clock :epoch-min])))
+      (is (= :morning (get-in r-next-morn [:derived :clock :time-of-day])))
+      (is (= 2 (get-in r-next-morn [:derived :clock :day])))
+      (is (true? (:accepted? r-plus-day-morn)))
+      (is (= 2022 (get-in r-plus-day-morn [:derived :clock :epoch-min])))
+      (is (= 2 (get-in r-plus-day-morn [:derived :clock :day])))
+      (is (false? (:accepted? r-bad)))
+      (is (= :invalid-time-of-day (:kind (first (:violations r-bad)))))))
+  (testing "Conserved :wealth-delta updates ledger wealth and wealth-tier cleanly"
+    (let [w0 (core/new-world {:epoch-min 420})
+          w1 (:world (core/propose-transition w0 {:dt-minutes 60 :wealth-delta 15}))
+          w2 (:world (core/propose-transition w1 {:dt-minutes 60 :wealth-delta 100}))
+          r-over (core/propose-transition w2 {:wealth-delta -200})]
+      (is (= 15 (get-in w1 [:facts :player :ledger/wealth])))
+      (is (= :modest (get-in w1 [:facts :player :ledger/wealth-tier])))
+      (is (= 115 (get-in w2 [:facts :player :ledger/wealth])))
+      (is (= :comfortable (get-in w2 [:facts :player :ledger/wealth-tier])))
+      (is (false? (:accepted? r-over)))
+      (is (= :negative-wealth-blocked (:kind (first (:violations r-over))))))))

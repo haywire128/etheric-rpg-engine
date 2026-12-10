@@ -62,6 +62,17 @@
   "Allowed beat publicity classifications."
   #{:secret :local :regional})
 
+(def time-of-day-targets
+  "Canonical target minute-of-day for :advance-to-time-of-day jumps, aligned
+  cleanly with both contracts/derive-clock and world/derive-clock bands."
+  {:dawn      360
+   :morning   480
+   :noon      720
+   :afternoon 900
+   :dusk      1110
+   :evening   1200
+   :night     1320})
+
 (def priority-collisions
   "Map from player intent keyword to conflicting NPC priority keywords."
   {:flee #{:protect-entity :care-for-entity :detain-player}
@@ -725,6 +736,25 @@
      :season (season-from-month month)
      :time-of-day (time-of-day-from-hour hour)}))
 
+(s/fdef minutes-until-time-of-day
+  :args (s/cat :epoch-min ::epoch-min :target-tod keyword?)
+  :ret pos-int?)
+
+(defn ^:pure minutes-until-time-of-day
+  "Returns strictly positive minutes required to advance epoch-min forward to
+  the next occurrence of target-tod (:dawn :morning :noon :afternoon :dusk
+  :evening :night). Rolls cleanly to the following day when already at or past
+  the target minute-of-day."
+  [epoch-min target-tod]
+  (let [target-min (get time-of-day-targets target-tod)]
+    (when-not (integer? target-min)
+      (throw (ex-info "Unsupported :advance-to-time-of-day keyword"
+                      {:kind :invalid-time-of-day :target target-tod})))
+    (let [cur-mod (mod epoch-min minutes-per-day)]
+      (if (< cur-mod target-min)
+        (- target-min cur-mod)
+        (+ (- minutes-per-day cur-mod) target-min)))))
+
 (s/fdef age-band-from-years
   :args (s/cat :age-years ::age-years)
   :ret ::age-band)
@@ -789,18 +819,21 @@
 (defn- ^:pure extract-effect-grants
   "Normalizes an effect's :effect/grants map into modifiers and sensory cues."
   [eid grants]
-  (let [raw-mods (cond
+  (let [single-delta (or (:delta grants) (:dice-delta grants))
+        raw-mods (cond
                    (vector? (:modifiers grants)) (:modifiers grants)
-                   (and (:domain grants) (integer? (:delta grants))) [grants]
+                   (and (:domain grants) (integer? single-delta))
+                   [{:domain (:domain grants) :delta single-delta}]
                    :else [])
         mods (mapv (fn [m]
                      {:source (or (:source m) eid)
                       :domain (:domain m)
-                      :delta (:delta m)})
+                      :delta (or (:delta m) (:dice-delta m) 0)})
                    raw-mods)
         raw-cues (cond
                    (vector? (:sensory-cues grants)) (:sensory-cues grants)
                    (string? (:sensory-cue grants)) [(:sensory-cue grants)]
+                   (string? (:sensory grants)) [(:sensory grants)]
                    :else [])]
     {:modifiers mods
      :sensory-cues (vec (filter string? raw-cues))}))
@@ -996,6 +1029,12 @@
            (or (not (integer? (:dt-minutes delta))) (neg? (:dt-minutes delta))))
       (conj {:kind :invalid-time-delta
              :reason "Time delta must be a non-negative integer"})
+
+      (and (contains? delta :advance-to-time-of-day)
+           (some? (:advance-to-time-of-day delta))
+           (not (contains? time-of-day-targets (:advance-to-time-of-day delta))))
+      (conj {:kind :invalid-time-of-day
+             :reason "advance-to-time-of-day must be one of :dawn :morning :noon :afternoon :dusk :evening :night"})
 
       (and (:move-to delta)
            (not (true? (:effort-resolved? delta)))
@@ -1525,8 +1564,23 @@
       {:accepted? false
        :world world
        :violations violations}
-      (let [dt (or (:dt-minutes delta) 0)
+      (let [base-dt (or (:dt-minutes delta) 0)
             old-epoch (or (get-in world [:facts :world/clock :clock/epoch-min]) 0)
+            mid-epoch (+' old-epoch base-dt)
+            target-tod (:advance-to-time-of-day delta)
+            tod-extra (if (some? target-tod)
+                        (let [mid-clock (derive-clock mid-epoch)
+                              already-in-band? (and (pos? base-dt)
+                                                    (or (= target-tod (:time-of-day mid-clock))
+                                                        (and (= target-tod :noon)
+                                                             (<= 11 (:hour mid-clock) 13))
+                                                        (and (= target-tod :evening)
+                                                             (<= 18 (:hour mid-clock) 20))))]
+                          (if already-in-band?
+                            0
+                            (minutes-until-time-of-day mid-epoch target-tod)))
+                        0)
+            dt (+' base-dt tod-extra)
             new-epoch (+' old-epoch dt)
             next-turn (inc (:turn world))
             w1 (if (pos? dt)
