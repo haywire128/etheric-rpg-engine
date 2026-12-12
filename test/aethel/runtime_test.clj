@@ -1333,4 +1333,58 @@
       (is (= 10 @sim-calls))
       (is (= :loc/bell-yard (get-in w-after [:facts :player :player/location])))
       (is (true? (get-in w-after [:facts :loc/bell-yard :locale/materialized?])))
-      (is (= "Sunlit flagstone bell yard" (get-in w-after [:facts :loc/bell-yard :entity/descriptor]))))))
+      (is (= "Sunlit flagstone bell yard" (get-in w-after [:facts :loc/bell-yard :entity/descriptor]))))
+    ;; 3. Bare :move-to without explicit materialize-locale! auto-materializes using :world/region district hint + director gets :naming-cue
+    (let [seen-dir (atom nil)
+          seen-sim (atom nil)
+          mock-client
+          (llm/make-mock-llm
+            (fn [req]
+              (case (:role req)
+                :codeact-director
+                (do (reset! seen-dir (clojure.edn/read-string (:user-payload req)))
+                    (pr-str {:code "(let [r (propose-transition! {:dt-minutes 10 :move-to :loc/rope-walk})] {:transition-result r})"
+                             :dt-minutes 10
+                             :event-summary "You step out of the shed onto the Long Rope Walk."}))
+                :simula-weaver
+                (do (reset! seen-sim (clojure.edn/read-string (:user-payload req)))
+                    (pr-str {:id :loc/rope-walk
+                             :descriptor "Long Rope Walk lined with flax hurdles"
+                             :traits #{:walkway :open-air}
+                             :anchors ["flax hurdles" "tarred rope-reels"]
+                             :depths ["Forty-one chalk notches line the eleventh arch."]
+                             :algebra/sig {:materia 0.4 :kinturgy 0.3 :aethel 0.3 :scale 3.0}
+                             :npcs []
+                             :items []
+                             :predicate-verdicts []}))
+                :narrator-oracle
+                (pr-str {:narrative "You step onto the Long Rope Walk as spinners clap lengths of hemp flat along the hurdles.\n\nGreen river light slides off the eleventh arch ahead."
+                         :spoken-names []
+                         :new-motifs ["flax hurdles"]})
+                :precommit-critic
+                (pr-str {:ok? true :verdict :approve :violations []}))))
+          w0 (world/new-world
+               {:epoch-min 480
+                :seed-facts [[:loc/shed :entity/descriptor "Linnet Shed"]
+                             [:loc/shed :locale/materialized? true]
+                             [:world/region :region/profile
+                              {:name "Holbray Vale"
+                               :nearby-districts [{:id :loc/rope-walk
+                                                   :name "Long Rope Walk"
+                                                   :vibe "tarred drying sheds and singing flax spinners"}]}]
+                             [:player :player/location :loc/shed]
+                             [:player :player/posture :standing]
+                             [:player :player/amnesia-locked? true]]})
+          sess0 (assoc (runtime/new-session {:world-seed 91 :llm-client mock-client :critic-enabled? true})
+                       :session/phase :awake
+                       :session/turn 4
+                       :session/world w0
+                       :session/odoyle (odoyle/world->session w0))
+          res (runtime/step-turn! sess0 "I push the flap aside and step out onto the Long Rope Walk.")
+          w-after (:session/world (:session res))]
+      (is (true? (:ok? res)))
+      (is (string? (:naming-cue @seen-dir)))
+      (is (clojure.string/includes? (:naming-cue @seen-dir) "Vane"))
+      (is (clojure.string/includes? (:intent-hint @seen-sim) "Long Rope Walk"))
+      (is (true? (get-in w-after [:facts :loc/rope-walk :locale/materialized?])))
+      (is (= "Long Rope Walk lined with flax hurdles" (get-in w-after [:facts :loc/rope-walk :entity/descriptor]))))))

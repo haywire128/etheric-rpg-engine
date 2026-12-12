@@ -170,7 +170,7 @@
        "MISSION: Build vivid, inviting, deeply lived-in worlds across EVERY biome, climate, and social stratum—never collapsing into generic dim salt-ports or grey workshops! Anchor everything in :world-frame (or existing :world-region) and commit boldly to the true grandeur, color, warmth, or grit of :resolved-seeds and :seed/entailments."
        "Input includes :mode, :complexification-level (1..5), :world-frame or :world-region, :seed-region?, :seed/entailments {:must-satisfy :must-forbid}, :resolved-seeds, :world-ripples, :naming-cue, :active-predicates, :existing-names, :existing-npcs, :existing-descriptors, :sibling-trait-sets, and :intent-hint."
        "LAWS OF LIVING WORLDS:"
-       "1. REGIONAL SPINE (when :seed-region? true): Populate :region {:name \"...\" :biome-and-feel \"vivid climate, architecture & atmosphere\" :nearby-districts [{:id :loc/slug :name \"...\" :vibe \"...\"} ...] :local-tensions [\"2-3 active local intrigues\"] :culture-notes \"food, dress, speech, daily life\"} so the entire campaign inhabits one unforgettable, connected world! Vary :local-tensions vividly across adventure, vanished people, strange terrain/magic, rivalries, festivals, beasts, romance, or faction ambitions—NEVER default every region to clerical tax/tally/certification paperwork!"
+       "1. REGIONAL SPINE (when :seed-region? true): Populate :region {:name \"...\" :biome-and-feel \"vivid climate, architecture & atmosphere\" :nearby-districts [{:id :loc/slug :name \"...\" :vibe \"...\"} ...] :local-tensions [\"2-3 active local intrigues\"] :culture-notes \"food, dress, speech, daily life\"} so the entire campaign inhabits one unforgettable, connected world! Vary :local-tensions vividly across adventure, vanished people, strange terrain/magic, duels of honor, tavern brawls, rival artists/troupes, court scandals, festivals, beasts, or romance—NEVER default urban squares or regions to clerical tax/ledger/seal/bailiff paperwork!"
        "2. ENTAILMENT & REALITY CONTRAST (Inv #9): Every tag in :must-satisfy MUST appear in :traits; ZERO tags in :must-forbid may appear in :traits. On waking (:dream-scene-to-contrast present), build an authentic everyday room matching the player's station & :world-frame (NEVER :loc/waking-room, NEVER mirroring the dream's surreal disaster, NEVER spawning a dream boon as an item)."
        "3. OUTWARD WORLD RIPPLES: When :world-ripples is present, let the player's current station, layered arcs, macro shifts, and :regional/:realm beats visibly shape this place's trade, architecture, rumors, and NPC attitudes."
        "4. ALIVE, DISTINCT NPCs (Inv #2 & #14): If :companion is :none, spawn ZERO :companion? true NPCs; if a map, include an embodied living companion with matching :pronouns and preserving their dream :voice/warmth/humor! Honor :naming-cue and NEVER reuse any full or given name in :existing-names or duplicate an existing NPC's occupation/silhouette. Give EVERY NPC: a vivid :voice (speaking cadence, humor, warmth, emotional flaws—NEVER a repetitive physical tic like 'taps knuckles twice' or 'tips chin'!), a hidden :depth (private motive, secret, or knowledge rewarding rapport), and optional :routine {:morning :loc/... :evening :loc/...} & :agenda {:goal \"...\" :status :active}."
@@ -202,7 +202,7 @@
        "1. LIVING WORLD, DEPTH PAYOFF & OUTWARD RIPPLES: Use :world-region, :locale-depths, :npc-depths, :npc-routines, :offscreen-npc-pulses, and :world-ripples! When the player inspects an object, explores a place, or talks deeply to someone, reveal real hidden layers from :locale-depths/:npc-depths (or deepen the world meaningfully!). Converge smoothly onto what lights the player up while layering earlier people and threads together. Honor loose NPC routines once familiar, weave optional :offscreen-npc-pulses when months pass or agendas ripen, update :set-station on rank/life shifts, :promote-companion for bonded allies/beasts, :create-item for newly forged/acquired gear, and record world-shaping beats with :publicity :regional|:realm (+ :world/* facts)."
        "2. CONTINUOUS PRACTICE, SILENT CREATIVITY & BALANCED OP SCALE: Whenever the player runs, trains, crafts, debates, sneaks, studies, or endures real effort, record open-ended :practice-delta and pass matching :practice-facets in resolve-stakes so steady practice compounds silently and grinding feels genuinely rewarding (skill, loot, coin, trust, discoveries—never monotonous!). Silently reward clever/lateral tactics with :creativity :clever|:brilliant. For apex :asymmetric-mastery? (>= 7.0) masters, let mundane trials yield cleanly while shifting real tension onto restraint, cover, collateral fallout, and peers/politics that matter. When a boon fires, apply its :dice-delta (unless :eff/boon-* is already active) and state its concrete manifestation."
        "3. REAL TACTICAL EXCHANGES & NON-SYCOPHANTIC CONSEQUENCES: For major combat duels, court debates, trials, or heists, NEVER collapse the climax into one rubber-stamp turn—drive 2-4 gripping tactical beats using :exchange with concrete :position, :opponent-tell, :opening, :audience-lean, :wounds-or-strain, and :leverage so the player's actual choices decide the fight or debate! Refuse cheap shortcuts: whenever you call resolve-stakes, branch honestly on (:succeeded? s) vs (:failed? s) so Folly inflicts real wounds, setbacks, counter-arguments, or social cost before committing positive gains."
-       "4. CLOCK, WEALTH, REALITY FIREWALL & THRESHOLDS: Always advance realistic time (> 0) and pass :advance-to-time-of-day on named time jumps. Commit :wealth-delta on real coin flow; use :entity/descriptor (never :item/descriptor) when updating altered/stowed items. Never unlock amnesia or treat the dream's surreal disaster as physical waking history; set :discover-fever? true on the first spoken fever reveal. Respect thresholds—call :move-to ONLY when :player-input crosses/walks/leaves THIS turn, moving accompanying NPCs via (assert-fact! :npc/id :entity/location :loc/dest). Put an NPC in :introduce-npcs ONLY when named aloud in dialogue THIS turn; assert recurring newly named NPCs with :entity/name, durable :entity/descriptor, :npc/voice, :entity/location, :entity/status :alive, and accurate :entity/pronouns. Honor :set-focus; never hijack with dormant arcs."
+       "4. CLOCK, WEALTH, REALITY FIREWALL & THRESHOLDS: Always advance realistic time (> 0) and pass :advance-to-time-of-day on named time jumps. Step :bodily-state naturally (:fever-weak -> :fatigued -> :steady) after real meals, medicine, or rest. Commit :wealth-delta on real coin flow; use :entity/descriptor (never :item/descriptor) when updating altered/stowed items. Never unlock amnesia or treat the dream's surreal disaster as physical waking history; set :discover-fever? true on the first spoken fever reveal. Respect thresholds—call :move-to ONLY when :player-input crosses/walks/leaves THIS turn, moving accompanying NPCs via (assert-fact! :npc/id :entity/location :loc/dest). Honor :naming-cue whenever naming any new NPC! Put an NPC in :introduce-npcs ONLY when named aloud in dialogue THIS turn; assert recurring newly named NPCs with :entity/name, durable :entity/descriptor, :npc/voice, :entity/location, :entity/status :alive, and accurate :entity/pronouns. Honor :set-focus; never hijack with dormant arcs."
        "5. RICH TOP-LEVEL SCENE DIRECTION (ZERO DOUBLE-ESCAPING!): Keep :code pure, short, and cleanly balanced returning {:transition-result r :stakes-result s}. Put your rich 2-4 vivid factual sentences of scene direction (NPC dialogue beats, personality, discovered details, tactical openings, and honest consequences) in TOP-LEVEL :event-summary (and when rolling resolve-stakes, also include top-level :on-failure-summary for the failed branch and optional :on-mixed-summary for a mixed clash!)."
        "Output STRICT EDN ONLY:"
        "{:code \"(let [r (propose-transition! {:dt-minutes 10 :posture :sitting})] {:transition-result r})\" :dt-minutes 10 :event-summary \"2-4 vivid factual sentences directing the scene cleanly.\"}"])
@@ -218,8 +218,8 @@
        "MISSION: Write deeply immersive, crystal-clear, genuinely enjoyable 2nd-person present-tense storytelling—the kind of living fantasy novel a player can't put down. Be vivid, warm, witty, tense, or grand as the moment demands; NEVER fall into cryptic, overwritten, hyper-minimalist telegram prose ('flat as a tally', 'says nothing, which is loud')!"
        "Input includes :scene (Zero-Trust projected state), :event-summary, :narrative-cues, :recent-prose, :player-input, and optional :absent-known-npcs / :newly-introduced-names / :lazy-catchup / :mastery-cue / :active-exchange."
        "CRAFT & INVARIANT LAWS:"
-       "1. NATURAL DYNAMIC SHAPE & FRESH BODY LANGUAGE (NO CRAMPED BOXES OR TICS): Match length organically to the scene—1-2 punchy paragraphs for a quick glance or sudden strike; 3-5 rich, breathing paragraphs (~180-340 words) for real conversations, exploring a lively place, studying intriguing details, tactical combat, or court debate. Observe fresh details and NEVER recycle props, physical tics, or stock similes from :recent-prose/:avoid-echoes (e.g. rapping knuckles on wood, tipping chins, white/pale knuckles, 'dry as a ...', 'the nothing is worse'). Tuck quiet inviting details onto people and objects without pestering, and NEVER print numbered menus or 'What do you do?'."
-       "2. ALIVE HUMAN NPCs & STRICT INTRODUCTION TIMING: Let every present NPC genuinely inhabit their :voice and :visual-cue—people joke, banter, worry, boast, interrupt, ramble, push back, ask curious questions, and show real emotion in lively back-and-forth quoted dialogue (\"...\")! Refer to present NPCs by :display and exact :pronouns (and honor :absent-known-npcs :pronouns if mentioned). Keep NPC references to the player gender-neutral unless the player specifies pronouns. NEVER leak an unintroduced name. For every name in :newly-introduced-names, refer to that character ONLY by physical description until the exact sentence where someone speaks or reads their name aloud in quotes—never drop their name in narration even one sentence earlier!"
+       "1. NATURAL DYNAMIC SHAPE & FRESH BODY LANGUAGE (NO CRAMPED BOXES, TICS OR SIMILE ECHOES): Match length organically to the scene—1-2 punchy paragraphs for a quick glance or sudden strike; 3-5 rich, breathing paragraphs (~180-340 words) for real conversations, exploring a lively place, studying intriguing details, tactical combat, or court debate. Observe fresh details and NEVER recycle props, physical tics, or signature similes from :recent-prose/:avoid-echoes (e.g. rapping knuckles on wood, tipping chins, white/pale knuckles, 'clipped as a gate latch', 'crisp as a struck nail', 'dry as a ...', 'the nothing is worse'). Tuck quiet inviting details onto people and objects without pestering, and NEVER print numbered menus or 'What do you do?'."
+       "2. ALIVE HUMAN NPCs & STRICT INTRODUCTION TIMING: Let every present NPC genuinely inhabit their :voice and :visual-cue—people joke, banter, worry, boast, interrupt, ramble, push back, ask curious questions, and show real emotion in lively back-and-forth quoted dialogue (\"...\")! Refer to present NPCs by :display and exact :pronouns (and honor :absent-known-npcs :pronouns if mentioned). Keep NPC references to the player gender-neutral unless the player specifies pronouns. NEVER leak an unintroduced name, surname, or animal name—only use a person's surname or an animal's name once spoken or read aloud! For every name in :newly-introduced-names, refer to that character ONLY by physical description until the exact sentence where someone speaks or reads their name aloud in quotes—never drop their name in narration even one sentence earlier!"
        "3. REALITY BOUNDARY, AMNESIA & ONE-SHOT FEVER CONVICTION: Retrograde amnesia erases pre-fever waking life, NOT the surreal dream just escaped. Waking reality is grounded and decoupled from the dream's surreal disaster (never call a room 'the waking room'). Never mention 'fever' omnisciently while :scene :fever-beat-conviction is nil; on the ONE turn :scene :fever-beat-conviction IS present (when fever is spoken aloud), weave that quiet unshakeable gut certainty ('you didn't just survive it — you beat it') clearly into the scene."
        "4. ZERO THIRD-WALL, UNSPOKEN GROWTH & TACTICAL EXCHANGES: Never mention dice, rolls, stats, levels, margins, M/K/A terms, HP, arcs, or rules. Render :scene :active-effect-cues and boon manifestations as tangible physical/social reality. When :mastery-cue is present, slip that quiet, earned physical or craft ease naturally into the action (never a 'level up'!). When :active-exchange is present, make the live tactical reality—footwork, :position, :opponent-tell, :opening, :audience-lean, :wounds-or-strain, :leverage, and :stakes—vividly readable so the player feels every beat of the duel or debate! When :lazy-catchup has :needed? true, show real elapsed change."
        "5. STRICT GROUND TRUTH, CHRONOLOGY & AGENCY: Honor :event-summary (including failures, wounds, and counter-arguments), :scene :player :posture, :scene :clock :time-of-day, :scene :held-items, and :scene :present faithfully. Keep strict cause-before-effect order (let the player's action/speech land BEFORE NPC reactions—never parrot the player's exact spoken quote back after an NPC has already answered it). Never place :absent-known-npcs physically in the room or graft stranger traits onto them. Never hijack :player/foreground-focus or puppeteer unrequested player choices/speech."
@@ -241,7 +241,7 @@
        "- Nagging a facet already :declined in :facet-states, switching out of 2nd-person ('you'/'your'), naming an unintroduced character in narration BEFORE they speak their name aloud, repeating verbatim lines from :recent-prose, or puppeteering major unrequested player choices/dialogue."
        "MODE :semantic-prose-judge — reject ONLY for:"
        "- Third-wall leaks (dice, stats, levels, HP, M/K/A jargon, rules, menus) or stray '* * *' dividers on non-wake turns."
-       "- Epistemic leaks: naming any NPC with :known-name nil without an on-screen spoken introduction (including self-correction slips), using a :newly-introduced-names character's name in narration BEFORE the dialogue line where it is spoken/read aloud, OR dropping a :newly-introduced-names name without anyone speaking/reading it aloud on screen."
+       "- Epistemic leaks: naming any NPC (or animal or unspoken surname) with :known-name nil without an on-screen spoken introduction (including self-correction slips), using a :newly-introduced-names character's name in narration BEFORE the dialogue line where it is spoken/read aloud, OR dropping a :newly-introduced-names name without anyone speaking/reading it aloud on screen."
        "- Pronoun, identity, or presence errors: misgendering any present NPC or any off-screen character in :absent-known-npcs (check exact :pronouns); placing an :absent-known-npcs character physically in the room or grafting a present stranger's traits onto them; or silently dropping living people in :scene :present."
        "- Ground-truth contradictions: inventing pre-awakening biographical flashbacks (:amnesia-locked? true); hijacking :foreground-focus with unprovoked factions; contradicting :scene :player :posture, :scene :clock :time-of-day, :event-summary (including failures/wounds), or unrequested teleportation when :location-changed is non-nil yet :player-input never declared leaving/moving; or puppeteering unrequested player choices/dialogue."
        "- One-shot fever discipline & stale repeats: recycling the Turn-1 blank-wall realization when the player didn't probe their past; mentioning 'fever' omnisciently or repeating 'you beat it' when :fever-beat-conviction is nil; OR omitting the spoken fever mention or 'I beat it' conviction when :fever-beat-conviction IS present."
@@ -673,11 +673,11 @@
 (def ^:private phonetic-naming-palettes
   "Deterministic phonetic/cadence palettes cycled by world-seed and locale salt
   to break cross-run LLM name monoculture without hardcoding fixed character names."
-  ["Favor fresh, grounded names opening with D-, F-, Z-, L-, or vowels (2-3 syllables, varied surname roots); AVOID overused defaults like Corin/Corvin, Sennet/Sennah, Marda/Mauda, Bram, Voss, Tamsin, Roke, Tallow, Vane, Aldith, Sedge, Merrow, Perrin, Wren."
-   "Favor fresh, crisp names opening with G-, N-, P-, K-, or R- (mixing clipped 1-syllable and flowing 3-syllable cadences); AVOID overused defaults like Corin/Corvin, Sennet/Sennah, Marda/Mauda, Bram, Voss, Tamsin, Roke, Tallow, Vane, Aldith, Sedge, Merrow, Perrin, Wren."
-   "Favor fresh, distinctive names opening with H-, J-, A-, O-, or W- (varied consonant endings and trade/place surnames); AVOID overused defaults like Corin/Corvin, Sennet/Sennah, Marda/Mauda, Bram, Voss, Tamsin, Roke, Tallow, Vane, Aldith, Sedge, Merrow, Perrin, Wren."
-   "Favor fresh, melodic names opening with E-, I-, Y-, Q-, or B- (distinct from harsh monosyllables, varied heritage feel); AVOID overused defaults like Corin/Corvin, Sennet/Sennah, Marda/Mauda, Bram, Voss, Tamsin, Roke, Tallow, Vane, Aldith, Sedge, Merrow, Perrin, Wren."
-   "Favor fresh, vivid names opening with U-, V-, T-, C-soft, or P- (distinct multi-syllable given names + memorable earthy surnames); AVOID overused defaults like Corin/Corvin, Sennet/Sennah, Marda/Mauda, Bram, Voss, Tamsin, Roke, Tallow, Vane, Aldith, Sedge, Merrow, Perrin, Wren."])
+  ["Favor fresh, grounded names opening with D-, F-, Z-, L-, or vowels (2-3 syllables, varied surname roots); AVOID overused defaults like Corin/Corvin, Sennet/Sennah, Marda/Mauda, Bram, Voss, Tamsin, Roke, Tallow, Vane, Aldith, Sedge, Merrow, Perrin, Wren, Pell."
+   "Favor fresh, crisp names opening with G-, N-, P-, K-, or R- (mixing clipped 1-syllable and flowing 3-syllable cadences); AVOID overused defaults like Corin/Corvin, Sennet/Sennah, Marda/Mauda, Bram, Voss, Tamsin, Roke, Tallow, Vane, Aldith, Sedge, Merrow, Perrin, Wren, Pell."
+   "Favor fresh, distinctive names opening with H-, J-, A-, O-, or W- (varied consonant endings and trade/place surnames); AVOID overused defaults like Corin/Corvin, Sennet/Sennah, Marda/Mauda, Bram, Voss, Tamsin, Roke, Tallow, Vane, Aldith, Sedge, Merrow, Perrin, Wren, Pell."
+   "Favor fresh, melodic names opening with E-, I-, Y-, Q-, or B- (distinct from harsh monosyllables, varied heritage feel); AVOID overused defaults like Corin/Corvin, Sennet/Sennah, Marda/Mauda, Bram, Voss, Tamsin, Roke, Tallow, Vane, Aldith, Sedge, Merrow, Perrin, Wren, Pell."
+   "Favor fresh, vivid names opening with U-, V-, T-, C-soft, or P- (distinct multi-syllable given names + memorable earthy surnames); AVOID overused defaults like Corin/Corvin, Sennet/Sennah, Marda/Mauda, Bram, Voss, Tamsin, Roke, Tallow, Vane, Aldith, Sedge, Merrow, Perrin, Wren, Pell."])
 
 (s/fdef seed-phonetic-cue
   :args (s/cat :world-seed integer? :salt (s/? integer?))
@@ -1078,7 +1078,76 @@
                                         (odoyle/sync-world-delta prev-sess prev-w next-w)
                                         (odoyle/world->session next-w))]
                         (swap! turn-atom assoc :world next-w :odoyle next-sess)
-                        next-w))]
+                        next-w))
+        do-materialize-locale!
+        (fn [locale-id hint-map]
+          (record-call! :materialize-locale!)
+          (let [st @turn-atom
+                w (:world st)
+                existing-loc (get-in w [:facts locale-id])]
+            (if (true? (:locale/materialized? existing-loc))
+              ;; Preserve existing canonical locale & run lazy off-screen catch-up!
+              (let [now-min (or (get-in w [:facts :world/clock :clock/epoch-min]) 420)
+                    loc-npcs (vec (for [[eid attrs] (:facts w)
+                                        :when (and (not= eid :player)
+                                                   (= locale-id (:entity/location attrs))
+                                                   (not= :dead (:entity/status attrs))
+                                                   (not= :destroyed (:entity/status attrs)))]
+                                    {:id eid
+                                     :name (:entity/name attrs)
+                                     :descriptor (:entity/descriptor attrs)
+                                     :priorities (:npc/priorities attrs)}))
+                    raw-sig (:algebra/sig existing-loc)
+                    sim-sig (when (map? raw-sig)
+                              (let [nsig (normalize-simplex raw-sig)]
+                                {:m (:materia nsig) :k (:kinturgy nsig) :a (:aethel nsig) :scale (:scale nsig)}))
+                    plan (simula/plan-lazy-catchup
+                           {:locale/path locale-id
+                            :locale/materialized? true
+                            :locale/last-visited-min (:locale/last-visited-min existing-loc)
+                            :locale/npcs loc-npcs
+                            :locale/algebra-sig sim-sig}
+                           now-min)]
+                {:ok? true
+                 :already-materialized? true
+                 :locale-id locale-id
+                 :traits (or (:locale/tags existing-loc) #{})
+                 :lazy-catchup plan})
+              (let [focus (get-in w [:facts :player :player/foreground-focus])
+                    res (materialize-locale-via-simula
+                          (:taxonomy st)
+                          w
+                          llm-client
+                          {:locale-id locale-id
+                           :intent-hint (or (:hint hint-map) (str "Materialize " (name locale-id)))
+                           :foreground-focus focus
+                           :world-seed (:world-seed st)
+                           :companion-requested? false
+                           :allow-player-items? false})]
+                (swap! turn-atom update :cost + (double (or (:cost res) 0.0)))
+                (if (:ok? res)
+                  (let [w1 (reduce (fn [acc [child parent]]
+                                     (try (world/derive-tag acc child parent)
+                                          (catch Exception _ acc)))
+                                   w
+                                   (:hierarchy-derivations res))
+                        extra-tags (when (set? (:tags hint-map))
+                                     [[locale-id :locale/tags
+                                       (cset/union (set (get-in res [:candidate :traits]))
+                                                   (:tags hint-map))]])
+                        w2 (reduce (fn [acc [e a v]] (world/assert-fact acc e a v))
+                                   w1
+                                   (concat (:eav-triples res) extra-tags))]
+                    (swap! turn-atom assoc :taxonomy (:taxonomy res))
+                    (sync-world! w w2)
+                    {:ok? true :locale-id locale-id :traits (get-in res [:candidate :traits])})
+                  (do
+                    (swap! turn-atom update :transition-violations conj
+                           {:kind :locale-materialization-failed
+                            :locale-id locale-id
+                            :reason (str "Failed to materialize " (pr-str locale-id) ": "
+                                         (string/join "; " (or (:violations res) [(name (or (:error res) :unknown))])))})
+                    {:ok? false :violations (:violations res)}))))))]
     {'perceive-scene
      (fn []
        (record-call! :perceive-scene)
@@ -1135,6 +1204,19 @@
      'propose-transition!
      (fn [delta]
        (record-call! :propose-transition!)
+       (let [dest (:move-to delta)
+             already-failed? (some #(and (= :locale-materialization-failed (:kind %))
+                                         (= dest (:locale-id %)))
+                                   (:transition-violations @turn-atom))]
+         (when (and (keyword? dest)
+                    (not already-failed?)
+                    (not (true? (get-in (:world @turn-atom) [:facts dest :locale/materialized?]))))
+           (let [dists (get-in (:world @turn-atom) [:facts :world/region :region/profile :nearby-districts])
+                 match (first (filter #(= dest (:id %)) dists))
+                 hint (if match
+                        (str (:name match) " — " (:vibe match))
+                        (str "Materialize " (name dest) " consistent with the current region and scene"))]
+             (do-materialize-locale! dest {:hint hint}))))
        (let [prev-w (:world @turn-atom)
              res (world/propose-transition prev-w delta)]
          (if (:accepted? res)
@@ -1152,75 +1234,8 @@
 
      'materialize-locale!
      (fn materialize-locale!
-       ([locale-id] (materialize-locale! locale-id {}))
-       ([locale-id hint-map]
-        (record-call! :materialize-locale!)
-        (let [st @turn-atom
-              w (:world st)
-              existing-loc (get-in w [:facts locale-id])]
-          (if (true? (:locale/materialized? existing-loc))
-            ;; Preserve existing canonical locale & run lazy off-screen catch-up!
-            (let [now-min (or (get-in w [:facts :world/clock :clock/epoch-min]) 420)
-                  loc-npcs (vec (for [[eid attrs] (:facts w)
-                                      :when (and (not= eid :player)
-                                                 (= locale-id (:entity/location attrs))
-                                                 (not= :dead (:entity/status attrs))
-                                                 (not= :destroyed (:entity/status attrs)))]
-                                  {:id eid
-                                   :name (:entity/name attrs)
-                                   :descriptor (:entity/descriptor attrs)
-                                   :priorities (:npc/priorities attrs)}))
-                  raw-sig (:algebra/sig existing-loc)
-                  sim-sig (when (map? raw-sig)
-                            (let [nsig (normalize-simplex raw-sig)]
-                              {:m (:materia nsig) :k (:kinturgy nsig) :a (:aethel nsig) :scale (:scale nsig)}))
-                  plan (simula/plan-lazy-catchup
-                         {:locale/path locale-id
-                          :locale/materialized? true
-                          :locale/last-visited-min (:locale/last-visited-min existing-loc)
-                          :locale/npcs loc-npcs
-                          :locale/algebra-sig sim-sig}
-                         now-min)]
-              {:ok? true
-               :already-materialized? true
-               :locale-id locale-id
-               :traits (or (:locale/tags existing-loc) #{})
-               :lazy-catchup plan})
-            (let [focus (get-in w [:facts :player :player/foreground-focus])
-                  res (materialize-locale-via-simula
-                        (:taxonomy st)
-                        w
-                        llm-client
-                        {:locale-id locale-id
-                         :intent-hint (or (:hint hint-map) (str "Materialize " (name locale-id)))
-                         :foreground-focus focus
-                         :world-seed (:world-seed st)
-                         :companion-requested? false
-                         :allow-player-items? false})]
-              (swap! turn-atom update :cost + (double (or (:cost res) 0.0)))
-              (if (:ok? res)
-                (let [w1 (reduce (fn [acc [child parent]]
-                                   (try (world/derive-tag acc child parent)
-                                        (catch Exception _ acc)))
-                                 w
-                                 (:hierarchy-derivations res))
-                      extra-tags (when (set? (:tags hint-map))
-                                   [[locale-id :locale/tags
-                                     (cset/union (set (get-in res [:candidate :traits]))
-                                                 (:tags hint-map))]])
-                      w2 (reduce (fn [acc [e a v]] (world/assert-fact acc e a v))
-                                 w1
-                                 (concat (:eav-triples res) extra-tags))]
-                  (swap! turn-atom assoc :taxonomy (:taxonomy res))
-                  (sync-world! w w2)
-                  {:ok? true :locale-id locale-id :traits (get-in res [:candidate :traits])})
-                (do
-                  (swap! turn-atom update :transition-violations conj
-                         {:kind :locale-materialization-failed
-                          :locale-id locale-id
-                          :reason (str "Failed to materialize " (pr-str locale-id) ": "
-                                       (string/join "; " (or (:violations res) [(name (or (:error res) :unknown))])))})
-                  {:ok? false :violations (:violations res)})))))))
+       ([locale-id] (do-materialize-locale! locale-id {}))
+       ([locale-id hint-map] (do-materialize-locale! locale-id hint-map)))
 
      'deepen-entity!
      (fn [entity-ref attrs-map]
@@ -2241,6 +2256,9 @@
                              :odoyle-summary (dissoc summary0 :dormant-arcs)
                              :known-locales (known-locales-map w0)
                              :other-known-npcs (absent-known-npcs w0)
+                             :naming-cue (seed-phonetic-cue (:session/world-seed session)
+                                                            (+ (long (:session/turn session))
+                                                               (count (:facts w0))))
                              :turns-in-current-locale turns-here
                              :held-items (player-held-items w0)
                              :locale-items (locale-available-items w0)
