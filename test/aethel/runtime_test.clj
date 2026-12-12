@@ -900,4 +900,66 @@
       (is (= [:eff/boon-0] (:active-effects (world/evaluate-effects w2))))
       (is (= [] (runtime/edge-triggered-effect-cues w1 w2)))
       (is (= [{:id :npc/nell :name "Nell" :location :loc/loft}]
-             (runtime/absent-known-npcs w3))))))
+             (runtime/absent-known-npcs w3)))))
+  (testing "Asymmetric power scale, absent-NPC pronouns, prompt lean budget (<= 42 lines), and deterministic non-wake '* * *' rejection"
+    (doseq [[role cfg] runtime/runtime-role-prompts]
+      (let [line-count (count (clojure.string/split-lines (:system-prompt cfg)))]
+        (is (<= line-count 42) (str role " prompt exceeded 42 lines: " line-count))))
+    (let [w (world/new-world
+              {:epoch-min 420
+               :seed-facts [[:loc/palace :entity/descriptor "Sunlit Palace Wing"]
+                            [:loc/palace :locale/materialized? true]
+                            [:loc/courtyard :entity/descriptor "Marble Courtyard"]
+                            [:loc/courtyard :locale/materialized? true]
+                            [:player :player/location :loc/palace]
+                            [:player :algebra/sig {:materia 0.25 :kinturgy 0.35 :aethel 0.40 :scale 8.5}]
+                            [:boon/seed-0 :boon/owner :player]
+                            [:boon/seed-0 :boon/spec {:id :boon/veiled-crown :tier :op :hidden? true}]
+                            [:npc/perrin :entity/name "Perrin Vask"]
+                            [:npc/perrin :entity/pronouns "she/her"]
+                            [:npc/perrin :entity/location :loc/courtyard]
+                            [:npc/perrin :entity/status :alive]
+                            [[:knows :player :npc/perrin] :knowledge/name-known? true]]})
+          prof (runtime/player-profile-summary w)
+          absents (runtime/absent-known-npcs w)]
+      (is (= 8.5 (:power-scale prof)))
+      (is (true? (:asymmetric-mastery? prof)))
+      (is (true? (:hidden-boons? prof)))
+      (is (= [{:id :npc/perrin :name "Perrin Vask" :location :loc/courtyard :pronouns "she/her"}]
+             absents)))
+    (let [narr-calls (atom 0)
+          mock-client
+          (llm/make-mock-llm
+            (fn [req]
+              (case (:role req)
+                :codeact-director
+                (pr-str {:code "(let [r (propose-transition! {:dt-minutes 10})] {:transition-result r :event-summary \"You inspect the marble rail.\"})"
+                         :dt-minutes 10})
+                :narrator-oracle
+                (let [n (swap! narr-calls inc)]
+                  (if (= n 1)
+                    ;; Attempt 1 emits stray '* * *' on a non-wake turn -> must be deterministically rejected!
+                    (pr-str {:narrative "Sun cuts the marble rail.\n\n* * *\n\nBelow, guards shift at the gate."
+                             :spoken-names []
+                             :new-motifs []})
+                    (pr-str {:narrative "Sun cuts the marble rail as morning air stirs your sleeves.\n\nBelow in the courtyard, two guards trade quiet words beside the fountain."
+                             :spoken-names []
+                             :new-motifs ["sunlit marble rail"]})))
+                :precommit-critic
+                (pr-str {:ok? true :verdict :approve :violations []}))))
+          w0 (world/new-world
+               {:epoch-min 420
+                :seed-facts [[:loc/balcony :entity/descriptor "Marble Balcony"]
+                             [:loc/balcony :locale/materialized? true]
+                             [:player :player/location :loc/balcony]
+                             [:player :player/posture :standing]
+                             [:player :player/amnesia-locked? true]]})
+          sess (assoc (runtime/new-session {:world-seed 55 :llm-client mock-client :critic-enabled? true})
+                      :session/phase :awake
+                      :session/turn 2
+                      :session/world w0
+                      :session/odoyle (odoyle/world->session w0))
+          res (runtime/step-turn! sess "I lean over the marble rail and look down.")]
+      (is (true? (:ok? res)))
+      (is (= 2 (:attempts (:channel-b res))))
+      (is (not (clojure.string/includes? (:channel-a res) "* * *"))))))

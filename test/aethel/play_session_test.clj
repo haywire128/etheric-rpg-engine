@@ -11,7 +11,9 @@
     (is (= "jim-run-1" (ps/safe-session-slug "Jim Run/1")))
     (is (= "session" (ps/safe-session-slug "   ")))
     (is (= {:dir "/tmp/aethel" :cmd "step" :rest ["jim1" "I" "open" "the" "door"]}
-           (ps/parse-cli-args ["--dir" "/tmp/aethel" "step" "jim1" "I" "open" "the" "door"] "playtests")))))
+           (ps/parse-cli-args ["--dir" "/tmp/aethel" "step" "jim1" "I" "open" "the" "door"] "playtests")))
+    (is (= {:dir "playtests" :cmd "new" :rest ["jim1" "42"] :force? true}
+           (ps/parse-cli-args ["--force" "new" "jim1" "42"] "playtests")))))
 
 (deftest stateful-turn-by-turn-session-roundtrip-test
   (testing "start-session! and step-session! persist state, isolate Channel A, and log Channel B silently"
@@ -70,7 +72,23 @@
           (is (= 1 (get-in au [:summary :turns])))
           (is (= 777 (get-in au [:summary :seed])))
           (is (string/includes? md-text "Channel B — [DEV TRACE]"))
-          (is (string/includes? md-text "I pull the humming rope and call out.")))
+          (is (string/includes? md-text "I pull the humming rope and call out."))
+          ;; Overwrite protection: second start-session! without :force? true fails cleanly
+          (let [dup-res (ps/start-session! {:dir tmp-dir
+                                            :session-name "jim-test"
+                                            :seed 888
+                                            :llm-client mock-client
+                                            :critic-enabled? true})
+                force-res (ps/start-session! {:dir tmp-dir
+                                              :session-name "jim-test"
+                                              :seed 888
+                                              :force? true
+                                              :llm-client mock-client
+                                              :critic-enabled? true})]
+            (is (false? (:ok? dup-res)))
+            (is (= :session-already-exists (:error dup-res)))
+            (is (true? (:ok? force-res)))
+            (is (= 888 (:seed force-res)))))
         (finally
           (doseq [f (reverse (file-seq (io/file tmp-dir)))]
             (.delete f)))))))

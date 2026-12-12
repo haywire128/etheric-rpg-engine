@@ -56,32 +56,32 @@
   ["Kestrel" "Linden" "Sable" "Torin" "Yarrow" "Vael"])
 
 (def beat-sensory-cues
-  "Diegetic sensory motif and palette per beat without mechanical terminology."
+  "Abstract diegetic sensory motifs per beat without locking genre, locale, or social class."
   {1 {:motif-axis :kinturgy
-      :sensory-palette ["shimmering heat-haze"
-                        "warped reflection in tarnished brass"
-                        "pulse drumming behind the temples"
-                        "amber glare under heavy lids"]}
+      :sensory-palette ["shifting scale and impossible perspective"
+                        "heat pulsing beneath the skin"
+                        "glare fracturing across a threshold"
+                        "resonance answering the pulse in your temples"]}
    2 {:motif-axis :materia
-      :sensory-palette ["weight of cloth against fevered skin"
-                        "scent of laundered linen or dry straw"
-                        "cool edge of a small weight in the palm"
-                        "creak of timber beneath the mattress"]}
+      :sensory-palette ["texture and weight of garments against skin"
+                        "a tangible keepsake resting within reach"
+                        "architecture bearing the mark of station and craft"
+                        "density and footing of the ground beneath you"]}
    3 {:motif-axis :aethel
-      :sensory-palette ["hushed breathing across a dim room"
-                        "shadow shifting near the bedside"
-                        "quiet solitude behind closed shutters"
-                        "distant voices softened by stone walls"]}
+      :sensory-palette ["a second steady presence sharing the threshold"
+                        "footsteps or breath answering your own"
+                        "a quiet boundary between company and solitude"
+                        "eyes meeting yours across shifting distance"]}
    4 {:motif-axis :kinturgy
-      :sensory-palette ["faint spark behind closed eyes"
-                        "low hum along the fingertips"
-                        "still air answering a stray thought"
-                        "plain warmth of mortal bone and blood"]}
+      :sensory-palette ["mounting physical resistance demanding ingenuity or force"
+                        "an uncanny edge stirring beneath muscle or thought"
+                        "matter and air bending slightly toward your will"
+                        "plain stubborn grit of mortal bone and nerve"]}
    5 {:motif-axis :materia
-      :sensory-palette ["cool damp cloth pressed to the brow"
-                        "fever breaking into chilly sweat"
-                        "pale daylight filtering through shutters"
-                        "heavy gravity returning to waking limbs"]}})
+      :sensory-palette ["dream-physics peaking and shearing apart"
+                        "distant ordinary sound piercing through surreal noise"
+                        "weight snapping back into waking gravity"
+                        "clean daylight breaking the haze"]}})
 
 (def max-history-entries
   "Upper bound on retained prose history entries within a single dream state."
@@ -427,7 +427,12 @@
   "Crystallizes a station keyword, open background string, detail map, or sensory
   impression into a canonical station rank or open custom background map."
   [raw world-seed]
-  (let [impression-map {:silk :gentry
+  (let [impression-map {:royal :noble
+                        :royalty :noble
+                        :sovereign :noble
+                        :aristocrat :noble
+                        :crown :noble
+                        :silk :gentry
                         :velvet :gentry
                         :wealth :gentry
                         :coin :merchant
@@ -447,10 +452,14 @@
 
       (and (map? raw)
            (or (contains? station-ranks (:rank raw))
+               (contains? #{:royal :royalty :sovereign :aristocrat} (:rank raw))
                (and (string? (:label raw)) (not (string/blank? (:label raw))))
                (seq (kw-set (:must-satisfy raw)))
                (seq (kw-set (:must-forbid raw)))))
-      (let [r (if (contains? station-ranks (:rank raw)) (:rank raw) :custom)
+      (let [r (cond
+                (contains? station-ranks (:rank raw)) (:rank raw)
+                (contains? #{:royal :royalty :sovereign :aristocrat} (:rank raw)) :noble
+                :else :custom)
             ms (kw-set (:must-satisfy raw))
             mf (set/difference (kw-set (:must-forbid raw)) ms)]
         (cond-> {:rank r}
@@ -748,11 +757,32 @@
     [0.0 0.0 0.0]
     (or aptitudes {})))
 
+(s/fdef aptitude-scale-boost
+  :args (s/cat :aptitudes ::aptitudes)
+  :ret ::finite-number)
+(defn- ^:pure aptitude-scale-boost
+  "Computes additive scale elevation from extraordinary mastery aptitudes
+  (level >= 4), allowing an apex martial, mental, or social master to cross
+  into asymmetric stakes (>= 7.0) even without a flashy magical boon."
+  [aptitudes]
+  (min 5.5
+       (reduce-kv
+         (fn [acc _ raw]
+           (let [lvl (double (if (map? raw) (or (:level raw) 1) (if (number? raw) raw 1)))
+                 step (cond
+                        (>= lvl 6.0) 3.5
+                        (>= lvl 5.0) 2.5
+                        (>= lvl 4.0) 1.5
+                        :else 0.0)]
+             (+ acc step)))
+         0.0
+         (or aptitudes {}))))
+
 (s/fdef boon-scale-boost
   :args (s/cat :boons ::boons :explicit-boons? boolean?)
   :ret ::finite-number)
 (defn- ^:pure boon-scale-boost
-  "Computes the additive scale elevation contributed by explicitly seeded boons."
+  "Computes the additive scale elevation contributed by seeded boons."
   [boons explicit-boons?]
   (if (and explicit-boons? (seq boons))
     (reduce
@@ -778,7 +808,7 @@
 (defn- ^:pure derive-player-sig
   "Derives a normalized S1-compatible simplex signature {:materia :kinturgy
   :aethel :scale} with strictly positive weights summing to 1.0 and scale in
-  [1.0, 10.0] (baseline 3.0, elevated up to 9.0 for explicit OP boons)."
+  [1.0, 10.0] (baseline 3.0, elevated up to 9.0 for OP/mythic boons or apex mastery)."
   [world-seed resolved-seeds explicit-boons?]
   (let [j-m (* 0.01 (int (mod (+' (*' world-seed 17) 3) 15)))
         j-k (* 0.01 (int (mod (+' (*' world-seed 31) 7) 15)))
@@ -788,7 +818,8 @@
         st-m (case rank (:commoner :merchant) 0.10 0.0)
         st-k (case rank (:destitute :urchin) 0.10 0.0)
         st-a (case rank (:noble :gentry) 0.10 0.0)
-        [dm dk da] (aptitude-simplex-deltas (:aptitudes resolved-seeds))
+        apts (:aptitudes resolved-seeds)
+        [dm dk da] (aptitude-simplex-deltas apts)
         boons (:boons resolved-seeds)
         boon-m (min 1.5 (* 0.15 (count (filter #(= :materia (:affinity %)) boons))))
         boon-k (min 1.5 (* 0.15 (count (filter #(= :kinturgy (:affinity %)) boons))))
@@ -800,7 +831,9 @@
         m (/ raw-m total)
         k (/ raw-k total)
         a (- 1.0 (+ m k))
-        scale (max 1.0 (min 9.0 (+ 3.0 (boon-scale-boost boons explicit-boons?))))]
+        scale (max 1.0 (min 9.0 (+ 3.0
+                                   (boon-scale-boost boons explicit-boons?)
+                                   (aptitude-scale-boost apts))))]
     {:materia m :kinturgy k :aethel a :scale scale}))
 
 (s/fdef explicit-known-self
@@ -1225,10 +1258,11 @@
   [dream-state]
   (let [st (validate-dream-state dream-state)
         resolved (resolve-all-seeds st)
-        explicit-boons? (= :explicit (get-in st [:dream/seeds :boons :confidence]))
+        seeded-boons? (contains? #{:explicit :impression}
+                                 (get-in st [:dream/seeds :boons :confidence]))
         player-sig (derive-player-sig (:dream/world-seed st)
                                       resolved
-                                      explicit-boons?)
+                                      seeded-boons?)
         base-ent (compile-entailments resolved)
         entailments (if-let [custom (:dream/custom-entailments st)]
                       (merge-custom-entailments base-ent custom)

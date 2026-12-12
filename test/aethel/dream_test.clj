@@ -429,4 +429,34 @@
       (is (= "he/him" (:pronouns ident)))
       (is (= #{:load-bearing :fracture} (:trigger-tags (first boons))))
       (is (nil? (:trigger-tags (second boons))))
-      (is (= #{:eff/boon-0} eff-eids)))))
+      (is (= #{:eff/boon-0} eff-eids))))
+  (testing "Abstract dream cues avoid class-bias, :royal maps to :noble entailments, and apex aptitudes or impression OP boons cross asymmetric scale >= 7.0"
+    (let [all-cues (mapcat :sensory-palette (vals core/beat-sensory-cues))]
+      (is (not-any? #(or (clojure.string/includes? % "tarnished brass")
+                         (clojure.string/includes? % "dry straw")
+                         (clojure.string/includes? % "mattress"))
+                    all-cues)))
+    (let [royal-st (-> (core/new-dream-state {:world-seed 404})
+                       (core/record-choice
+                         {:axis :station
+                          :value {:rank :royal :label "second-born prince feigning frailty"}
+                          :confidence :explicit})
+                       (core/record-choice
+                         {:axis :aptitudes
+                          :value {:statecraft {:level 5 :affinity :aethel}
+                                  :bladework {:level 5 :affinity :kinturgy}}
+                          :confidence :explicit})
+                       (core/record-choice
+                         {:axis :boons
+                          :value [{:id :boon/still-sovereign
+                                   :label "Sovereign Stillness"
+                                   :tier :mythic
+                                   :hidden? true
+                                   :affinity :aethel}]
+                          :confidence :impression}))
+          woken (core/wake-up royal-st)]
+      (is (= :noble (get-in woken [:resolved-seeds :station :rank])))
+      (is (contains? (get-in woken [:entailments :must-satisfy]) :private-quarters))
+      (is (contains? (get-in woken [:entailments :must-satisfy]) :dormant-boon-concealed))
+      (is (>= (get-in woken [:player-sig :scale]) 7.0))
+      (is (s/valid? ::core/wake-bundle woken)))))

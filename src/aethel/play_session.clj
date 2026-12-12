@@ -217,41 +217,48 @@
   :ret map?)
 (defn start-session!
   "Starts a brand-new interactive play session, writes initial .edn state and
-  .md audit dump, and returns {:ok? true :turn 0 :channel-a ... :paths ...}."
-  [{:keys [dir session-name seed llm-client critic-enabled?]
-    :or {dir "playtests" critic-enabled? true}}]
+  .md audit dump, and returns {:ok? true :turn 0 :channel-a ... :paths ...}.
+  Refuses to overwrite an existing session unless :force? true is passed."
+  [{:keys [dir session-name seed llm-client critic-enabled? force?]
+    :or {dir "playtests" critic-enabled? true force? false}}]
   (let [actual-seed (long (or seed (mod (System/currentTimeMillis) 100000)))
         paths (session-paths dir session-name)
-        client (default-llm-client {:llm-client llm-client})
-        s0 (runtime/new-session {:world-seed actual-seed
-                                 :llm-client client
-                                 :critic-enabled? critic-enabled?})
-        open-res (runtime/open-session! s0)]
-    (if-not (:ok? open-res)
-      {:ok? false :error (:error open-res) :errors (:errors open-res)}
-      (let [open-prose (:channel-a open-res)
-            open-b (:channel-b open-res)
-            header (str "# Aethel RPG Engine v2 — Interactive Live Playtest (`" (:slug paths) "`)\n\n"
-                        "- **Model:** DeepSeek-V4.1-Flash-1017 (`deepseek-flash`)\n"
-                        "- **World Seed:** `" actual-seed "`\n"
-                        "- **Mode:** Live Human / Interactive Turn-by-Turn (Channel A only on screen; Channel B logged silently)\n")
-            saved {:session-name (:slug paths)
-                   :seed actual-seed
-                   :md-path (:md-path paths)
-                   :session (runtime/session->edn-data (:session open-res))
-                   :channel-a-log [{:turn 0 :phase :fever-dream :prose open-prose}]
-                   :dream-turns 0
-                   :woke-turn nil
-                   :rollback-log []}]
-        (ensure-parent-dir! (:edn-path paths))
-        (spit (:md-path paths)
-              (str header (format-turn-markdown "Opening (Turn 0)" nil open-prose open-b)))
-        (spit (:edn-path paths) (pr-str saved))
-        {:ok? true
-         :turn 0
-         :channel-a open-prose
-         :paths paths
-         :seed actual-seed}))))
+        edn-file (io/file (:edn-path paths))]
+    (if (and (.exists edn-file) (not (true? force?)))
+      {:ok? false
+       :error :session-already-exists
+       :detail (str "Session '" (:slug paths) "' already exists at " (:edn-path paths)
+                    " — choose a fresh session name or pass --force to overwrite.")}
+      (let [client (default-llm-client {:llm-client llm-client})
+            s0 (runtime/new-session {:world-seed actual-seed
+                                     :llm-client client
+                                     :critic-enabled? critic-enabled?})
+            open-res (runtime/open-session! s0)]
+        (if-not (:ok? open-res)
+          {:ok? false :error (:error open-res) :errors (:errors open-res)}
+          (let [open-prose (:channel-a open-res)
+                open-b (:channel-b open-res)
+                header (str "# Aethel RPG Engine v2 — Interactive Live Playtest (`" (:slug paths) "`)\n\n"
+                            "- **Model:** DeepSeek-V4.1-Flash-1017 (`deepseek-flash`)\n"
+                            "- **World Seed:** `" actual-seed "`\n"
+                            "- **Mode:** Live Human / Interactive Turn-by-Turn (Channel A only on screen; Channel B logged silently)\n")
+                saved {:session-name (:slug paths)
+                       :seed actual-seed
+                       :md-path (:md-path paths)
+                       :session (runtime/session->edn-data (:session open-res))
+                       :channel-a-log [{:turn 0 :phase :fever-dream :prose open-prose}]
+                       :dream-turns 0
+                       :woke-turn nil
+                       :rollback-log []}]
+            (ensure-parent-dir! (:edn-path paths))
+            (spit (:md-path paths)
+                  (str header (format-turn-markdown "Opening (Turn 0)" nil open-prose open-b)))
+            (spit (:edn-path paths) (pr-str saved))
+            {:ok? true
+             :turn 0
+             :channel-a open-prose
+             :paths paths
+             :seed actual-seed}))))))
 
 (s/fdef step-session!
   :args (s/cat :opts map?)
@@ -353,18 +360,26 @@
   :args (s/cat :args (s/coll-of string?) :default-dir (s/? ::dir))
   :ret map?)
 (defn ^:pure parse-cli-args
-  "Purely parses CLI arguments supporting optional leading `--dir <path>` flag."
+  "Purely parses CLI arguments supporting optional `--dir <path>` and `--force` flags."
   ([args] (parse-cli-args args "playtests"))
   ([args default-dir]
    (loop [xs (vec args)
           dir default-dir
+          force? false
           rest-args []]
      (if (empty? xs)
-       {:dir dir :cmd (first rest-args) :rest (vec (next rest-args))}
+       (cond-> {:dir dir :cmd (first rest-args) :rest (vec (next rest-args))}
+         force? (assoc :force? true))
        (let [head (first xs)]
-         (if (and (= head "--dir") (second xs))
-           (recur (subvec xs 2) (second xs) rest-args)
-           (recur (subvec xs 1) dir (conj rest-args head))))))))
+         (cond
+           (and (= head "--dir") (second xs))
+           (recur (subvec xs 2) (second xs) force? rest-args)
+
+           (= head "--force")
+           (recur (subvec xs 1) dir true rest-args)
+
+           :else
+           (recur (subvec xs 1) dir force? (conj rest-args head))))))))
 
 (s/fdef print-usage
   :args (s/cat)
@@ -373,7 +388,7 @@
   "Prints concise CLI usage for `clojure -M:play`."
   []
   (println "Usage:")
-  (println "  clojure -M:play new <session-name> [seed]           Start a fresh session (prints ONLY Channel A)")
+  (println "  clojure -M:play [--force] new <session-name> [seed] Start a fresh session (prints ONLY Channel A)")
   (println "  clojure -M:play step <session-name> <player input>  Play 1 turn (or pass --stdin; prints ONLY Channel A)")
   (println "  clojure -M:play transcript <session-name>           Review your Channel A story transcript")
   (println "  clojure -M:play audit <session-name>                Developer audit summary & .md dump path")
@@ -386,7 +401,7 @@
   "Interactive turn-by-turn CLI entry point for Aethel RPG Engine v2."
   [& args]
   (let [env-dir (or (System/getenv "AETHEL_PLAYTEST_DIR") "playtests")
-        {:keys [dir cmd rest]} (parse-cli-args (vec args) env-dir)]
+        {:keys [dir cmd rest force?]} (parse-cli-args (vec args) env-dir)]
     (case cmd
       "new"
       (let [sname (first rest)
@@ -395,7 +410,7 @@
                    (Long/parseLong seed-arg))]
         (if (string/blank? (or sname ""))
           (do (print-usage) (System/exit 1))
-          (let [res (start-session! {:dir dir :session-name sname :seed seed})]
+          (let [res (start-session! {:dir dir :session-name sname :seed seed :force? (boolean force?)})]
             (if (:ok? res)
               (do (println (:channel-a res))
                   (System/exit 0))
