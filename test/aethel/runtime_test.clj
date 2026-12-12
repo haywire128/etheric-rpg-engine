@@ -1151,4 +1151,60 @@
           woke-res (runtime/step-turn! sess-stuck "I slip cleanly through the final arch.")]
       (is (true? (:ok? woke-res)))
       (is (= :awake (:session/phase (:session woke-res))))
-      (is (true? (:woke-up? (:channel-b woke-res)))))))
+      (is (true? (:woke-up? (:channel-b woke-res))))))
+  (testing "Living regional spine, seed-varied dream/world frames, NPC :voice projection, hidden director-only :depths, and tactical :exchange fields"
+    (let [premises (into #{} (map runtime/seed-dream-premise) (range 1 30))
+          frames (into #{} (map runtime/seed-world-frame) (range 1 30))]
+      (is (>= (count premises) 8))
+      (is (>= (count frames) 8))
+      (is (not-any? #(clojure.string/includes? % "Bell-Keeper") premises)))
+    (let [triples (runtime/locale-candidate->eav-triples
+                    {:id :loc/vineyard-inn
+                     :descriptor "Sunlit limestone courtyard inn draped in grape arbors"
+                     :traits #{:inn :courtyard}
+                     :anchors ["terracotta wine jugs" "sun-warmed arbor bench"]
+                     :depths ["A faded ducal seal is chiseled off the cellar lintel."]
+                     :region {:name "Vaelen Reach"
+                              :biome-and-feel "Terraced alpine vineyard valley"
+                              :nearby-districts [{:id :loc/upper-market :name "Upper Market" :vibe "boisterous"}]
+                              :local-tensions ["rival vineyard estates arguing over irrigation"]
+                              :culture-notes "warm banter and open-air suppers"}
+                     :algebra/sig {:materia 0.4 :kinturgy 0.3 :aethel 0.3 :scale 3.0}
+                     :npcs [{:id :npc/milo
+                             :name "Milo Fen"
+                             :descriptor "cheerful aproned innkeeper with flour on one eyebrow"
+                             :voice "fast-talking, warm, cracks jokes at his own expense"
+                             :depth "quietly hides a retired courier's code-book behind the cider rack"
+                             :pronouns "he/him"
+                             :priorities #{:earn-coin}}]
+                     :items []}
+                    480 false false)
+          w0 (world/new-world {:epoch-min 480
+                               :seed-facts (conj triples [:player :player/location :loc/vineyard-inn])})
+          w1 (:world (world/propose-transition
+                       w0
+                       {:dt-minutes 15
+                        :exchange {:kind :debate :opponent :npc/milo :momentum -1
+                                   :position "across the crowded taproom"
+                                   :opponent-tell "glances twice toward the cider rack"
+                                   :opening "he contradicts his own wine-cart story"
+                                   :audience-lean "two merchants lean in, amused"
+                                   :stakes "whether he trusts you with the back road"}}))
+          od1 (odoyle/world->session w1)
+          narr-pkt (runtime/build-narrator-scene-packet od1 w1)
+          milo-narr (first (:present narr-pkt))
+          safe-ex (world/narrator-safe-exchange w1)]
+      (is (= "Vaelen Reach" (:name (runtime/world-region-summary w1))))
+      (is (= ["A faded ducal seal is chiseled off the cellar lintel."]
+             (runtime/current-locale-depths w1)))
+      (is (= "quietly hides a retired courier's code-book behind the cider rack"
+             (get-in (runtime/present-npc-depths w1) [:npc/milo :depth])))
+      ;; Voice reaches narrator so NPCs sound alive; hidden :depth does NOT leak into narrator packet!
+      (is (= "fast-talking, warm, cracks jokes at his own expense" (:voice milo-narr)))
+      (is (not (contains? milo-narr :depth)))
+      (is (not (contains? narr-pkt :locale-depths)))
+      ;; Tactical exchange cues reach narrator with zero numeric momentum!
+      (is (= :pressured (:tension safe-ex)))
+      (is (= "glances twice toward the cider rack" (:opponent-tell safe-ex)))
+      (is (= "two merchants lean in, amused" (:audience-lean safe-ex)))
+      (is (not (contains? safe-ex :momentum))))))

@@ -56,32 +56,32 @@
   ["Kestrel" "Linden" "Sable" "Torin" "Yarrow" "Vael"])
 
 (def beat-sensory-cues
-  "Abstract diegetic sensory motifs per beat without locking genre, locale, or social class."
+  "Open, non-prescriptive sensory registers per dream beat without locking setting, biome, or clichés."
   {1 {:motif-axis :kinturgy
-      :sensory-palette ["shifting scale and impossible perspective"
-                        "heat pulsing beneath the skin"
-                        "glare fracturing across a threshold"
-                        "resonance answering the pulse in your temples"]}
+      :sensory-palette ["vivid unexpected color and atmosphere"
+                        "warmth stirring beneath the skin"
+                        "movement or voices nearby inviting curiosity"
+                        "dreamlike logic that feels real in the moment"]}
    2 {:motif-axis :materia
-      :sensory-palette ["texture and weight of garments against skin"
-                        "a tangible keepsake resting within reach"
-                        "architecture bearing the mark of station and craft"
-                        "density and footing of the ground beneath you"]}
+      :sensory-palette ["the feel of clothing, tools, or belongings close at hand"
+                        "distinct smells and sounds of a lived-in place"
+                        "details of craft, status, or travel"
+                        "solid weight and texture underfoot"]}
    3 {:motif-axis :aethel
-      :sensory-palette ["a second steady presence sharing the threshold"
-                        "footsteps or breath answering your own"
-                        "a quiet boundary between company and solitude"
-                        "eyes meeting yours across shifting distance"]}
+      :sensory-palette ["the warmth, humor, or friction of another living presence"
+                        "genuine back-and-forth human conversation"
+                        "the choice between shared company and walking alone"
+                        "a glance or remark that reveals real personality"]}
    4 {:motif-axis :kinturgy
-      :sensory-palette ["mounting physical resistance demanding ingenuity or force"
-                        "an uncanny edge stirring beneath muscle or thought"
-                        "matter and air bending slightly toward your will"
-                        "plain stubborn grit of mortal bone and nerve"]}
+      :sensory-palette ["a genuine turning point requiring wit, nerve, or skill"
+                        "tangible resistance and real stakes"
+                        "an unexpected capability or stubborn mortal resolve"
+                        "momentum building toward a decisive choice"]}
    5 {:motif-axis :materia
-      :sensory-palette ["dream-physics peaking and shearing apart"
-                        "distant ordinary sound piercing through surreal noise"
-                        "weight snapping back into waking gravity"
-                        "clean daylight breaking the haze"]}})
+      :sensory-palette ["the dream reaching its natural crest and shearing apart"
+                        "ordinary waking sound cutting through the surreal scene"
+                        "gravity returning all at once"
+                        "clear everyday light replacing dream logic"]}})
 
 (def max-history-entries
   "Upper bound on retained prose history entries within a single dream state."

@@ -1662,7 +1662,17 @@
                                  (some? (:opponent ex)) (assoc :opponent (:opponent ex))
                                  (coll? (:leverage ex)) (assoc :leverage (vec (take 6 (filter string? (:leverage ex)))))
                                  (and (string? (:stakes ex)) (not (string/blank? (:stakes ex))))
-                                 (assoc :stakes (string/trim (:stakes ex))))]
+                                 (assoc :stakes (string/trim (:stakes ex)))
+                                 (and (string? (:position ex)) (not (string/blank? (:position ex))))
+                                 (assoc :position (string/trim (:position ex)))
+                                 (and (string? (:opponent-tell ex)) (not (string/blank? (:opponent-tell ex))))
+                                 (assoc :opponent-tell (string/trim (:opponent-tell ex)))
+                                 (and (string? (:opening ex)) (not (string/blank? (:opening ex))))
+                                 (assoc :opening (string/trim (:opening ex)))
+                                 (and (string? (:audience-lean ex)) (not (string/blank? (:audience-lean ex))))
+                                 (assoc :audience-lean (string/trim (:audience-lean ex)))
+                                 (and (string? (:wounds-or-strain ex)) (not (string/blank? (:wounds-or-strain ex))))
+                                 (assoc :wounds-or-strain (string/trim (:wounds-or-strain ex))))]
                     (assert-fact w9 :world/exchange :exchange/active merged))))
               w9)]
     (if-let [dt (:derive-tag delta)]
@@ -1900,7 +1910,12 @@
         (cond-> {:kind (or (:kind ex) :clash)
                  :tension tension}
           (seq (:leverage ex)) (assoc :leverage (vec (:leverage ex)))
-          (string? (:stakes ex)) (assoc :stakes (:stakes ex)))))))
+          (string? (:stakes ex)) (assoc :stakes (:stakes ex))
+          (string? (:position ex)) (assoc :position (:position ex))
+          (string? (:opponent-tell ex)) (assoc :opponent-tell (:opponent-tell ex))
+          (string? (:opening ex)) (assoc :opening (:opening ex))
+          (string? (:audience-lean ex)) (assoc :audience-lean (:audience-lean ex))
+          (string? (:wounds-or-strain ex)) (assoc :wounds-or-strain (:wounds-or-strain ex)))))))
 
 (s/fdef apply-meta-and-event-deltas
   :args (s/cat :world ::world :delta ::transition-delta :epoch-min ::epoch-min :turn ::turn)

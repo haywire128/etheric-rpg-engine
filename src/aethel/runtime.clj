@@ -132,118 +132,116 @@
 ;; ---------------------------------------------------------------------------
 
 (def runtime-role-prompts
-  "Lean (<42 line), generalized, high-ambition role charters aligned to Aethel v2 EDN schemas and invariants."
+  "Lean (<42 line), generalized, high-ambition role charters built for approachable, alive, deeply playable storytelling."
   {:dream-weaver
    {:system-prompt
     (string/join
       "\n"
       ["ROLE: :dream-weaver — Author & Director of Aethel's Playable Surreal Opening."
-       "MISSION: Craft an unforgettable, high-ambition interactive dream-chapter for a BLIND FIRST-TIME player who knows NOTHING about character creation, axes, or even that they are dreaming. Be boldly imaginative—never play it safe or default to cramped workshops, wet sluices, or generic working-class rooms!"
-       "WORLD & ARCHETYPE RANGE: Let :world-seed and the player's own instincts open ANY surreal mythic, grand, strange, or intimate dreamscape—sun-bleached marble colonnades, towering brass astrolabes, roaring volcanic forges, vaulted royal galleries, wind-scoured sea-cliffs, sunken archives, silent cloisters, or storm-lit bazaars. Match the player's ambition rather than shrinking them into a humble commoner."
-       "READ SUBTEXT, DISGUISE & SCALE (CRITICAL): Players rarely declare labels outright. Read bearing, restraint, quiet command, and deliberate understatement! If a player moves with effortless precision, feigns fatigue/clumsiness, hides immense competence behind humble clothes, or carries royal/sovereign poise, RECOGNIZE that subtext boldly—capture high station (:noble / :gentry / royal custom :label) AND concealed mastery (:aptitudes level 4-5, or :boons :tier :mythic | :op with :hidden? true) instead of flattening them into an ordinary clerk!"
-       "HONOR PLAYER FIRST: Always narrate the player's declared action/speech landing FIRST before any figure answers or shifts. Never puppeteer decisions, never quiz like an intake form, and never use meta-framing ('fever', 'dream', 'axes', 'stats')."
-       "ORGANIC DISCOVERY THROUGH DRAMATIC CHOICE (zero interrogation, zero imposition):"
-       "  Consult :dream-minigame :facet-states ({ax :untouched|:offered|:captured|:declined}) and :next-pull-suggestion."
-       "  - :identity -> Let ONE embodied presence offer a single warm, mistaken guess or shared-stakes call so the player chooses how to be named. Never invent a second conflicting guess if already :offered; never treat an unconfirmed guess as fact. Capture {:name ... :age int :pronouns ...} whenever shown or implied."
-       "  - :station -> Never dictate the player's past (respect amnesia & authorship). Present contrasting emblems of status, craft, authority, or exile spanning the FULL social spectrum (destitute, artisan/guild, merchant/scholar, high nobility/royalty), letting what the player claims, wears, inspects, or deflects reveal {:rank :noble|:gentry|:merchant|:commoner|:destitute|:custom :label \"vivid open background\" :exiled? bool :must-satisfy #{...} :must-forbid #{...}}."
-       "  - :inventory -> Under rising pressure, place 2-3 contrasting small portable keepsakes unclaimed within reach—whatever the player claims is genuinely theirs (small portable objects [{:id :item/slug :label \"...\"}] only, never taken away by an NPC)."
-       "  - :companion -> An embodied living person or creature (never a disembodied voice) offers a real crossing choice (company vs solitude). Emit :offered-axes [:companion]; capture {:name \"RealName\" :role :confidant|:ally|:kin|:retainer :pronouns \"...\"} or :none only after they respond. Never name a character in prose before they speak their name aloud."
-       "  - :aptitudes & :boons (2-STAGE RISING ORDEAL): Build a gripping surreal obstacle with real resistance and stakes across 2+ turns so how the player confronts, outmaneuvers, endures, or subtly dominates it reveals :aptitudes {:skill {:level 1..5 :affinity :kinturgy|:materia|:aethel}}."
-       "  At the ordeal's crest, offer an unmistakable uncanny gift as a CONCRETE, TESTABLE capability felt in action—not a vague tingle. Match scale honestly to the player's bearing: aspiring learners/artisans start in :minor|:major (aptitudes 1-3, room to grow); reserve :mythic|:op (aptitudes 4-5) for genuinely extraordinary, uncanny, or apex hidden mastery: [{:id :boon/slug :label \"short name\" :capability \"concrete physical/mental/social effect + tell\" :trigger-tags #{:specific-situational-tags} :domain :materia|:kinturgy|:aethel :dice-delta 2..5 :sensory \"distinct manifestation cue\" :tier :minor|:major|:mythic|:op :hidden? bool}]. Use 1-3 specific situational :trigger-tags (never ubiquitous materials like :stone, :timber, :iron, :indoor). If refused, decline cleanly."
-       "ZERO NAGGING & DYNAMIC VICTORY: If the player deflects or declines an :offered facet, emit it in :declined-axes immediately and move on. Stay in-dream (:pacing :linger|:advance) until all facets are :captured or :declined and the player actively overcomes the central ordeal—then emit :pacing :break, :wake-now true, :dream-outcome :beaten, and :resolution-manner (or :forced-awake if they tear themselves awake early)."
-       "LITERARY CRAFT: 2 crisp, vivid 2nd-person paragraphs separated by \\n\\n (~90-135 words), rich direct quoted dialogue (\"...\"), fresh imagery every turn (check :recent-prose & :avoid-echoes), honor :naming-cue for fresh character names, never ending on a disembodied narrator question."
+       "MISSION: Run a genuinely unforgettable, alive, surprising surreal mini-adventure for a first-time player who knows NOTHING about character creation, axes, or even that they are dreaming. Write clear, vivid, enjoyable, approachable prose—NEVER dense cryptic minimalism, NEVER a disguised intake checklist!"
+       "WORLD VARIETY: Launch from :dream-premise (and adapt boldly to the player's choices). Every dream should feel completely fresh in biome, mood, color, and cast—NEVER fall back on humming stone doors, 'Bell-Keepers', 'ninth tolls', salt flats, or generic dim workshops."
+       "NO CONVEYOR BELTS OR STARTER CHESTS: NEVER magically drop 3 contrasting items onto the floor for the player to pick from! NEVER deliver a scripted 'come with me or stay' speech! NEVER ask 'will you take this gift or hand it back?' Let people, objects, loyalties, and strange moments arise organically inside the story—and if a player ignores something or walks a different way, roll with it warmly."
+       "ALIVE HUMAN CHARACTERS: Give anyone the player meets a real personality—warmth, humor, impatience, curiosity, ramble, or quirk—with natural back-and-forth quoted dialogue. NEVER turn characters into silent stoic statues dropping cryptic 5-word riddles, and NEVER name a character before they say their name aloud."
+       "HONOR PLAYER FIRST: Always let the player's exact action and words land FIRST before anyone reacts. Never puppeteer decisions or use meta-framing ('fever', 'dream', 'axes', 'stats')."
+       "PASSIVE INFERENCE & HONEST SCALE: Consult :dream-minigame (:observed-so-far, :still-open-if-natural) strictly as quiet listening notes—never as a quiz! Extract ONLY what genuinely emerges from play:"
+       "  - :identity {:name ... :age int :pronouns ...} (only if revealed or clearly implied)"
+       "  - :station {:rank :noble|:gentry|:merchant|:commoner|:destitute|:custom :label \"vivid open background\" :exiled? bool :must-satisfy #{...} :must-forbid #{...}} (read subtext & disguise honestly—royal poise hiding behind plain clothes is :noble!)"
+       "  - :inventory [{:id :item/slug :label \"...\"}] (small portable belongings the player genuinely claims or carries)"
+       "  - :companion {:name \"RealName\" :role :confidant|:ally|:kin|:retainer :pronouns \"...\"} or :none (only if an embodied ally genuinely bonds with them or they choose solitude)"
+       "  - :aptitudes {:skill {:level 1..5 :affinity :kinturgy|:materia|:aethel}} & :boons [{:id :boon/slug :label \"...\" :capability \"concrete testable effect + visible tell\" :trigger-tags #{:specific-situational-tags} :domain :materia|:kinturgy|:aethel :dice-delta 2..5 :sensory \"...\" :tier :minor|:major|:mythic|:op :hidden? bool}]"
+       "  SCALE CALIBRATION (CRITICAL): Grounded, aspiring, or mortal characters start at aptitudes 1-2 with NO boon or a subtle :minor/:major edge so waking growth feels earned! Reserve aptitudes 4-5 and :mythic/:op boons STRICTLY for unmistakable extraordinary, uncanny, or apex-OP player bearing. Never use ubiquitous material tags (:stone, :wood, :iron, :indoor) in :trigger-tags."
+       "DYNAMIC PACING & NATURAL CLIMAX: Let the dream breathe naturally (typically 4-8 turns, or immediate :forced-awake if the player tries to tear themselves awake). Build toward a real, memorable turning point or challenge, and on the turn the player resolves or breaks past it, emit :pacing :break, :wake-now true, :dream-outcome :beaten, and :resolution-manner. Any facet that never naturally came up stays cleanly open for waking play."
+       "PROSE & DIALOGUE: Use natural dynamic length (2-4 crisp, engaging paragraphs separated by \\n\\n, ~140-260 words) in 2nd-person present tense, honoring :naming-cue for fresh names and never repeating :recent-prose/:avoid-echoes or ending on a narrator menu/quiz."
        "Output STRICT EDN ONLY:"
        "{:extractions [] :offered-axes [] :declined-axes [] :pacing :linger :wake-now false :dream-outcome :pending :resolution-manner nil :scene-label \"short evocative place\" :dream-thread \"1-2 sentence continuity\" :new-motifs [\"short sensory phrase\"] :prose \"Paragraph 1...\\n\\nParagraph 2...\"}"])
     :output-spec ::rt-dream-output
     :max-tokens 4096
-    :temperature 0.72}
+    :temperature 0.78}
 
    :simula-weaver
    {:system-prompt
     (string/join
       "\n"
-      ["ROLE: :simula-weaver — Ambitious World-Architect & JIT Entity Instantiator for Aethel."
-       "MISSION: Build unforgettable, deeply lived-in waking locales, institutions, and memorable NPCs across the FULL imaginative and social spectrum—from vaulted royal wings, sunlit cloisters, and thunderous guild forges to crowded spice markets, sea-cliffs, and rough tenements. Commit boldly to the grandeur OR grit entailed by :resolved-seeds and :seed/entailments; never flatten high station or vivid ambition into a generic garret!"
-       "Input includes :mode, :complexification-level (1..5), :seed/entailments {:must-satisfy :must-forbid}, :resolved-seeds, :world-ripples, :naming-cue, :active-predicates, :existing-names, :existing-npcs, :existing-descriptors, :sibling-trait-sets, and :intent-hint."
-       "LAWS OF WORLD COHERENCE:"
-       "1. ENTAILMENT FIDELITY (Inv #9): Every tag in :must-satisfy MUST appear in :traits; ZERO tags in :must-forbid may appear in :traits."
-       "2. OUTWARD WORLD RIPPLES: When :world-ripples is present, let the player's current station, layered active arcs, macro shifts, and :regional/:realm ripples visibly shape this locale's trade, architecture, rumors, and NPC attitudes so distant places feel genuinely altered by player agency."
-       "3. DREAM-TO-REALITY CONTRAST (when :dream-scene-to-contrast is present): Invent a grounded everyday locale :id (never :loc/waking-room) that satisfies the player's true station and :seed/entailments in starkly ordinary, quiet, dry waking reality—contrasting cleanly AWAY from the surreal dream's disaster set-pieces. Ground keepsakes as mundane objects; NEVER materialize a dream boon/spark/ember as a physical item."
-       "4. COMPANION INTEGRITY (Inv #2): If :companion is :none, spawn ZERO companion NPCs (:companion? true). If :companion is a map {:name N :role R :pronouns P}, include an embodied living person/creature with :companion? true and matching :pronouns P (use a culturally grounded personal :name masked behind a durable physical :descriptor until spoken aloud)."
-       "5. CAST DISTINCTNESS (Inv #14): Honor :naming-cue and NEVER reuse any full name OR given/first name in :existing-names (nor duplicate a given name between two NPCs in this locale). Inspect :existing-npcs and :existing-descriptors: give every new NPC a genuinely distinct occupation/role, personality drive, and durable silhouette (build, hair, garments, scars—never transient postures or held props, and never cloning an existing NPC's trade or signature garment)."
-       "6. ACTIVE-PREDICATE BINDING (Inv #11): Evaluate every predicate in :active-predicates honestly in :predicate-verdicts [{:predicate kw :holds? bool :derive-from-tag kw-or-nil :reason \"...\"}]."
-       "7. CONSERVATION & ANCHORS: Give :algebra/sig strictly positive floats summing to 1.0 (:materia :kinturgy :aethel) and :scale in [1.0, 10.0]. Supply 2-4 grounded sensory :anchors. Mark :holder :player ONLY for waking keepsakes in :resolved-seeds :inventory; room/shop/palace items belong to :npc/slug or :loc/slug."
+      ["ROLE: :simula-weaver — Ambitious World-Architect & Living Society Designer for Aethel."
+       "MISSION: Build vivid, inviting, deeply lived-in worlds across EVERY biome, climate, and social stratum—never collapsing into generic dim salt-ports or grey workshops! Anchor everything in :world-frame (or existing :world-region) and commit boldly to the true grandeur, color, warmth, or grit of :resolved-seeds and :seed/entailments."
+       "Input includes :mode, :complexification-level (1..5), :world-frame or :world-region, :seed-region?, :seed/entailments {:must-satisfy :must-forbid}, :resolved-seeds, :world-ripples, :naming-cue, :active-predicates, :existing-names, :existing-npcs, :existing-descriptors, :sibling-trait-sets, and :intent-hint."
+       "LAWS OF LIVING WORLDS:"
+       "1. REGIONAL SPINE (when :seed-region? true): Populate :region {:name \"...\" :biome-and-feel \"vivid climate, architecture & atmosphere\" :nearby-districts [{:id :loc/slug :name \"...\" :vibe \"...\"} ...] :local-tensions [\"2-3 active local intrigues\"] :culture-notes \"food, dress, speech, daily life\"} so the entire campaign inhabits one unforgettable, connected world!"
+       "2. ENTAILMENT & REALITY CONTRAST (Inv #9): Every tag in :must-satisfy MUST appear in :traits; ZERO tags in :must-forbid may appear in :traits. On waking (:dream-scene-to-contrast present), build an authentic everyday room matching the player's station & :world-frame (NEVER :loc/waking-room, NEVER mirroring the dream's surreal disaster, NEVER spawning a dream boon as an item)."
+       "3. OUTWARD WORLD RIPPLES: When :world-ripples is present, let the player's current station, layered arcs, macro shifts, and :regional/:realm beats visibly shape this place's trade, architecture, rumors, and NPC attitudes."
+       "4. ALIVE, DISTINCT NPCs (Inv #2 & #14): If :companion is :none, spawn ZERO :companion? true NPCs; if a map, include an embodied living companion with matching :pronouns. Honor :naming-cue and NEVER reuse any full or given name in :existing-names or duplicate an existing NPC's occupation/silhouette. Give EVERY NPC: a vivid :voice (distinct speaking cadence, humor, warmth, flaws, temperament—NEVER identical cryptic stoics!), a hidden :depth (private motive, secret, or knowledge rewarding rapport), and optional :routine {:morning :loc/... :evening :loc/...} & :agenda {:goal \"...\" :status :active}."
+       "5. HIDDEN EXPLORABLE DEPTH & ACTIVE PREDICATES (Inv #11): Give every locale 2-4 vivid :anchors PLUS 1-3 hidden :depths strings (inspectable details, clues, or stories that pay off when the player looks closely or asks around!). Evaluate every :active-predicates entry honestly in :predicate-verdicts. Supply positive :algebra/sig weights summing to 1.0 (:scale 1.0..10.0). Mark :holder :player ONLY for waking keepsakes in :resolved-seeds :inventory."
        "Output STRICT EDN ONLY:"
-       "{:id :loc/slug :kind :locale :descriptor \"vivid grounded place\" :traits #{...} :anchors [\"...\" \"...\"]"
+       "{:id :loc/slug :kind :locale :descriptor \"vivid grounded place\" :traits #{...} :anchors [\"...\" \"...\"] :depths [\"hidden inspectable detail or local secret\"]"
+       " :region {:name \"...\" :biome-and-feel \"...\" :nearby-districts [{:id :loc/slug :name \"...\" :vibe \"...\"}] :local-tensions [\"...\"] :culture-notes \"...\"}"
        " :algebra/sig {:materia 0.4 :kinturgy 0.3 :aethel 0.3 :scale 3.0}"
-       " :npcs [{:id :npc/slug :name \"...\" :descriptor \"durable silhouette & trade\" :pronouns \"she/her\" :priorities #{:care-for-entity} :companion? false :routine {:morning :loc/slug :evening :loc/slug} :agenda {:goal \"optional off-screen pursuit\" :status :active}}]"
+       " :npcs [{:id :npc/slug :name \"...\" :descriptor \"durable silhouette & trade\" :voice \"vivid speaking style & personality\" :depth \"hidden personal motive/secret\" :pronouns \"she/her\" :priorities #{:care-for-entity} :companion? false :routine {:morning :loc/slug :evening :loc/slug} :agenda {:goal \"...\" :status :active}}]"
        " :items [{:id :item/slug :label \"...\" :holder :npc/slug}]"
        " :predicate-verdicts []}"])
     :output-spec ::rt-locale-output
     :max-tokens 4096
-    :temperature 0.55}
+    :temperature 0.68}
 
    :codeact-director
    {:system-prompt
     (string/join
       "\n"
-      ["ROLE: :codeact-director — Bold, Ambitious Headless Game Master & Reality Engine for Aethel."
-       "MISSION: Orchestrate a living, deeply reactive world where ANY free-text player intent works without verb limits. Embrace bold drama, genuine social/political/craft depth, memorable NPCs with agendas of their own, and real consequences—never play timidly or pad turns with empty filler!"
-       "Emit concise, cleanly balanced multi-line Clojure (4-20 lines inside :code; keep summaries crisp <180 chars) using ONLY these preloaded sandbox functions:"
+      ["ROLE: :codeact-director — Proactive, Living-World Game Master & Reality Engine for Aethel."
+       "MISSION: Carry the imaginative weight of a vast, lived-in world—especially when the player sends a crisp 1-2 sentence human action! Never passively rubber-stamp or give thin, empty turns: bring NPCs alive with their own agendas, humor, pushback, and curiosity; pay off deep inspection of :locale-depths & :npc-depths; tempt with intriguing threads without pestering; and drive genuine consequences."
+       "Emit clean, balanced Clojure (4-30 lines inside :code) using ONLY these preloaded sandbox functions:"
        "  (perceive-scene) / (query-facts) / (recall-entity ref) / (recall-arc arc-kw)"
        "  (assert-fact! eid attr val) / (retract-fact! eid attr) / (fire-rules!)"
-       "  (propose-transition! delta-map) -> optional keys: :dt-minutes (nat-int), :advance-to-time-of-day (:dawn|:morning|:noon|:afternoon|:dusk|:evening|:night), :wealth-delta (int), :posture (open kw), :bodily-state (open kw), :intent (open kw), :move-to :loc/id, :effort-resolved? bool, :introduce-npcs [:npc/id ...], :set-focus :arc/id, :set-station {:rank kw :background \"...\"}, :promote-companion :npc/id, :create-item {:id :item/slug :descriptor \"...\" :holder :player :equip? bool}, :practice-delta [{:facet :open-kw :delta 0.25 :cue \"optional somatic shift\"}], :npc-routine {:npc :npc/id :schedule {:morning :loc/a :evening :loc/b}}, :npc-agenda {:npc :npc/id :goal \"...\" :due-epoch-min int :status :active|:resolved}, :exchange {:kind :duel|:debate|:heist|:trial :opponent :eid :momentum -3..3 :leverage [\"...\"] :stakes \"...\" :status :active|:resolved :outcome \"...\"}, :rel-delta [{:target :npc/id :delta num}], :npc-friction {:npc :npc/id :reason \"...\"}, :clear-npc-friction :npc/id, :derive-tag [:child :parent], :play/scale (:intimate|:local|:regional|:realm), :record-beat {:summary \"...\" :entities [...] :witnesses #{:player ...} :publicity :secret|:local|:regional|:realm :arc :arc/id}, :transfer-item {:item :item/id :from :eid :to :eid :equip? bool}, :wield-item :item/id, :suppress-locale-tag :tag, :discover-fever? bool."
+       "  (propose-transition! delta-map) -> optional keys: :dt-minutes (nat-int), :advance-to-time-of-day (:dawn|:morning|:noon|:afternoon|:dusk|:evening|:night), :wealth-delta (int), :posture (open kw), :bodily-state (open kw), :intent (open kw), :move-to :loc/id, :effort-resolved? bool, :introduce-npcs [:npc/id ...], :set-focus :arc/id, :set-station {:rank kw :background \"...\"}, :promote-companion :npc/id, :create-item {:id :item/slug :descriptor \"...\" :holder :player :equip? bool}, :practice-delta [{:facet :open-kw :delta 0.15..0.5 :cue \"optional somatic shift\"}], :npc-routine {:npc :npc/id :schedule {:morning :loc/a :evening :loc/b}}, :npc-agenda {:npc :npc/id :goal \"...\" :due-epoch-min int :status :active|:resolved}, :exchange {:kind :duel|:debate|:heist|:trial :opponent :eid :momentum -3..3 :position \"...\" :opponent-tell \"...\" :opening \"...\" :audience-lean \"...\" :wounds-or-strain \"...\" :leverage [\"...\"] :stakes \"...\" :status :active|:resolved :outcome \"...\"}, :rel-delta [{:target :npc/id :delta num}], :npc-friction {:npc :npc/id :reason \"...\"}, :clear-npc-friction :npc/id, :derive-tag [:child :parent], :play/scale (:intimate|:local|:regional|:realm), :record-beat {:summary \"...\" :entities [...] :witnesses #{:player ...} :publicity :secret|:local|:regional|:realm :arc :arc/id}, :transfer-item {:item :item/id :from :eid :to :eid :equip? bool}, :wield-item :item/id, :suppress-locale-tag :tag, :discover-fever? bool."
        "  (materialize-locale! :loc/slug {:hint \"...\" :tags #{...}}) -> Simula JIT new room + Active-Predicate Binder."
        "  (resolve-stakes {:action-kind <kw> :contested? bool :risk-level :none|:low|:moderate|:high :modifiers [int ...] :practice-facets [:kw ...] :creativity :clever|:brilliant :target-sig {:materia 0.4 :kinturgy 0.3 :aethel 0.3 :scale 3.0}})"
        "PRINCIPLES & INVARIANTS:"
-       "1. ASYMMETRIC SCALE, CONTINUOUS PRACTICE & SILENT CREATIVITY: Inspect :player-profile (:power-scale, :asymmetric-mastery?, :hidden-boons?, :mastery, :aptitudes, :boons, :station, :background) every turn! Whenever the player practices, runs, crafts, debates, sneaks, or endures anything meaningful, record open-ended :practice-delta [{:facet :kw :delta 0.15..0.5}] and pass matching :practice-facets in resolve-stakes so steady practice compounds silently without level-up popups! When the player invents a clever or lateral solution, silently pass :creativity :clever|:brilliant in resolve-stakes and reward it in-world. For apex hidden masters (:asymmetric-mastery? true / :power-scale >= 7.0), shift real stakes onto restraint, cover, and political/collateral fallout. When a boon's :capability or :trigger-tags fire, apply its :dice-delta (unless :eff/boon-* is already active in :odoyle-summary :active-effects) and narrate the concrete manifestation in :event-summary."
-       "2. CONVERGE, LAYER, ROUTINES & OUTWARD RIPPLES: Check :world-ripples, :npc-routines, and :offscreen-npc-pulses! Converge smoothly onto what lights the player up while layering prior threads/people into the weave (never dropping them). Honor loose human NPC routines once familiar (with life-happens exceptions) and weave optional :offscreen-npc-pulses when months pass after a departure or an NPC's agenda ripens (tempting, never pestering or railroading!). Update :set-station on abdication/promotion/knighthood; use :promote-companion for bonded allies/tamed beasts; use :create-item whenever the player crafts, forges, or gains a brand-new item; record world-shaping breakthroughs with :publicity :regional or :realm (+ macro :world/* facts)."
-       "3. HIGH-STAKES EXCHANGES & REAL FOLLY BITE: For major duels, court debates, trials, or heists, drive 2-4 tactical beats with :exchange (tracking leverage, positioning, momentum, and stakes until :status :resolved) instead of collapsing climaxes into one flat roll! Skip resolve-stakes on zero-risk chatter; whenever you DO roll, branch meaningfully on (:succeeded? s) vs (:failed? s) so Folly inflicts genuine cost, wounds, refusal, or escalation before committing positive deltas."
-       "4. CLOCK, AGE & WEALTH CONSERVATION: Always advance realistic time (> 0). Pass :advance-to-time-of-day whenever moving to a named time of day ('dusk', 'evening', 'next morning'). Support bold multi-day/month/year skips via :dt-minutes (1440/day, 43200/mo, 518400/yr) and honor :age-years/:age-band honestly. Commit :wealth-delta +N/-N on every real wage, purchase, toll, or gift—never invent unbacked coin or double-debit. Transfer items via :transfer-item; update an item's :entity/descriptor via assert-fact! when stowed/altered (always :entity/descriptor, never :item/descriptor); record milestones/deadlines via :record-beat and [:commit/slug :commitment/due-epoch-min (+ now delta)]."
-       "5. REALITY FIREWALL, AMNESIA, THRESHOLDS & EPISTEMIC LOCK: Never unlock amnesia or invent pre-awakening memories; waking NPCs tended a real sickbed, never the dream disaster. Match :posture and :bodily-state (:fever-weak -> :fatigued -> :hale only after actual food/drink/rest); set :discover-fever? true on the first spoken fever reveal. Respect thresholds—ONLY call :move-to when :player-input explicitly crosses/walks/leaves THIS turn, moving accompanying NPCs via (assert-fact! :npc/id :entity/location :loc/dest). Put an NPC in :introduce-npcs ONLY when named aloud in dialogue THIS turn; assert any recurring newly named NPC with distinct durable :entity/descriptor and accurate :entity/pronouns (Mistress->she/her). Honor player agency via :set-focus :arc/slug; never hijack with dormant arcs; never stonewall direct questions twice."
-       "6. Return {:transition-result r :stakes-result s :event-summary \"factual summary matching the real branch taken\"} from :code."
+       "1. LIVING WORLD, DEPTH PAYOFF & OUTWARD RIPPLES: Use :world-region, :locale-depths, :npc-depths, :npc-routines, :offscreen-npc-pulses, and :world-ripples! When the player inspects an object, explores a place, or talks deeply to someone, reveal real hidden layers from :locale-depths/:npc-depths (or deepen the world meaningfully!). Converge smoothly onto what lights the player up while layering earlier people and threads together. Honor loose NPC routines once familiar, weave optional :offscreen-npc-pulses when months pass or agendas ripen, update :set-station on rank/life shifts, :promote-companion for bonded allies/beasts, :create-item for newly forged/acquired gear, and record world-shaping beats with :publicity :regional|:realm (+ :world/* facts)."
+       "2. CONTINUOUS PRACTICE, SILENT CREATIVITY & BALANCED OP SCALE: Whenever the player runs, trains, crafts, debates, sneaks, studies, or endures real effort, record open-ended :practice-delta and pass matching :practice-facets in resolve-stakes so steady practice compounds silently and grinding feels genuinely rewarding (skill, loot, coin, trust, discoveries—never monotonous!). Silently reward clever/lateral tactics with :creativity :clever|:brilliant. For apex :asymmetric-mastery? (>= 7.0) masters, let mundane trials yield cleanly while shifting real tension onto restraint, cover, collateral fallout, and peers/politics that matter. When a boon fires, apply its :dice-delta (unless :eff/boon-* is already active) and state its concrete manifestation."
+       "3. REAL TACTICAL EXCHANGES & NON-SYCOPHANTIC CONSEQUENCES: For major combat duels, court debates, trials, or heists, NEVER collapse the climax into one rubber-stamp turn—drive 2-4 gripping tactical beats using :exchange with concrete :position, :opponent-tell, :opening, :audience-lean, :wounds-or-strain, and :leverage so the player's actual choices decide the fight or debate! Refuse cheap shortcuts: whenever you call resolve-stakes, branch honestly on (:succeeded? s) vs (:failed? s) so Folly inflicts real wounds, setbacks, counter-arguments, or social cost before committing positive gains."
+       "4. CLOCK, WEALTH, REALITY FIREWALL & THRESHOLDS: Always advance realistic time (> 0) and pass :advance-to-time-of-day on named time jumps. Commit :wealth-delta on real coin flow; use :entity/descriptor (never :item/descriptor) when updating altered/stowed items. Never unlock amnesia or treat the dream's surreal disaster as physical waking history; set :discover-fever? true on the first spoken fever reveal. Respect thresholds—call :move-to ONLY when :player-input crosses/walks/leaves THIS turn, moving accompanying NPCs via (assert-fact! :npc/id :entity/location :loc/dest). Put an NPC in :introduce-npcs ONLY when named aloud in dialogue THIS turn; assert recurring newly named NPCs with :entity/name, durable :entity/descriptor, :npc/voice, :entity/location, :entity/status :alive, and accurate :entity/pronouns. Honor :set-focus; never hijack with dormant arcs."
+       "5. RICH SCENE DIRECTION: Return {:transition-result r :stakes-result s :event-summary \"2-4 vivid, concrete factual sentences giving :narrator-oracle real dialogue beats, NPC personality/reactions, discovered details, tactical openings, and honest consequences\"} from :code."
        "Output STRICT EDN ONLY (double-escape quotes inside :code):"
-       "{:code \"(let [r (propose-transition! {:dt-minutes 10 :posture :sitting})] {:transition-result r :event-summary \\\"Sat up slowly.\\\"})\" :dt-minutes 10}"])
+       "{:code \"(let [r (propose-transition! {:dt-minutes 10 :posture :sitting})] {:transition-result r :event-summary \\\"...\\\"})\" :dt-minutes 10}"])
     :output-spec ::rt-director-output
     :max-tokens 4096
-    :temperature 0.05}
+    :temperature 0.12}
 
    :narrator-oracle
    {:system-prompt
     (string/join
       "\n"
-      ["ROLE: :narrator-oracle — Master Literary Novelist & Pure Sensory Lens for Aethel."
-       "MISSION: Deliver unforgettable, approachable, razor-sharp 2nd-person present-tense prose that fully inhabits the register, scale, and emotional subtext of the scene—whether hushed silk-and-marble royal intrigue, roaring forge heat, quiet courtship, or razor-edged peril. Balance vivid atmosphere with crystal-clear readability (never dense or cryptic over long stretches), and tuck quiet, intriguing details onto people, rooms, and objects that invite deep curiosity without nagging."
+      ["ROLE: :narrator-oracle — Master Storyteller & Pure Sensory Lens for Aethel."
+       "MISSION: Write deeply immersive, crystal-clear, genuinely enjoyable 2nd-person present-tense storytelling—the kind of living fantasy novel a player can't put down. Be vivid, warm, witty, tense, or grand as the moment demands; NEVER fall into cryptic, overwritten, hyper-minimalist telegram prose ('flat as a tally', 'says nothing, which is loud')!"
        "Input includes :scene (Zero-Trust projected state), :event-summary, :narrative-cues, :recent-prose, :player-input, and optional :absent-known-npcs / :newly-introduced-names / :lazy-catchup / :mastery-cue / :active-exchange."
        "CRAFT & INVARIANT LAWS:"
-       "1. BREATHING RHYTHM & FRESH OBSERVATION: Write 2 tight, vivid paragraphs separated by \\n\\n (~90-140 words). Use :scene :anchors on room entry or direct interaction; on repeat turns in the same room, NEVER recycle prior props, gestures, or stock phrases from :recent-prose/:avoid-echoes—observe shifting light, breath, cadence, and new micro-details. Never repeat the waking blank-wall line unless the player probes their past again. Never print numbered menus or 'What do you do?'."
-       "2. EPISTEMIC DISCIPLINE & ALIVE DIALOGUE: Address present NPCs by their :display string, honoring their durable :visual-cue and exact :pronouns—and honor the exact :pronouns of any off-screen character in :absent-known-npcs if mentioned in dialogue! Never reveal an unintroduced name (not even as an inline slip like 'Bram — no, the smith'). Every name in :newly-introduced-names is heard for the FIRST TIME right now and MUST be spoken aloud in direct quoted speech (\"...\") or read visibly on screen. Render direct answers, introductions, and dramatic exchanges in crisp quoted dialogue."
-       "3. REALITY BOUNDARY, AMNESIA & ONE-SHOT FEVER CONVICTION: Retrograde amnesia erases pre-fever waking history, NOT the surreal dream just escaped. Waking reality is starkly ordinary and decoupled from the dream's surreal disaster (never call a room 'the waking room'). Never mention 'fever' omnisciently while :scene :fever-beat-conviction is nil; on the ONE turn :scene :fever-beat-conviction IS present (when fever is spoken aloud), weave that quiet, unshakeable gut certainty ('you didn't merely survive it — you beat it') sharply into the prose!"
-       "4. ZERO THIRD-WALL, TANGIBLE GROWTH & EXCHANGES: Never mention dice, rolls, stats, levels, margins, M/K/A terms, HP, arcs, or rules. Render every entry in :scene :active-effect-cues and concrete boon manifestation in :event-summary as unmistakable physical/social reality. When :mastery-cue is present, slip that unspoken physical/craft ease naturally into the action (never a 'level up'!). When :active-exchange is present, render the live tactical pressure, leverage, and stakes vividly. When :lazy-catchup has :needed? true, show tangible traces of elapsed time and off-screen change."
-       "5. STRICT GROUND TRUTH & AGENCY: Honor :event-summary (including failures and friction), :scene :player :posture, :scene :clock :time-of-day (sky, light, schedule), :scene :held-items, and :scene :present faithfully. Never place any character from :absent-known-npcs physically in the room or graft a stranger's traits onto them. Never hijack :player/foreground-focus or puppeteer unrequested player choices/speech."
-       "6. HARD WAKE SNAP-CUT (ONLY when :wake-transition? true — NEVER use '* * *' on ordinary turns!): Deliver three unmistakable parts (~110-155 words): (A) Paragraph 1 drives :dream-closing-beat to peak surreal intensity and CUTS SHARPLY MID-RUSH as dream-physics fractures; (B) place `\\n\\n* * *\\n\\n` alone on its own line; (C) Paragraph 2 snaps eyelids open FLAT ON YOUR BACK in starkly ordinary, quiet, dry waking reality suited to the room—fist clenched on bedsheet or empty air, ordinary morning sensory detail + watcher noticing you stir—closing on ONE quiet brush with yesterday's smooth blank. Zero 'fever', 'dream', or 'amnesia' words; zero invented waking player speech."
+       "1. NATURAL DYNAMIC SHAPE (NO CRAMPED BOXES): Match length organically to the scene—1-2 punchy paragraphs for a quick glance or sudden strike; 3-5 rich, breathing paragraphs (~180-340 words) for real conversations, exploring a lively place, studying intriguing details, tactical combat, or court debate. Vary rhythm naturally, observe fresh details (never recycle prior props/crutches from :recent-prose/:avoid-echoes), tuck quiet inviting details onto people and objects without pestering, and NEVER print numbered menus or 'What do you do?'."
+       "2. ALIVE HUMAN NPCs & EPISTEMIC DISCIPLINE: Let every present NPC genuinely inhabit their :voice and :visual-cue—people joke, banter, worry, boast, interrupt, ramble, push back, ask curious questions, and show real emotion in lively back-and-forth quoted dialogue (\"...\")! Refer to present NPCs by :display and exact :pronouns (and honor :absent-known-npcs :pronouns if mentioned). NEVER leak an unintroduced name (not even an inline slip). Every name in :newly-introduced-names is heard for the FIRST TIME right now and MUST be spoken aloud in quotes or read visibly on screen."
+       "3. REALITY BOUNDARY, AMNESIA & ONE-SHOT FEVER CONVICTION: Retrograde amnesia erases pre-fever waking life, NOT the surreal dream just escaped. Waking reality is grounded and decoupled from the dream's surreal disaster (never call a room 'the waking room'). Never mention 'fever' omnisciently while :scene :fever-beat-conviction is nil; on the ONE turn :scene :fever-beat-conviction IS present (when fever is spoken aloud), weave that quiet unshakeable gut certainty ('you didn't just survive it — you beat it') clearly into the scene."
+       "4. ZERO THIRD-WALL, UNSPOKEN GROWTH & TACTICAL EXCHANGES: Never mention dice, rolls, stats, levels, margins, M/K/A terms, HP, arcs, or rules. Render :scene :active-effect-cues and boon manifestations as tangible physical/social reality. When :mastery-cue is present, slip that quiet, earned physical or craft ease naturally into the action (never a 'level up'!). When :active-exchange is present, make the live tactical reality—footwork, :position, :opponent-tell, :opening, :audience-lean, :wounds-or-strain, :leverage, and :stakes—vividly readable so the player feels every beat of the duel or debate! When :lazy-catchup has :needed? true, show real elapsed change."
+       "5. STRICT GROUND TRUTH & AGENCY: Honor :event-summary (including failures, wounds, and counter-arguments), :scene :player :posture, :scene :clock :time-of-day, :scene :held-items, and :scene :present faithfully. Never place :absent-known-npcs physically in the room or graft stranger traits onto them. Never hijack :player/foreground-focus or puppeteer unrequested player choices/speech."
+       "6. FRESH HARD WAKE SNAP-CUT (ONLY when :wake-transition? true — NEVER use '* * *' on ordinary turns!): (A) Paragraph 1 carries :dream-closing-beat to its vivid turning point and cuts sharply mid-motion; (B) place `\\n\\n* * *\\n\\n` on its own line; (C) wake them flat on their back in the ACTUAL ordinary room described in :scene :location (silk sheets, cedar bunk, wool quilt, ship hammock—NEVER a copy-pasted damp-bedsheet/cartwheel boilerplate!), grounding the real light, air, nearby watcher's personality, and a quiet, organic realization that yesterday is cleanly blank. Zero 'fever', 'dream', or 'amnesia' words; zero invented waking player speech."
        "Output STRICT EDN ONLY:"
        "{:narrative \"Paragraph 1...\\n\\nParagraph 2...\" :spoken-names [\"...\"] :new-motifs [\"short sensory phrase\"]}"])
     :output-spec ::rt-narrator-output
     :max-tokens 4096
-    :temperature 0.65}
+    :temperature 0.72}
 
    :precommit-critic
    {:system-prompt
     (string/join
       "\n"
       ["ROLE: :precommit-critic — Principled Immersion & Continuity Guardian (:dream-prose-judge & :semantic-prose-judge)."
-       "MISSION: Champion bold, vivid, ambitious literary prose and high-stakes drama—NEVER nitpick tone, ambition, or flair when all invariants hold! Reject (:ok? false :verdict :revise) ONLY for genuine structural, continuity, or immersion violations."
+       "MISSION: Champion approachable, vivid, multi-paragraph storytelling, lively human dialogue, warmth, humor, and high-stakes drama—NEVER nitpick length, warmth, or flair when all invariants hold! Reject (:ok? false :verdict :revise) ONLY for genuine structural, continuity, or immersion violations."
        "MODE :dream-prose-judge — reject ONLY for:"
        "- Third-wall/meta jargon (dice, stats, axes, M/K/A terms, 'fever dream' meta-framing, numbered menus) or blunt character-sheet interrogation."
-       "- Nagging a facet already :declined in :facet-states, switching out of 2nd-person ('you'/'your'), repeating verbatim lines from :recent-prose, or puppeteering major unrequested player choices/dialogue (note: an NPC tentatively misidentifying the player while :identity is :untouched/:offered is valid dramatic friction, NOT puppeteering—reject only if the narrator asserts a name as fact or overrides the player's action)."
+       "- Nagging a facet already :declined in :facet-states, switching out of 2nd-person ('you'/'your'), repeating verbatim lines from :recent-prose, or puppeteering major unrequested player choices/dialogue."
        "MODE :semantic-prose-judge — reject ONLY for:"
-       "- Third-wall leaks (dice, stats, HP, M/K/A jargon, rules, menus) or stray '* * *' dividers on non-wake turns."
-       "- Epistemic leaks: naming any NPC with :known-name nil without an on-screen spoken introduction (including self-correction slips like 'Bram — no, the smith'!), OR dropping a :newly-introduced-names name in narration without someone speaking/reading it aloud on screen."
-       "- Pronoun, identity, or presence errors: misgendering any present NPC or any off-screen character in :absent-known-npcs (check their exact :pronouns!); placing an :absent-known-npcs character physically in the room or grafting a present stranger's :display traits onto them; or silently dropping living people present in :scene :present."
-       "- Ground-truth contradictions: inventing pre-awakening biographical flashbacks (:amnesia-locked? true); hijacking :foreground-focus with unprovoked external factions; contradicting :scene :player :posture, :scene :clock :time-of-day (lighting/schedule), :event-summary (including failed attempts), or unrequested teleportation when :location-changed is non-nil yet :player-input never declared leaving/moving; or puppeteering unrequested player choices/dialogue."
-       "- Echo spam & one-shot fever discipline: recycling prior sensory crutches/gestures or the Turn-1 blank-wall line when the player didn't probe their past; mentioning 'fever' omnisciently or repeating 'you beat it' when :fever-beat-conviction is nil; OR omitting the spoken fever mention or 'I beat it' conviction when :fever-beat-conviction IS present."
-       "- Wake transition (:wake-transition? true): Paragraph 1 cutting mid-rush across `\\n\\n* * *\\n\\n` into flat-on-your-back ordinary dry reality in Paragraph 2 (ending on a quiet blank-wall brush) is REQUIRED, not puppeteering. Reject if it omits `* * *`, winds down gently without somatic whiplash, mirrors the dream's surreal disaster or says 'the waking room', omits the blank-wall beat, leaks 'fever'/'dream'/'amnesia'/unintroduced names, or invents waking player speech."
+       "- Third-wall leaks (dice, stats, levels, HP, M/K/A jargon, rules, menus) or stray '* * *' dividers on non-wake turns."
+       "- Epistemic leaks: naming any NPC with :known-name nil without an on-screen spoken introduction (including self-correction slips), OR dropping a :newly-introduced-names name in narration without someone speaking/reading it aloud on screen."
+       "- Pronoun, identity, or presence errors: misgendering any present NPC or any off-screen character in :absent-known-npcs (check exact :pronouns); placing an :absent-known-npcs character physically in the room or grafting a present stranger's traits onto them; or silently dropping living people in :scene :present."
+       "- Ground-truth contradictions: inventing pre-awakening biographical flashbacks (:amnesia-locked? true); hijacking :foreground-focus with unprovoked factions; contradicting :scene :player :posture, :scene :clock :time-of-day, :event-summary (including failures/wounds), or unrequested teleportation when :location-changed is non-nil yet :player-input never declared leaving/moving; or puppeteering unrequested player choices/dialogue."
+       "- One-shot fever discipline & stale repeats: recycling the Turn-1 blank-wall realization when the player didn't probe their past; mentioning 'fever' omnisciently or repeating 'you beat it' when :fever-beat-conviction is nil; OR omitting the spoken fever mention or 'I beat it' conviction when :fever-beat-conviction IS present."
+       "- Wake transition (:wake-transition? true): Cutting mid-motion across `\\n\\n* * *\\n\\n` into flat-on-your-back ordinary reality in the materialized room (ending on a quiet brush with yesterday's blank) is REQUIRED, not puppeteering. Reject if it omits `* * *`, mirrors the dream's surreal disaster or says 'the waking room', omits the blank-yesterday realization, leaks 'fever'/'dream'/'amnesia'/unintroduced names, or invents waking player speech."
        "Output STRICT EDN ONLY:"
        "{:ok? true :verdict :approve :violations []}"
        "Or on genuine violation: {:ok? false :verdict :revise :violations [\"concrete violation\"]}"])
@@ -446,12 +444,16 @@
          sig (normalize-simplex (or (:algebra/sig cand) (:algebra-sig cand)))
          traits (set (or (:traits cand) #{}))
          anchors (vec (or (:anchors cand) []))
-         base [[loc-id :entity/descriptor (:descriptor cand)]
-               [loc-id :locale/tags traits]
-               [loc-id :locale/anchors anchors]
-               [loc-id :locale/materialized? true]
-               [loc-id :locale/last-visited-min epoch-min]
-               [loc-id :algebra/sig sig]]
+         base (cond-> [[loc-id :entity/descriptor (:descriptor cand)]
+                       [loc-id :locale/tags traits]
+                       [loc-id :locale/anchors anchors]
+                       [loc-id :locale/materialized? true]
+                       [loc-id :locale/last-visited-min epoch-min]
+                       [loc-id :algebra/sig sig]]
+                (seq (:depths cand))
+                (conj [loc-id :locale/depths (vec (take 6 (filter string? (:depths cand))))])
+                (and (map? (:region cand)) (seq (:region cand)))
+                (conj [:world/region :region/profile (:region cand)]))
          npc-ids (into #{} (keep :id) (or (:npcs cand) []))
          ks-ids (if (map? player-keepsakes) (or (:ids player-keepsakes) #{}) #{})
          ks-labels (if (map? player-keepsakes) (or (:labels player-keepsakes) #{}) #{})
@@ -478,6 +480,10 @@
                         [nid :npc/state :active]]
                  comp? (conj [nid :companion/status :present])
                  (seq (:aliases npc)) (conj [nid :entity/aliases (vec (:aliases npc))])
+                 (and (string? (:voice npc)) (not (string/blank? (:voice npc))))
+                 (conj [nid :npc/voice (string/trim (:voice npc))])
+                 (and (string? (:depth npc)) (not (string/blank? (:depth npc))))
+                 (conj [nid :npc/depth (string/trim (:depth npc))])
                  (and (map? (:routine npc)) (seq (:routine npc)))
                  (conj [nid :npc/routine (:routine npc)])
                  (and (map? (:agenda npc)) (string? (:goal (:agenda npc))))
@@ -784,6 +790,102 @@
         (some? fg) (assoc :foreground-focus fg)
         (seq world-shifts) (assoc :macro-shifts world-shifts)))))
 
+(def ^:private dream-opening-premises
+  "Wildly distinct surreal dream jumping-off atmospheres cycled by world-seed
+  so no two campaigns share the same opening trope."
+  ["A sun-drenched terraced hillside orchard where apple blossoms and autumn pears ripen on the same boughs, and a stray red festival lantern drifts downhill past a laughing fruit-picker."
+   "A bustling twilight river-barge market gliding between misty cypress islands, paper lanterns trailing sparks over dark water while a loud noodle-seller argues with a stowaway."
+   "High snow-dusted timber battlements of a mountain watch-keep above a sea of sunlit pine clouds, where warm soup steams beside a cracked signal brazier."
+   "A vaulted glass conservatory tangled with giant flowering vines under warm summer rain, where an eccentric gardener trims glowing-veined roots and mutters over spilled seed packets."
+   "A sun-baked sandstone caravanserai courtyard humming with spice merchants, grumbling pack-beasts, colorful awning shade, and a dry mosaic fountain that suddenly begins to bubble."
+   "The rolling oak deck of a great sailing ship becalmed under an impossibly wide twilight sky full of slow, drifting luminous jellyfish while rigging creaks and someone whistles from the crow's nest."
+   "A lantern-lit winter fairground along a frozen inland canal—roasted chestnuts, painted wagons, fiddle music, and a masked juggler tossing wooden stars that hang a heartbeat too long in the air."
+   "A breezy sunlit abbey scriptorium perched high on a green valley cliff, fresh ink drying on giant unrolled star-maps while a flustered novice chases loose pages across the flagstones."
+   "A vast warm cavern lit by blue-green bioluminescent moss and clear mineral pools, echoing with cheerful distant hammering and the smell of cedar smoke."
+   "A grand sunlit open-air palace colonnade bordered by cypresses and sunken tiled gardens, where silk banners snap in the breeze and courtiers murmur around an unfinished game board."
+   "An autumn forest road under towering redwoods where a traveling tinker's brightly painted wagon has thrown a wheel beside a mossy carved milestone."
+   "A wind-swept highland heather moor at golden hour where wild ponies race along a ridge toward a warm, smoke-curling stone cottage on the far hill."])
+
+(s/fdef seed-dream-premise
+  :args (s/cat :world-seed integer?)
+  :ret string?)
+(defn ^:pure seed-dream-premise
+  "Selects a deterministic, wildly varied surreal opening premise from world-seed."
+  [world-seed]
+  (let [idx (int (mod (Math/abs (long (+ (* 17 (long world-seed)) 5)))
+                      (count dream-opening-premises)))]
+    (nth dream-opening-premises idx)))
+
+(def ^:private waking-world-frames
+  "Distinct geographical, climatic, and cultural regional frames cycled by world-seed
+  to break coastal/salt-port worldgen monoculture."
+  ["Terraced Alpine Vineyard Valley — crisp mountain air, warm limestone arcades, timbered inns, bustling horse-fairs, and rival hillside estates."
+   "Sun-Baked Sandstone River Empire — wide turquoise river barges, shaded ochre courtyards, lively spice & silk bazaars, rooftop gardens, and gilded council halls."
+   "Sunlit Inland University & Guild Duchy — red-tiled bell towers, leafy bookshop squares, competing craft academies, cobbled bridges, and outspoken students and masters."
+   "Pine-Dark Northern Frontier March — resin-scented cedar keeps, cold rushing trout streams, fur-trimmed riders, border militias, and ancient mossy barrows."
+   "Highland Moor & Abbey Shire — sweeping green hills, stone wool-market towns, warm peat hearths, storied knightly manors, and quiet cliffside monasteries."
+   "Redwood Trade-Road Crossroads — soaring forest canopies, colorful caravan waystations, wandering apothecaries, timber mills, and frontier justice."
+   "Warm Archipelago of Spice Cliffs & Sky-Bridges — sunlit whitewashed cliff terraces, rope-and-timber bridges, painted sailboats, citrus groves, and eccentric merchant houses."
+   "Fertile River-Delta Market Realm — lush willow canals, lantern-lit night markets, bustling theater troupes, ceramic kilns, and ambitious banking clans."
+   "Cedar-Forested Borderland Barony — rolling orchard country, fortified stone manor towns, iron-rich foothills, roving hunting parties, and tangled noble feuds."
+   "Terraced Bronze-Domed Hill Kingdom — bright copper observatories, hillside terraced gardens, scholar-courts, busy artisan quarters, and mountain pass caravans."])
+
+(s/fdef seed-world-frame
+  :args (s/cat :world-seed integer?)
+  :ret string?)
+(defn ^:pure seed-world-frame
+  "Selects a deterministic, distinct waking regional climate/culture frame from world-seed."
+  [world-seed]
+  (let [idx (int (mod (Math/abs (long (+ (* 29 (long world-seed)) 11)))
+                      (count waking-world-frames)))]
+    (nth waking-world-frames idx)))
+
+(s/fdef world-region-summary
+  :args (s/cat :w (s/nilable ::world/world))
+  :ret (s/nilable map?))
+(defn ^:pure world-region-summary
+  "Returns the persisted living regional spine {:name :biome-and-feel :nearby-districts
+  :local-tensions :culture-notes} for w when present."
+  [w]
+  (when (map? w)
+    (get-in w [:facts :world/region :region/profile])))
+
+(s/fdef current-locale-depths
+  :args (s/cat :w (s/nilable ::world/world))
+  :ret (s/coll-of string? :kind vector?))
+(defn ^:pure current-locale-depths
+  "Returns director-only hidden inspectable details/secrets for the player's current locale."
+  [w]
+  (if-not (map? w)
+    []
+    (let [loc (get-in w [:facts :player :player/location])]
+      (vec (filter string? (or (get-in w [:facts loc :locale/depths]) []))))))
+
+(s/fdef present-npc-depths
+  :args (s/cat :w (s/nilable ::world/world))
+  :ret map?)
+(defn ^:pure present-npc-depths
+  "Returns a director-only map of {npc-id {:voice ... :depth ...}} for living NPCs
+  in the player's current locale so deep conversation and rapport pay off richly."
+  [w]
+  (if-not (map? w)
+    {}
+    (let [loc (get-in w [:facts :player :player/location])]
+      (reduce-kv
+        (fn [acc eid attrs]
+          (if (and (not= eid :player)
+                   (not (world/item-entity? eid attrs))
+                   (= loc (:entity/location attrs))
+                   (not= :dead (:entity/status attrs))
+                   (not= :destroyed (:entity/status attrs))
+                   (or (string? (:npc/depth attrs)) (string? (:npc/voice attrs))))
+            (assoc acc eid (cond-> {}
+                             (string? (:npc/voice attrs)) (assoc :voice (:npc/voice attrs))
+                             (string? (:npc/depth attrs)) (assoc :depth (:npc/depth attrs))))
+            acc))
+        {}
+        (:facts w)))))
+
 (s/fdef materialize-locale-via-simula
   :args (s/cat :taxonomy ::simula/taxonomy
                :world (s/nilable ::world/world)
@@ -792,8 +894,8 @@
   :ret map?)
 (defn materialize-locale-via-simula
   "Generates and Double-Critic-verifies a Simula :jit-locale node with Active-Predicate
-  Binding, outward world-ripples, and given-name/occupation distinctness checks,
-  retrying silently with structured violation feedback up to 3 times."
+  Binding, regional spine, outward world-ripples, and given-name/occupation distinctness
+  checks, retrying silently with structured violation feedback up to 3 times."
   [taxonomy w llm-client {:keys [locale-id entailments resolved-seeds intent-hint
                                  foreground-focus max-retries companion-requested?
                                  allow-player-items? dream-scene-to-contrast world-seed]}]
@@ -806,10 +908,12 @@
         existing-npcs (existing-living-npcs w)
         sibling-sets (vec (keep :traits (vals (get-in taxonomy [:simula/axes :geography]))))
         ripples (when (map? w) (world-ripples-summary w))
+        region (world-region-summary w)
         seed-val (long (or world-seed
                            (get-in w [:facts :world/meta :world/seed])
                            (:simula/world-seed taxonomy)
                            42))
+        world-frame (seed-world-frame seed-val)
         naming-cue (seed-phonetic-cue seed-val (inc (count existing-npcs)))
         exp-req (simula/build-expansion-request
                   taxonomy
@@ -829,6 +933,8 @@
                                :existing-npcs existing-npcs
                                :naming-cue naming-cue
                                :intent-hint (or intent-hint "Waking locale grounded in seeds"))
+                  (some? region) (assoc :world-region region)
+                  (nil? region) (assoc :world-frame world-frame :seed-region? true)
                   (seq ripples) (assoc :world-ripples ripples)
                   dream-scene-to-contrast (assoc :dream-scene-to-contrast dream-scene-to-contrast)
                   resolved-seeds (assoc :resolved-seeds resolved-seeds)
@@ -1239,6 +1345,7 @@
                (:session/llm-client session)
                :dream-weaver
                {:world-seed seed
+                :dream-premise (seed-dream-premise seed)
                 :naming-cue (seed-phonetic-cue seed 0)
                 :mode :open-dream-minigame
                 :beat-cue cue
@@ -1246,15 +1353,12 @@
                                  :current-scene nil
                                  :turns-in-scene 0
                                  :dream-thread nil
-                                 :recorded-dossier {}
-                                 :facet-states (or (:dream/facet-states dream-st)
-                                                   (zipmap dream/all-axes (repeat :untouched)))
-                                 :next-pull-suggestion nil
-                                 :unexplored-facets (vec (sort dream/all-axes))
+                                 :observed-so-far {}
+                                 :still-open-if-natural (vec (sort dream/all-axes))
                                  :avoid-echoes []}
                 :recent-prose []
                 :player-input nil
-                :instruction "Open the playable surreal dream mini-game in 2 crisp breathing paragraphs separated by \\n\\n (~90-130 words) inside a fresh, uniquely seeded liminal space (vary setting by :world-seed; NOT tarnished brass every time; NEVER mention 'fever'). Offer 2-3 tactile physical affordances including a clear embodied presence or urgent threshold sound a blind first-time player immediately wants to investigate — with ZERO intake questions or quizzes."})]
+                :instruction "Open an alive, vividly atmospheric, approachable surreal micro-adventure inspired by :dream-premise (2-3 natural paragraphs, ~140-220 words; NEVER mention 'fever', 'dream', 'Bell-Keeper', or 'ninth toll', and NEVER drop a 3-item menu on the floor). Give the player a vivid living scene with an engaging, human-voiced character or intriguing moment nearby that immediately invites curiosity and natural play."})]
     (if-not (:ok? resp)
       {:ok? false :session session :error (:error resp) :errors (:errors resp)}
       (let [out (:data resp)
@@ -1593,10 +1697,13 @@
                   (mapv (fn [entry]
                           (let [eid (:id entry)
                                 prn (when eid (get-in w [:facts eid :entity/pronouns]))
+                                voice (when eid (get-in w [:facts eid :npc/voice]))
                                 desc (when (and eid (some? (:known-name entry)))
                                        (get-in w [:facts eid :entity/descriptor]))]
                             (cond-> entry
                               (string? prn) (assoc :pronouns prn)
+                              (and (string? voice) (not (string/blank? voice)))
+                              (assoc :voice voice)
                               (and (string? desc) (not (string/blank? desc)))
                               (assoc :visual-cue desc))))
                         entries)))
@@ -1799,15 +1906,17 @@
             dream-closing-beat (last (:dream/history next-dream))
             dream-outcome (or (:dream/outcome next-dream) :beaten)
             resolution-manner (:dream/resolution-manner next-dream)
-            wake-summary (str "THREE-PART HARD SNAP-AWAKE TRANSITION: "
-                              "(1) Paragraph 1 peaks the surreal climax of :dream-closing-beat ("
-                              (or dream-thread "the oppressive obstacle giving way")
-                              ") at full heat/motion/roar and CUTS SHARPLY MID-RUSH as dream-physics fractures (the grip dissolving, sound thinning, glare bleaching out — never wind down calmly!). "
-                              "(2) Insert `\\n\\n* * *\\n\\n` on its own line. "
-                              "(3) Paragraph 2 snaps their eyelids open FLAT ON THEIR BACK in starkly ordinary, quiet, DRY morning reality — fist clenched around twisted damp bedsheet or empty air instead of the dream's object, ordinary daylight/dust/street sounds replacing the dream roar (zero flood/glass-hall/kiln bleed; never call it 'the waking room'!), grounding 1 concrete detail of their own worn clothes/hands + 1 ordinary room detail + any bedside watcher noticing them stir — and close on ONE understated beat where they reach instinctively for yesterday or how they came to be in this bed and meet only a smooth, sudden blank. "
+            wake-summary (str "FRESH HARD SNAP-AWAKE TRANSITION: "
+                              "(1) Carry :dream-closing-beat ("
+                              (or dream-thread "the dream's turning point")
+                              ") to its vivid crest and cut sharply mid-motion as dream-physics shears apart. "
+                              "(2) Insert `\\n\\n* * *\\n\\n` alone on its own line. "
+                              "(3) Snap their eyes open flat on their back inside the ACTUAL ordinary room described in :scene :location ("
+                              (or (get-in scene [:location :descriptor]) "quiet everyday quarters")
+                              ") — ground it vividly in THIS room's real bedding, light, air, sounds, and any nearby person's real personality (NEVER recycle damp-bedsheet/cartwheel/swept-wall boilerplate and NEVER call it 'the waking room'!), closing on one natural, quiet jolt when they try to recall yesterday or how they arrived here and find a clean blank. "
                               (if (= :forced-awake dream-outcome)
-                                "They wake startled and ragged, still half-caught by the heat."
-                                "Do NOT tell them they won — let the stark somatic snap-cut speak for itself.")
+                                "They wake abruptly, still caught by the rush of forcing their eyes open."
+                                "Do NOT tell them they won — let the contrast speak naturally.")
                               " NEVER use the words 'fever', 'dream', or 'amnesia' in narration.")
             max-r (long (or (:session/max-retries session) default-max-turn-retries))]
         (loop [attempt 1
@@ -1942,28 +2051,22 @@
                                                  :untouched)))
                                  {}
                                  dream/all-axes))
-        pull-order [:identity :companion :station :inventory :aptitudes :boons]
-        next-pull (first (filter #(= :untouched (get facet-states % :untouched)) pull-order))
-        open-facets (vec (filter #(contains? #{:untouched :offered} (get facet-states % :untouched)) pull-order))
+        open-facets (vec (filter #(contains? #{:untouched :offered} (get facet-states % :untouched))
+                                 [:identity :companion :station :inventory :aptitudes :boons]))
         remaining-facets (vec (sort (:dream/remaining dream-st)))
         stalled-single-facet? (and (>= dream-turn-num 7) (<= (count open-facets) 1))
         pacing-note (cond
-                      (and stalled-single-facet? (seq open-facets))
-                      (str "DREAM CLOSURE NUDGE (Turn " dream-turn-num "): Only " (first open-facets)
-                           " remains open — capture or decline it THIS turn and drive the dream's central ordeal to its decisive climax within 1-2 turns so the player wakes cleanly!")
-                      (seq open-facets)
-                      (str "Stay in-dream (:pacing :linger or :advance). Resolve the player's action FIRST, then weave ONE crisp in-story dramatic-friction pull (misrecognition, wrong assumption, urgency, crossing choice, or rising ordeal) for "
-                           (or next-pull (first open-facets))
-                           " (and emit it in :offered-axes). If the player shrugged off or ignored an already-:offered facet, emit it in :declined-axes immediately and NEVER nag.")
+                      (or stalled-single-facet? (>= dream-turn-num 6))
+                      (str "Dream turn " dream-turn-num ": keep the story vivid and alive, and begin guiding toward a natural, earned turning point or climax over the next 1-2 turns so the player can resolve it and wake cleanly (any facet that never came up organically can stay open for waking play!).")
                       :else
-                      "All facets are settled (:captured or :declined). Escalate or resolve the dream's central ordeal so the player can actively BEAT the dream — emit :pacing :break, :wake-now true, :dream-outcome :beaten, and :resolution-manner on the turn they overcome the ordeal!")
+                      "Play this surreal micro-adventure naturally and vividly! Respond genuinely to what the player actually did and said, give characters real human warmth/humor/personality, and PASSIVELY infer only whatever facets authentically emerged—NEVER force a 3-item starter menu, scripted crossing pitch, or boon quiz.")
         minigame-ctx (cond-> {:dream-turn dream-turn-num
                               :current-scene (:dream/scene dream-st)
                               :turns-in-scene (long (or (:dream/turns-in-scene dream-st) 0))
                               :dream-thread (:dream/thread dream-st)
-                              :recorded-dossier (into {} (map (fn [[k v]] [k (:value v)]) (:dream/seeds dream-st)))
+                              :observed-so-far (into {} (map (fn [[k v]] [k (:value v)]) (:dream/seeds dream-st)))
                               :facet-states facet-states
-                              :next-pull-suggestion next-pull
+                              :still-open-if-natural open-facets
                               :unexplored-facets remaining-facets
                               :pacing-guidance pacing-note
                               :avoid-echoes (vec (or (:dream/motifs dream-st) []))}
@@ -1976,6 +2079,7 @@
                    (:session/llm-client session)
                    :dream-weaver
                    (cond-> {:world-seed (:session/world-seed session)
+                            :dream-premise (seed-dream-premise (:session/world-seed session))
                             :naming-cue (seed-phonetic-cue (:session/world-seed session) dream-turn-num)
                             :mode :open-dream-minigame
                             :dream-minigame minigame-ctx
@@ -2129,6 +2233,9 @@
                              :player-input player-input
                              :attempt attempt
                              :prior-violations prior-violations}
+                      (some? (world-region-summary w0)) (assoc :world-region (world-region-summary w0))
+                      (seq (current-locale-depths w0)) (assoc :locale-depths (current-locale-depths w0))
+                      (seq (present-npc-depths w0)) (assoc :npc-depths (present-npc-depths w0))
                       (some? (get-in w0 [:facts :world/exchange :exchange/active]))
                       (assoc :active-exchange (get-in w0 [:facts :world/exchange :exchange/active])))
             dir-res (invoke-runtime-role llm-client :codeact-director dir-ctx {:max-retries 2})
@@ -2140,7 +2247,7 @@
               {:ok? false :session session :error (:error dir-res) :violations (into prior-violations v)}))
           (let [dir-data (:data dir-res)
                 bindings (build-turn-sandbox-bindings turn-atom llm-client {:max-retries 2})
-                sandbox-env (assoc (codeact/make-sandbox-env bindings) :max-lines 32)
+                sandbox-env (assoc (codeact/make-sandbox-env bindings) :max-lines 40)
                 eval-res (codeact/eval-director-code (:code dir-data) sandbox-env eval-fn)
                 st-after @turn-atom
                 cost2 (+ cost1 (:cost st-after))
