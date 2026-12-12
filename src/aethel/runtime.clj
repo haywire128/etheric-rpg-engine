@@ -243,7 +243,7 @@
        "- Third-wall leaks (dice, stats, levels, HP, M/K/A jargon, rules, menus) or stray '* * *' dividers on non-wake turns."
        "- Epistemic leaks: naming any NPC (or animal or unspoken surname) with :known-name nil without an on-screen spoken introduction (including self-correction slips), using a :newly-introduced-names character's name in narration BEFORE the dialogue line where it is spoken/read aloud, OR dropping a :newly-introduced-names name without anyone speaking/reading it aloud on screen."
        "- Pronoun, identity, or presence errors: misgendering any present NPC or any off-screen character in :absent-known-npcs (check exact :pronouns); placing an :absent-known-npcs character physically in the room or grafting a present stranger's traits onto them; or silently dropping living people in :scene :present."
-       "- Ground-truth contradictions: inventing pre-awakening biographical flashbacks (:amnesia-locked? true); hijacking :foreground-focus with unprovoked factions; contradicting :scene :player :posture, :scene :clock :time-of-day, :event-summary (including failures/wounds), or unrequested teleportation when :location-changed is non-nil yet :player-input never declared leaving/moving; or puppeteering unrequested player choices/dialogue."
+       "- Ground-truth contradictions: inventing pre-awakening biographical flashbacks (:amnesia-locked? true); hijacking :foreground-focus with unprovoked factions; contradicting :scene :player :posture, :scene :clock :time-of-day, :event-summary (including failures/wounds), or unrequested teleportation when :location-changed is non-nil yet :player-input never declared leaving/moving; same-turn self-contradictions (e.g. an NPC handling an object in P1 then claiming never to look at it in P4) or inventing unplayed prior refusals; or puppeteering unrequested player choices/speeches."
        "- One-shot fever discipline & stale repeats: recycling the Turn-1 blank-wall realization when the player didn't probe their past; mentioning 'fever' omnisciently or repeating 'you beat it' when :fever-beat-conviction is nil; OR omitting the spoken fever mention or 'I beat it' conviction when :fever-beat-conviction IS present."
        "- Wake transition (:wake-transition? true): Cutting mid-motion across `\\n\\n* * *\\n\\n` into flat-on-your-back ordinary reality in the materialized room (ending on a quiet brush with yesterday's blank) is REQUIRED, not puppeteering. Reject if it omits `* * *`, mirrors the dream's surreal disaster or says 'the waking room', lets the player magically know the unintroduced town/inn name, omits the blank-yesterday realization, leaks 'fever'/'dream'/'amnesia'/unintroduced names, or invents waking player speech."
        "Output STRICT EDN ONLY:"
@@ -678,11 +678,11 @@
 (def ^:private phonetic-naming-palettes
   "Deterministic phonetic/cadence palettes cycled by world-seed and locale salt
   to break cross-run LLM name monoculture without hardcoding fixed character names."
-  ["Favor fresh, grounded names opening with D-, F-, Z-, L-, or vowels (2-3 syllables, varied surname roots); AVOID overused defaults like Corin/Corvin, Sennet/Sennah, Marda/Mauda, Bram, Voss, Tamsin, Roke, Tallow, Vane, Aldith, Sedge, Merrow, Perrin, Wren, Pell."
-   "Favor fresh, crisp names opening with G-, N-, P-, K-, or R- (mixing clipped 1-syllable and flowing 3-syllable cadences); AVOID overused defaults like Corin/Corvin, Sennet/Sennah, Marda/Mauda, Bram, Voss, Tamsin, Roke, Tallow, Vane, Aldith, Sedge, Merrow, Perrin, Wren, Pell."
-   "Favor fresh, distinctive names opening with H-, J-, A-, O-, or W- (varied consonant endings and trade/place surnames); AVOID overused defaults like Corin/Corvin, Sennet/Sennah, Marda/Mauda, Bram, Voss, Tamsin, Roke, Tallow, Vane, Aldith, Sedge, Merrow, Perrin, Wren, Pell."
-   "Favor fresh, melodic names opening with E-, I-, Y-, Q-, or B- (distinct from harsh monosyllables, varied heritage feel); AVOID overused defaults like Corin/Corvin, Sennet/Sennah, Marda/Mauda, Bram, Voss, Tamsin, Roke, Tallow, Vane, Aldith, Sedge, Merrow, Perrin, Wren, Pell."
-   "Favor fresh, vivid names opening with U-, V-, T-, C-soft, or P- (distinct multi-syllable given names + memorable earthy surnames); AVOID overused defaults like Corin/Corvin, Sennet/Sennah, Marda/Mauda, Bram, Voss, Tamsin, Roke, Tallow, Vane, Aldith, Sedge, Merrow, Perrin, Wren, Pell."])
+  ["Favor fresh, grounded names opening with D-, F-, Z-, L-, or vowels (2-3 syllables, varied surname roots); AVOID overused defaults like Corin/Corvin, Sennet/Sennah, Marda/Mauda, Bram, Voss, Tamsin, Roke, Tallow, Vane, Aldith, Sedge, Merrow, Perrin, Wren, Pell, Quillon."
+   "Favor fresh, crisp names opening with G-, N-, P-, K-, or R- (mixing clipped 1-syllable and flowing 3-syllable cadences); AVOID overused defaults like Corin/Corvin, Sennet/Sennah, Marda/Mauda, Bram, Voss, Tamsin, Roke, Tallow, Vane, Aldith, Sedge, Merrow, Perrin, Wren, Pell, Quillon."
+   "Favor fresh, distinctive names opening with H-, J-, A-, O-, or W- (varied consonant endings and trade/place surnames); AVOID overused defaults like Corin/Corvin, Sennet/Sennah, Marda/Mauda, Bram, Voss, Tamsin, Roke, Tallow, Vane, Aldith, Sedge, Merrow, Perrin, Wren, Pell, Quillon."
+   "Favor fresh, melodic names opening with E-, I-, Y-, Q-, or B- (distinct from harsh monosyllables, varied heritage feel); AVOID overused defaults like Corin/Corvin, Sennet/Sennah, Marda/Mauda, Bram, Voss, Tamsin, Roke, Tallow, Vane, Aldith, Sedge, Merrow, Perrin, Wren, Pell, Quillon."
+   "Favor fresh, vivid names opening with U-, V-, T-, C-soft, or P- (distinct multi-syllable given names + memorable earthy surnames); AVOID overused defaults like Corin/Corvin, Sennet/Sennah, Marda/Mauda, Bram, Voss, Tamsin, Roke, Tallow, Vane, Aldith, Sedge, Merrow, Perrin, Wren, Pell, Quillon."])
 
 (s/fdef seed-phonetic-cue
   :args (s/cat :world-seed integer? :salt (s/? integer?))
@@ -1830,12 +1830,15 @@
                               (:dream-scene-to-contrast extra)
                               (assoc :dream-scene-to-contrast (:dream-scene-to-contrast extra))
                               (string? (:dream-closing-beat extra)) (assoc :dream-closing-beat (:dream-closing-beat extra)))
-                 resp (invoke-runtime-role (:session/llm-client session) :precommit-critic critic-ctx {:max-retries 2})]
+                 resp (invoke-runtime-role (:session/llm-client session) :precommit-critic critic-ctx {:max-retries 3})]
              (if-not (:ok? resp)
-               {:ok? false
-                :error (:error resp)
-                :violations ["Semantic critic returned invalid verdict"]
-                :cost (double (or (:cost resp) 0.0))}
+               (let [err-detail (:detail (last (:errors resp)))]
+                 {:ok? false
+                  :error (:error resp)
+                  :violations [(str "Semantic critic returned invalid verdict"
+                                    (when (and (string? err-detail) (not (string/blank? err-detail)))
+                                      (str " (" err-detail ")")))]
+                  :cost (double (or (:cost resp) 0.0))})
                (let [v (:data resp)]
                  (if (:ok? v)
                    {:ok? true :verdict v :cost (:cost resp)}
