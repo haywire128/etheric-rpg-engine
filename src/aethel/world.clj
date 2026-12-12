@@ -1241,7 +1241,7 @@
       (and rd
            (not (and (sequential? entries)
                      (every? #(and (map? %)
-                                   (valid-eid? (:target %))
+                                   (valid-eid? (or (:target %) (:npc %)))
                                    (finite-number? (:delta %)))
                              entries))))
       (conj {:kind :invalid-rel-delta
@@ -1386,10 +1386,11 @@
   [world delta]
   (if-let [rd (:rel-delta delta)]
     (let [entries (if (map? rd) [rd] rd)]
-      (reduce (fn [w {:keys [target delta]}]
-                (let [clamped-d (max (- max-rel-turn-delta)
+      (reduce (fn [w {:keys [target npc delta]}]
+                (let [tgt (or target npc)
+                      clamped-d (max (- max-rel-turn-delta)
                                      (min max-rel-turn-delta (double delta)))
-                      rel-eid [:rel :player target]
+                      rel-eid [:rel :player tgt]
                       cur (double (or (get-in w [:facts rel-eid :rel/strength]) 0.0))
                       next-val (max -1.0 (min 1.0 (+ cur clamped-d)))]
                   (-> w
@@ -1535,20 +1536,70 @@
              (:intent delta) (assert-fact :player :player/intent (:intent delta))
              (:zone delta) (assert-fact :player :player/zone (:zone delta))
              (:play/scale delta) (assert-fact :world/meta :world/play-scale (:play/scale delta)))
+        player-loc (get-in w1 [:facts :player :player/location])
+        play-scale (or (:play/scale delta) (get-in w1 [:facts :world/meta :world/play-scale]) :intimate)
+        [w1b explicitly-moved]
+        (if-let [mn (:move-npcs delta)]
+          (let [entries (if (or (map? mn) (keyword? mn)) [mn] mn)]
+            (reduce (fn [[acc moved] entry]
+                      (let [nid (if (map? entry) (or (:npc entry) (:id entry)) entry)
+                            dest (if (map? entry) (or (:to entry) (:location entry) player-loc) player-loc)
+                            st (get-in acc [:facts nid :entity/status])]
+                        (if (and (valid-eid? nid) (not= nid :player) (some? dest)
+                                 (not= :dead st) (not= :destroyed st))
+                          [(cond-> (assert-fact acc nid :entity/location dest)
+                             (nil? st) (assert-fact nid :entity/status :alive))
+                           (conj moved nid)]
+                          [acc moved])))
+                    [w1 #{}]
+                    entries))
+          [w1 #{}])
         w2 (if-let [npcs (seq (:introduce-npcs delta))]
              (reduce (fn [w npc-eid]
-                       (assert-fact w [:knows :player npc-eid] :knowledge/name-known? true))
-                     w1
+                       (let [attrs (get-in w [:facts npc-eid])
+                             st (:entity/status attrs)
+                             w-k (assert-fact w [:knows :player npc-eid] :knowledge/name-known? true)]
+                         (if (and (some? player-loc)
+                                  (not= npc-eid :player)
+                                  (not (contains? explicitly-moved npc-eid))
+                                  (nil? (:entity/location attrs))
+                                  (not= :dead st)
+                                  (not= :destroyed st))
+                           (cond-> (assert-fact w-k npc-eid :entity/location player-loc)
+                             (nil? st) (assert-fact npc-eid :entity/status :alive))
+                           w-k)))
+                     w1b
                      (sort-by eid-sort-key npcs))
-             w1)
+             w1b)
+        w2b (let [wits (get-in delta [:record-beat :witnesses])]
+              (if (and (some? player-loc)
+                       (coll? wits)
+                       (some #(= :player %) wits)
+                       (not (contains? #{:regional :realm} play-scale)))
+                (reduce (fn [w weid]
+                          (let [attrs (get-in w [:facts weid])
+                                st (:entity/status attrs)]
+                            (if (and (valid-eid? weid)
+                                     (not= weid :player)
+                                     (map? attrs)
+                                     (not (item-entity? weid attrs))
+                                     (not (contains? explicitly-moved weid))
+                                     (not= :dead st)
+                                     (not= :destroyed st)
+                                     (not= player-loc (:entity/location attrs)))
+                              (assert-fact w weid :entity/location player-loc)
+                              w)))
+                        w2
+                        (sort-by eid-sort-key wits))
+                w2))
         w3 (if (contains? delta :set-focus)
              (if-let [focus (:set-focus delta)]
-               (let [prev-focus (get-in w2 [:facts :player :player/foreground-focus])
+               (let [prev-focus (get-in w2b [:facts :player :player/foreground-focus])
                      w-prev (if (and (keyword? prev-focus)
                                      (not= prev-focus focus)
-                                     (not= :dormant (get-in w2 [:facts prev-focus :arc/state])))
-                              (assert-fact w2 prev-focus :arc/state :active)
-                              w2)
+                                     (not= :dormant (get-in w2b [:facts prev-focus :arc/state])))
+                              (assert-fact w2b prev-focus :arc/state :active)
+                              w2b)
                      w-new (if (and (keyword? focus)
                                     (not= :dormant (get-in w-prev [:facts focus :arc/state])))
                              (let [cur-mom (long (or (get-in w-prev [:facts focus :arc/momentum]) 0))]
@@ -1557,8 +1608,8 @@
                                    (assert-fact focus :arc/momentum (inc cur-mom))))
                              w-prev)]
                  (assert-fact w-new :player :player/foreground-focus focus))
-               (retract-fact w2 :player :player/foreground-focus))
-             w2)
+               (retract-fact w2b :player :player/foreground-focus))
+             w2b)
         w3b (if-let [st (:set-station delta)]
               (cond
                 (keyword? st) (assert-fact w3 :player :player/station st)

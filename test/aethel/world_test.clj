@@ -689,4 +689,41 @@
       (is (= :commanding (:tension safe-ex)))
       (is (not (contains? safe-ex :momentum)))
       (is (nil? (core/narrator-safe-exchange w3)))
-      (is (= "Charter carried." (get-in w3 [:facts :world/exchange :exchange/last-resolved]))))))
+      (is (= "Charter carried." (get-in w3 [:facts :world/exchange :exchange/last-resolved])))))
+  (testing ":move-npcs, co-present :witnesses automatic presence sync, and :rel-delta :npc alias"
+    (let [w0 (core/new-world
+               {:epoch-min 480
+                :seed-facts [[:loc/loft :entity/descriptor "Press Loft"]
+                             [:loc/loft :locale/materialized? true]
+                             [:loc/yard :entity/descriptor "Orchard Yard"]
+                             [:loc/yard :locale/materialized? true]
+                             [:player :player/location :loc/loft]
+                             [:npc/della :entity/name "Della Fennick"]
+                             [:npc/della :entity/location :loc/yard]
+                             [:npc/della :entity/status :alive]
+                             [:npc/yenna :entity/name "Yenna"]
+                             [:npc/yenna :entity/location :loc/loft]
+                             [:npc/yenna :entity/status :alive]]})
+          ;; Della walks into the loft as co-present witness + :rel-delta uses :npc alias!
+          tr1 (core/propose-transition
+                w0
+                {:dt-minutes 8
+                 :introduce-npcs [:npc/della]
+                 :rel-delta [{:npc :npc/della :delta 0.2}]
+                 :record-beat {:summary "Della carried warm bread and cider up into the loft."
+                               :entities [:player :npc/della]
+                               :witnesses #{:player :npc/yenna :npc/della}
+                               :publicity :secret}})
+          w1 (:world tr1)
+          ;; Explicit :move-npcs moves Yenna out to :loc/yard while keeping Della in :loc/loft
+          tr2 (core/propose-transition
+                w1
+                {:dt-minutes 5
+                 :move-npcs [{:npc :npc/yenna :to :loc/yard}]})
+          w2 (:world tr2)]
+      (is (true? (:accepted? tr1)))
+      (is (= :loc/loft (get-in w1 [:facts :npc/della :entity/location])))
+      (is (== 0.2 (get-in w1 [:facts [:rel :player :npc/della] :rel/strength])))
+      (is (true? (:accepted? tr2)))
+      (is (= :loc/yard (get-in w2 [:facts :npc/yenna :entity/location])))
+      (is (= :loc/loft (get-in w2 [:facts :npc/della :entity/location]))))))
