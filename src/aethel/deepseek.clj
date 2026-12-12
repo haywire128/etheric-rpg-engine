@@ -27,8 +27,8 @@
   90000)
 
 (def default-max-http-retries
-  "Default bounded retry count for transient HTTP 429/5xx/network failures."
-  3)
+  "Default bounded retry count for transient HTTP 408/429/5xx/network failures."
+  4)
 
 (s/def ::non-blank-string (s/and string? #(not (string/blank? %))))
 (s/def ::system-prompt string?)
@@ -102,12 +102,18 @@
        :cost 0.0
        :status status
        :error (cond
+                (= 400 status) :bad-request
                 (= 401 status) :unauthorized
+                (= 402 status) :insufficient-balance
+                (= 408 status) :request-timeout
+                (= 422 status) :unprocessable-entity
                 (= 429 status) :rate-limited
                 (<= 500 status 599) :server-error
                 :else :http-error)
-       :detail (or (get-in parsed ["error" "message"])
-                   (str "HTTP status " status))}
+       :detail (let [api-msg (get-in parsed ["error" "message"])]
+                 (if (and (string? api-msg) (not (string/blank? api-msg)))
+                   (str "HTTP " status ": " api-msg)
+                   (str "HTTP status " status)))}
 
       (not (map? parsed))
       {:ok? false
@@ -151,7 +157,7 @@
   "Returns true when a failed completion result warrants bounded retry."
   [res]
   (and (not (:ok? res))
-       (contains? #{:rate-limited :server-error :network-error :empty-content}
+       (contains? #{:rate-limited :server-error :request-timeout :network-error :empty-content}
                   (:error res))))
 
 (s/fdef resolve-api-key
@@ -205,6 +211,6 @@
                           :detail (.getMessage e)}))]
              (if (and (retryable-result? res) (< attempt max-retries))
                (do
-                 (Thread/sleep (* 500 attempt))
+                 (Thread/sleep (* 1500 (long (bit-shift-left 1 (dec attempt)))))
                  (recur (inc attempt)))
                res))))))))

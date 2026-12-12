@@ -34,6 +34,10 @@
           rate-lim (deepseek/parse-http-response
                      429
                      (json/write-str {"error" {"message" "rate limit exceeded"}}))
+          insuff (deepseek/parse-http-response
+                   402
+                   (json/write-str {"error" {"message" "Insufficient Balance"}}))
+          timeout-err (deepseek/parse-http-response 408 "")
           bad-json (deepseek/parse-http-response 200 "not-json{")]
       (is (true? (:ok? parsed)))
       (is (true? (:reasoning-present? parsed)))
@@ -43,6 +47,9 @@
       (is (= :empty-content (:error empty-msg)))
       (is (false? (:ok? rate-lim)))
       (is (= :rate-limited (:error rate-lim)))
+      (is (= :insufficient-balance (:error insuff)))
+      (is (= "HTTP 402: Insufficient Balance" (:detail insuff)))
+      (is (= :request-timeout (:error timeout-err)))
       (is (false? (:ok? bad-json)))
       (is (= :invalid-json-response (:error bad-json))))))
 

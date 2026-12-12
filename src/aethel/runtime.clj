@@ -261,10 +261,12 @@
   llm/LLMClient
   (complete [_ req-map]
     (let [res (deepseek/request-completion req-map opts)]
-      {:ok? (boolean (:ok? res))
-       :content (or (:content res) "")
-       :cost (double (or (:cost res) 0.0))
-       :error (:error res)})))
+      (cond-> {:ok? (boolean (:ok? res))
+               :content (or (:content res) "")
+               :cost (double (or (:cost res) 0.0))
+               :error (:error res)}
+        (some? (:status res)) (assoc :status (:status res))
+        (some? (:detail res)) (assoc :detail (:detail res))))))
 
 (s/fdef make-deepseek-client
   :args (s/cat :opts (s/? ::deepseek/client-opts))
@@ -370,9 +372,12 @@
                resp (llm/complete llm-client req)
                cost' (+ total-cost (double (or (:cost resp) 0.0)))]
            (if-not (and (map? resp) (true? (:ok? resp)))
-             (let [err {:attempt attempt :error (or (:error resp) :transport-error) :detail "Transport error"}
+             (let [err {:attempt attempt
+                        :error (or (:error resp) :transport-error)
+                        :detail (or (:detail resp) "Transport error")}
                    errs' (conj errors err)]
-               (if (< attempt max-retries)
+               (if (and (< attempt max-retries)
+                        (not (contains? #{:unauthorized :insufficient-balance :missing-api-key} (:error err))))
                  (recur (inc attempt) errs' cost')
                  {:ok? false :error (:error err) :attempts attempt :errors errs' :cost cost'}))
              (let [parsed (llm/parse-edn-response (:content resp) (:output-spec spec-entry))]
@@ -2275,8 +2280,12 @@
             dir-res (invoke-runtime-role llm-client :codeact-director dir-ctx {:max-retries 3})
             cost1 (+ total-cost (double (or (:cost dir-res) 0.0)))]
         (if-not (:ok? dir-res)
-          (let [v [(str "Director EDN error: " (name (or (:error dir-res) :unknown)))]]
-            (if (< attempt max-retries)
+          (let [err-detail (:detail (last (:errors dir-res)))
+                v [(str "Director EDN error: " (name (or (:error dir-res) :unknown))
+                        (when (and (string? err-detail) (not (string/blank? err-detail)))
+                          (str " (" err-detail ")")))]]
+            (if (and (< attempt max-retries)
+                     (not (contains? #{:unauthorized :insufficient-balance :missing-api-key} (:error dir-res))))
               (recur (inc attempt) (into prior-violations v) cost1 (inc rollbacks))
               {:ok? false :session session :error (:error dir-res) :violations (into prior-violations v)}))
           (let [dir-data (:data dir-res)
