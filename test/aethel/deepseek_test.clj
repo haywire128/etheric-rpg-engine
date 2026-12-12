@@ -59,4 +59,26 @@
                 {:system-prompt "test" :user-payload "test"}
                 {:api-key ""})]
       (is (false? (:ok? res)))
-      (is (= :missing-api-key (:error res))))))
+      (is (= :missing-api-key (:error res)))))
+  (testing "Provider resolution auto-detects OpenRouter free router and parses OpenRouter reasoning/cost"
+    (let [or-cfg (deepseek/resolve-provider-config {} {"OPENROUTER_API_KEY" "sk-or-test"})
+          ds-cfg (deepseek/resolve-provider-config {} {"DEEPSEEK_API_KEY" "sk-ds-test"})
+          exp-cfg (deepseek/resolve-provider-config {:model "openrouter/free"} {"OPENROUTER_API_KEY" "sk-or-test" "DEEPSEEK_API_KEY" "sk-ds-test"})
+          or-json (json/write-str
+                    {"model" "openrouter/free"
+                     "choices" [{"message" {"content" "{:ok? true}"
+                                            "reasoning" "OpenRouter chain of thought"}}]
+                     "usage" {"prompt_tokens" 100 "completion_tokens" 50 "cost" 0.0}})
+          parsed (deepseek/parse-http-response 200 or-json)]
+      (is (= deepseek/openrouter-endpoint (:endpoint or-cfg)))
+      (is (= deepseek/openrouter-free-model (:model or-cfg)))
+      (is (true? (:openrouter? or-cfg)))
+      (is (= "sk-or-test" (:api-key or-cfg)))
+      (is (= deepseek/default-endpoint (:endpoint ds-cfg)))
+      (is (= deepseek/default-model (:model ds-cfg)))
+      (is (false? (:openrouter? ds-cfg)))
+      (is (= deepseek/openrouter-endpoint (:endpoint exp-cfg)))
+      (is (= "sk-or-test" (:api-key exp-cfg)))
+      (is (true? (:ok? parsed)))
+      (is (true? (:reasoning-present? parsed)))
+      (is (= 0.0 (:cost parsed))))))

@@ -9,6 +9,7 @@
             [clojure.pprint :as pp]
             [clojure.spec.alpha :as s]
             [clojure.string :as string]
+            [aethel.deepseek :as deepseek]
             [aethel.odoyle :as odoyle]
             [aethel.runtime :as runtime]))
 
@@ -209,11 +210,15 @@
   :args (s/cat :opts (s/? (s/nilable map?)))
   :ret any?)
 (defn- default-llm-client
-  "Returns either an injected :llm-client or live DeepSeek deepseek-flash client."
+  "Returns either an injected :llm-client or a live OpenAI-compatible client
+  (DeepSeek deepseek-flash by default, or OpenRouter / custom endpoint via opts or env)."
   ([] (default-llm-client nil))
   ([opts]
    (or (:llm-client opts)
-       (runtime/make-deepseek-client {:model (or (:model opts) "deepseek-flash")}))))
+       (let [client-opts (cond-> {}
+                           (:endpoint opts) (assoc :endpoint (:endpoint opts))
+                           (:model opts) (assoc :model (:model opts)))]
+         (runtime/make-deepseek-client client-opts)))))
 
 (s/fdef start-session!
   :args (s/cat :opts map?)
@@ -222,7 +227,7 @@
   "Starts a brand-new interactive play session, writes initial .edn state and
   .md audit dump, and returns {:ok? true :turn 0 :channel-a ... :paths ...}.
   Refuses to overwrite an existing session unless :force? true is passed."
-  [{:keys [dir session-name seed llm-client critic-enabled? force?]
+  [{:keys [dir session-name seed llm-client critic-enabled? force? endpoint model]
     :or {dir "playtests" critic-enabled? true force? false}}]
   (let [actual-seed (long (or seed (mod (System/currentTimeMillis) 100000)))
         paths (session-paths dir session-name)
@@ -232,7 +237,12 @@
        :error :session-already-exists
        :detail (str "Session '" (:slug paths) "' already exists at " (:edn-path paths)
                     " — choose a fresh session name or pass --force to overwrite.")}
-      (let [client (default-llm-client {:llm-client llm-client})
+      (let [client (default-llm-client {:llm-client llm-client :endpoint endpoint :model model})
+            eff-model (or model (System/getenv "AETHEL_LLM_MODEL")
+                          (if (and (nil? (System/getenv "DEEPSEEK_API_KEY"))
+                                   (some? (System/getenv "OPENROUTER_API_KEY")))
+                            deepseek/openrouter-free-model
+                            deepseek/default-model))
             s0 (runtime/new-session {:world-seed actual-seed
                                      :llm-client client
                                      :critic-enabled? critic-enabled?})
@@ -242,7 +252,7 @@
           (let [open-prose (:channel-a open-res)
                 open-b (:channel-b open-res)
                 header (str "# Aethel RPG Engine v2 — Interactive Live Playtest (`" (:slug paths) "`)\n\n"
-                            "- **Model:** DeepSeek-V4.1-Flash-1017 (`deepseek-flash`)\n"
+                            "- **Model:** `" eff-model "`\n"
                             "- **World Seed:** `" actual-seed "`\n"
                             "- **Mode:** Live Human / Interactive Turn-by-Turn (Channel A only on screen; Channel B logged silently)\n")
                 saved {:session-name (:slug paths)
@@ -270,7 +280,7 @@
   "Loads an existing session from disk, executes ONE live turn for player-input,
   updates .edn state and appends full Channel A + Channel B trace to .md, and
   returns {:ok? true :turn N :channel-a ... :paths ...}."
-  [{:keys [dir session-name player-input llm-client critic-enabled?]
+  [{:keys [dir session-name player-input llm-client critic-enabled? endpoint model]
     :or {dir "playtests" critic-enabled? true}}]
   (let [paths (session-paths dir session-name)
         edn-file (io/file (:edn-path paths))]
@@ -283,7 +293,7 @@
 
       :else
       (let [saved (edn/read-string (slurp edn-file))
-            client (default-llm-client {:llm-client llm-client})
+            client (default-llm-client {:llm-client llm-client :endpoint endpoint :model model})
             sess (runtime/edn-data->session (:session saved)
                                             {:llm-client client
                                              :critic-enabled? critic-enabled?})
@@ -363,26 +373,40 @@
   :args (s/cat :args (s/coll-of string?) :default-dir (s/? ::dir))
   :ret map?)
 (defn ^:pure parse-cli-args
-  "Purely parses CLI arguments supporting optional `--dir <path>` and `--force` flags."
+  "Purely parses CLI arguments supporting optional `--dir <path>`, `--force`,
+  `--endpoint <url>`, `--model <id>`, and `--openrouter-free` flags."
   ([args] (parse-cli-args args "playtests"))
   ([args default-dir]
    (loop [xs (vec args)
           dir default-dir
           force? false
+          endpoint nil
+          model nil
           rest-args []]
      (if (empty? xs)
        (cond-> {:dir dir :cmd (first rest-args) :rest (vec (next rest-args))}
-         force? (assoc :force? true))
+         force? (assoc :force? true)
+         endpoint (assoc :endpoint endpoint)
+         model (assoc :model model))
        (let [head (first xs)]
          (cond
            (and (= head "--dir") (second xs))
-           (recur (subvec xs 2) (second xs) force? rest-args)
+           (recur (subvec xs 2) (second xs) force? endpoint model rest-args)
 
            (= head "--force")
-           (recur (subvec xs 1) dir true rest-args)
+           (recur (subvec xs 1) dir true endpoint model rest-args)
+
+           (and (= head "--endpoint") (second xs))
+           (recur (subvec xs 2) dir force? (second xs) model rest-args)
+
+           (and (= head "--model") (second xs))
+           (recur (subvec xs 2) dir force? endpoint (second xs) rest-args)
+
+           (= head "--openrouter-free")
+           (recur (subvec xs 1) dir force? deepseek/openrouter-endpoint deepseek/openrouter-free-model rest-args)
 
            :else
-           (recur (subvec xs 1) dir force? (conj rest-args head))))))))
+           (recur (subvec xs 1) dir force? endpoint model (conj rest-args head))))))))
 
 (s/fdef print-usage
   :args (s/cat)
@@ -391,8 +415,8 @@
   "Prints concise CLI usage for `clojure -M:play`."
   []
   (println "Usage:")
-  (println "  clojure -M:play [--force] new <session-name> [seed] Start a fresh session (prints ONLY Channel A)")
-  (println "  clojure -M:play step <session-name> <player input>  Play 1 turn (or pass --stdin; prints ONLY Channel A)")
+  (println "  clojure -M:play [--openrouter-free|--endpoint URL --model ID] [--force] new <session-name> [seed]")
+  (println "  clojure -M:play [--openrouter-free|--endpoint URL --model ID] step <session-name> <player input>")
   (println "  clojure -M:play transcript <session-name>           Review your Channel A story transcript")
   (println "  clojure -M:play audit <session-name>                Developer audit summary & .md dump path")
   nil)
@@ -404,7 +428,7 @@
   "Interactive turn-by-turn CLI entry point for Aethel RPG Engine v2."
   [& args]
   (let [env-dir (or (System/getenv "AETHEL_PLAYTEST_DIR") "playtests")
-        {:keys [dir cmd rest force?]} (parse-cli-args (vec args) env-dir)]
+        {:keys [dir cmd rest force? endpoint model]} (parse-cli-args (vec args) env-dir)]
     (case cmd
       "new"
       (let [sname (first rest)
@@ -413,7 +437,8 @@
                    (Long/parseLong seed-arg))]
         (if (string/blank? (or sname ""))
           (do (print-usage) (System/exit 1))
-          (let [res (start-session! {:dir dir :session-name sname :seed seed :force? (boolean force?)})]
+          (let [res (start-session! {:dir dir :session-name sname :seed seed
+                                     :force? (boolean force?) :endpoint endpoint :model model})]
             (if (:ok? res)
               (do (println (:channel-a res))
                   (System/exit 0))
@@ -431,7 +456,8 @@
                            (string/join " " raw-tail))]
         (if (or (string/blank? (or sname "")) (string/blank? player-input))
           (do (print-usage) (System/exit 1))
-          (let [res (step-session! {:dir dir :session-name sname :player-input player-input})]
+          (let [res (step-session! {:dir dir :session-name sname :player-input player-input
+                                    :endpoint endpoint :model model})]
             (if (:ok? res)
               (do (println (:channel-a res))
                   (System/exit 0))

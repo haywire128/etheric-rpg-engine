@@ -18,6 +18,14 @@
   "Live DeepSeek API model ID serving DeepSeek-V4.1-Flash-1017."
   "deepseek-flash")
 
+(def openrouter-endpoint
+  "OpenRouter OpenAI-compatible chat completions endpoint."
+  "https://openrouter.ai/api/v1/chat/completions")
+
+(def openrouter-free-model
+  "OpenRouter free-tier auto-router model ID."
+  "openrouter/free")
+
 (def min-reasoning-max-tokens
   "Minimum completion token budget ensuring reasoning_content never starves content."
   8192)
@@ -78,11 +86,15 @@
   :args (s/cat :usage (s/nilable map?))
   :ret double?)
 (defn- ^:pure estimate-usage-cost
-  "Computes an approximate USD cost estimate from prompt and completion token counts."
+  "Computes an approximate USD cost estimate from prompt/completion tokens or
+  provider-reported numeric cost (e.g. OpenRouter free router returning 0.0)."
   [usage]
-  (let [pt (long (or (get usage "prompt_tokens") 0))
-        ct (long (or (get usage "completion_tokens") 0))]
-    (+ (* pt 0.00000028) (* ct 0.00000042))))
+  (let [reported (get usage "cost")]
+    (if (and (number? reported) (Double/isFinite (double reported)) (>= (double reported) 0.0))
+      (double reported)
+      (let [pt (long (or (get usage "prompt_tokens") 0))
+            ct (long (or (get usage "completion_tokens") 0))]
+        (+ (* pt 0.00000028) (* ct 0.00000042))))))
 
 (s/fdef parse-http-response
   :args (s/cat :status integer? :body-str (s/nilable string?))
@@ -126,7 +138,7 @@
       :else
       (let [msg (get-in parsed ["choices" 0 "message"])
             content (get msg "content")
-            reasoning (get msg "reasoning_content")
+            reasoning (or (get msg "reasoning_content") (get msg "reasoning"))
             usage (get parsed "usage")
             model (get parsed "model")]
         (if (and (string? content) (not (string/blank? content)))
@@ -160,43 +172,99 @@
        (contains? #{:rate-limited :server-error :request-timeout :network-error :empty-content}
                   (:error res))))
 
-(s/fdef resolve-api-key
-  :args (s/cat :opts ::client-opts)
+(s/fdef non-blank-opt
+  :args (s/cat :v any?)
   :ret (s/nilable string?))
-(defn- resolve-api-key
-  "Resolves the DeepSeek Bearer key from explicit opts or DEEPSEEK_API_KEY env var."
-  [opts]
-  (let [k (or (:api-key opts) (System/getenv "DEEPSEEK_API_KEY"))]
-    (when (and (string? k) (not (string/blank? k)))
-      (string/trim k))))
+(defn- ^:pure non-blank-opt
+  "Returns trimmed string when v is a non-blank string, else nil."
+  [v]
+  (when (and (string? v) (not (string/blank? v)))
+    (string/trim v)))
+
+(s/fdef resolve-provider-config
+  :args (s/cat :opts ::client-opts :env-map (s/nilable map?))
+  :ret map?)
+(defn ^:pure resolve-provider-config
+  "Purely resolves {:endpoint :model :api-key :openrouter?} from explicit opts
+  and environment variables, auto-selecting OpenRouter free router when
+  OPENROUTER_API_KEY is present without DEEPSEEK_API_KEY or when explicitly requested."
+  [opts env-map]
+  (let [env (or env-map {})
+        opt-ep (non-blank-opt (:endpoint opts))
+        env-ep (non-blank-opt (get env "AETHEL_LLM_ENDPOINT"))
+        opt-model (non-blank-opt (:model opts))
+        env-model (non-blank-opt (get env "AETHEL_LLM_MODEL"))
+        ds-key (non-blank-opt (get env "DEEPSEEK_API_KEY"))
+        or-key (non-blank-opt (get env "OPENROUTER_API_KEY"))
+        llm-key (non-blank-opt (get env "AETHEL_LLM_API_KEY"))
+        opt-key (non-blank-opt (:api-key opts))
+        explicit-or-model? (and opt-model (string/starts-with? opt-model "openrouter/"))
+        auto-openrouter? (boolean (or explicit-or-model?
+                                      (and (nil? opt-ep) (nil? env-ep)
+                                           (nil? ds-key) (some? or-key))))
+        endpoint (or opt-ep
+                     env-ep
+                     (if auto-openrouter? openrouter-endpoint default-endpoint))
+        openrouter? (boolean (string/includes? (string/lower-case endpoint) "openrouter.ai"))
+        model (or opt-model
+                  env-model
+                  (if openrouter? openrouter-free-model default-model))
+        api-key (or opt-key
+                    llm-key
+                    (if openrouter? (or or-key ds-key) (or ds-key or-key)))]
+    {:endpoint endpoint
+     :model model
+     :api-key api-key
+     :openrouter? openrouter?}))
+
+(s/fdef system-env-map
+  :args (s/cat)
+  :ret map?)
+(defn- system-env-map
+  "Reads relevant LLM provider env vars into a plain map."
+  []
+  {"AETHEL_LLM_ENDPOINT" (System/getenv "AETHEL_LLM_ENDPOINT")
+   "AETHEL_LLM_MODEL" (System/getenv "AETHEL_LLM_MODEL")
+   "AETHEL_LLM_API_KEY" (System/getenv "AETHEL_LLM_API_KEY")
+   "DEEPSEEK_API_KEY" (System/getenv "DEEPSEEK_API_KEY")
+   "OPENROUTER_API_KEY" (System/getenv "OPENROUTER_API_KEY")})
 
 (s/fdef request-completion
   :args (s/cat :req-map ::request-map :opts (s/? ::client-opts))
   :ret ::completion-result)
 (defn request-completion
-  "Executes a DeepSeek chat completions HTTP POST request with bounded retry on
-  transient 429/5xx/network errors. Never includes API credentials in results."
+  "Executes an OpenAI-compatible chat completions HTTP POST request (DeepSeek or
+  OpenRouter) with bounded exponential-backoff retry on transient 408/429/5xx/network
+  errors. Never includes API credentials in results."
   ([req-map] (request-completion req-map nil))
   ([req-map opts]
-   (let [api-key (resolve-api-key opts)]
+   (let [cfg (resolve-provider-config opts (if (contains? opts :api-key) {} (system-env-map)))
+         api-key (:api-key cfg)]
      (if-not api-key
        {:ok? false
         :content nil
         :cost 0.0
         :error :missing-api-key
-        :detail "DEEPSEEK_API_KEY not provided in opts or environment"}
-       (let [endpoint (or (:endpoint opts) default-endpoint)
+        :detail "API key not provided in opts or environment (DEEPSEEK_API_KEY / OPENROUTER_API_KEY / AETHEL_LLM_API_KEY)"}
+       (let [endpoint (:endpoint cfg)
+             eff-opts (assoc (or opts {}) :endpoint endpoint :model (:model cfg))
              timeout-ms (long (or (:timeout-ms opts) default-timeout-ms))
              max-retries (long (or (:max-retries opts) default-max-http-retries))
-             payload-json (json/write-str (build-http-body req-map opts))
+             payload-json (json/write-str (build-http-body req-map eff-opts))
              client (-> (HttpClient/newBuilder)
                         (.connectTimeout (Duration/ofMillis (min timeout-ms 15000)))
                         (.build))
-             http-req (-> (HttpRequest/newBuilder)
-                          (.uri (URI/create endpoint))
-                          (.timeout (Duration/ofMillis timeout-ms))
-                          (.header "Content-Type" "application/json")
-                          (.header "Authorization" (str "Bearer " api-key))
+             req-b (-> (HttpRequest/newBuilder)
+                       (.uri (URI/create endpoint))
+                       (.timeout (Duration/ofMillis timeout-ms))
+                       (.header "Content-Type" "application/json")
+                       (.header "Authorization" (str "Bearer " api-key)))
+             req-b (if (:openrouter? cfg)
+                     (-> req-b
+                         (.header "HTTP-Referer" "https://github.com/haywire128/etheric-rpg-engine")
+                         (.header "X-Title" "Aethel RPG Engine"))
+                     req-b)
+             http-req (-> req-b
                           (.POST (HttpRequest$BodyPublishers/ofString payload-json))
                           (.build))]
          (loop [attempt 1]
