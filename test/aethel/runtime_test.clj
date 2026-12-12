@@ -962,4 +962,85 @@
           res (runtime/step-turn! sess "I lean over the marble rail and look down.")]
       (is (true? (:ok? res)))
       (is (= 2 (:attempts (:channel-b res))))
-      (is (not (clojure.string/includes? (:channel-a res) "* * *"))))))
+      (is (not (clojure.string/includes? (:channel-a res) "* * *")))))
+  (testing "Outward :world-ripples + :naming-cue feed :simula-weaver, given-name collisions are blocked, and :item/descriptor items project cleanly without leaking into :present"
+    (let [w0 (world/new-world
+               {:epoch-min 420
+                :world-seed 888
+                :seed-facts [[:loc/drydock :entity/descriptor "Drydock Foundry"]
+                             [:loc/drydock :locale/materialized? true]
+                             [:player :player/location :loc/drydock]
+                             [:player :player/station :merchant]
+                             [:player :player/background "master tinkerer who founded the Drydock Foundry-School"]
+                             [:tech/brass-governor :tech/status :adopted-across-harbor]
+                             [:npc/corvin :entity/name "Corvin Ashe"]
+                             [:npc/corvin :entity/descriptor "a soot-smudged bellfounder"]
+                             [:npc/corvin :entity/location :loc/drydock]
+                             [:npc/corvin :entity/status :alive]
+                             [:item/heel-of-bread :item/descriptor "a dry heel of rye bread"]
+                             [:item/heel-of-bread :entity/location :loc/drydock]
+                             [:item/heel-of-bread :entity/status :alive]]})
+          w1 (:world (world/propose-transition
+                       w0
+                       {:dt-minutes 60
+                        :set-focus :arc/gear-standardization
+                        :record-beat {:summary "Standardized brass fuse-pins spread to upriver foundries."
+                                      :witnesses #{:player}
+                                      :publicity :realm
+                                      :arc :arc/gear-standardization}}))
+          od1 (odoyle/world->session w1)
+          pkt (runtime/build-narrator-scene-packet od1 w1)
+          ripples (runtime/world-ripples-summary w1)
+          loc-items (runtime/locale-available-items w1)
+          dup-errs (runtime/duplicate-given-name-violations
+                     ["Corvin Ashe"]
+                     {:npcs [{:id :npc/bask :name "Corvin Bask" :descriptor "a caravan drover"}]})
+          seen-ctx (atom nil)
+          sim-calls (atom 0)
+          mock-client
+          (llm/make-mock-llm
+            (fn [req]
+              (when (= :simula-weaver (:role req))
+                (reset! seen-ctx (clojure.edn/read-string (:user-payload req)))
+                (let [n (swap! sim-calls inc)]
+                  (if (= 1 n)
+                    ;; Attempt 1 collides on given name "Corvin" -> must retry!
+                    (pr-str {:id :loc/upper-gate
+                             :descriptor "Upper Caravan Gate"
+                             :traits #{:gatehouse :trade-road}
+                             :anchors ["iron weighbridge" "foundry-stamped crates"]
+                             :algebra/sig {:materia 0.4 :kinturgy 0.3 :aethel 0.3 :scale 3.0}
+                             :npcs [{:id :npc/bask :name "Corvin Bask" :descriptor "a weathered drover" :pronouns "he/him" :priorities #{:earn-coin} :companion? false}]
+                             :items []
+                             :predicate-verdicts []})
+                    (pr-str {:id :loc/upper-gate
+                             :descriptor "Upper Caravan Gate"
+                             :traits #{:gatehouse :trade-road}
+                             :anchors ["iron weighbridge" "foundry-stamped crates"]
+                             :algebra/sig {:materia 0.4 :kinturgy 0.3 :aethel 0.3 :scale 3.0}
+                             :npcs [{:id :npc/halvar :name "Daren Pell" :descriptor "a weathered drover" :pronouns "he/him" :priorities #{:earn-coin} :companion? false}]
+                             :items []
+                             :predicate-verdicts []}))))))
+          mat-res (runtime/materialize-locale-via-simula
+                    (aethel.simula/new-taxonomy {:world-seed 888})
+                    w1
+                    mock-client
+                    {:locale-id :loc/upper-gate
+                     :intent-hint "Distant caravan gate"
+                     :world-seed 888})]
+      ;; Bread stays out of :present (actors) and shows cleanly in :locale-items!
+      (is (= 1 (count (:present pkt))))
+      (is (not-any? #(= "an unfamiliar figure" (:display %)) (:present pkt)))
+      (is (= [{:id :item/heel-of-bread :holder :loc/drydock :descriptor "a dry heel of rye bread"}]
+             loc-items))
+      ;; World ripples capture current station, layered arcs, realm beats, and macro shifts!
+      (is (= :merchant (:current-station ripples)))
+      (is (= :arc/gear-standardization (:foreground-focus ripples)))
+      (is (= :realm (:publicity (first (:ripples ripples)))))
+      (is (= {:tech/status :adopted-across-harbor} (get-in ripples [:macro-shifts :tech/brass-governor])))
+      ;; Given-name collision blocked & retried cleanly, and :world-ripples + :naming-cue reached Simula!
+      (is (= 1 (count dup-errs)))
+      (is (true? (:ok? mat-res)))
+      (is (= 2 @sim-calls))
+      (is (string? (:naming-cue @seen-ctx)))
+      (is (= :realm (get-in @seen-ctx [:world-ripples :ripples 0 :publicity]))))))

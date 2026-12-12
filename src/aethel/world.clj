@@ -60,7 +60,7 @@
 
 (def valid-publicities
   "Allowed beat publicity classifications."
-  #{:secret :local :regional})
+  #{:secret :local :regional :realm})
 
 (def time-of-day-targets
   "Canonical target minute-of-day for :advance-to-time-of-day jumps, aligned
@@ -949,6 +949,22 @@
                  :overdue-min (- epoch-min (:commitment/due-epoch-min attrs))})
               ordered)))))
 
+(s/fdef item-entity?
+  :args (s/cat :eid ::eid :attrs map?)
+  :ret boolean?)
+
+(defn ^:pure item-entity?
+  "Returns true when [eid attrs] represents an inanimate item rather than a
+  living actor, preventing room items or :item/descriptor facts from ever
+  being projected as living people in :present or NPC frictions."
+  [eid attrs]
+  (boolean
+    (or (and (keyword? eid) (= "item" (namespace eid)))
+        (contains? attrs :item/holder)
+        (contains? attrs :item/spec)
+        (contains? attrs :item/descriptor)
+        (contains? attrs :item/equipped?))))
+
 (s/fdef detect-npc-frictions
   :args (s/cat :world ::world :loc-eid ::eid)
   :ret ::npc-frictions)
@@ -963,6 +979,7 @@
         present-npcs (->> facts
                           (filter (fn [[eid attrs]]
                                     (and (not= eid :player)
+                                         (not (item-entity? eid attrs))
                                          (= loc-eid (:entity/location attrs))
                                          (not= :dead (:entity/status attrs))
                                          (not= :destroyed (:entity/status attrs)))))
@@ -1219,7 +1236,7 @@
 
       (and beat (not (contains? valid-publicities pub)))
       (conj {:kind :invalid-beat-publicity
-             :reason "Beat publicity must be :secret, :local, or :regional"})
+             :reason "Beat publicity must be :secret, :local, :regional, or :realm"})
 
       (and rd
            (not (and (sequential? entries)
@@ -1448,7 +1465,8 @@
                                bmin (:beat/epoch-min attrs)]
                            (if (and (integer? bmin)
                                     (or (and (= :local pub) (>= (- epoch-min bmin) 60))
-                                        (and (= :regional pub) (>= (- epoch-min bmin) 30))))
+                                        (and (= :regional pub) (>= (- epoch-min bmin) 30))
+                                        (and (= :realm pub) (>= (- epoch-min bmin) 15))))
                              (conj acc bid)
                              acc)))
                        []
@@ -1503,15 +1521,57 @@
              w1)
         w3 (if (contains? delta :set-focus)
              (if-let [focus (:set-focus delta)]
-               (assert-fact w2 :player :player/foreground-focus focus)
+               (let [prev-focus (get-in w2 [:facts :player :player/foreground-focus])
+                     w-prev (if (and (keyword? prev-focus)
+                                     (not= prev-focus focus)
+                                     (not= :dormant (get-in w2 [:facts prev-focus :arc/state])))
+                              (assert-fact w2 prev-focus :arc/state :active)
+                              w2)
+                     w-new (if (and (keyword? focus)
+                                    (not= :dormant (get-in w-prev [:facts focus :arc/state])))
+                             (let [cur-mom (long (or (get-in w-prev [:facts focus :arc/momentum]) 0))]
+                               (-> w-prev
+                                   (assert-fact focus :arc/state :active)
+                                   (assert-fact focus :arc/momentum (inc cur-mom))))
+                             w-prev)]
+                 (assert-fact w-new :player :player/foreground-focus focus))
                (retract-fact w2 :player :player/foreground-focus))
              w2)
+        w3b (if-let [st (:set-station delta)]
+              (cond
+                (keyword? st) (assert-fact w3 :player :player/station st)
+                (and (string? st) (not (string/blank? st)))
+                (assert-fact w3 :player :player/background (string/trim st))
+                (map? st)
+                (cond-> w3
+                  (keyword? (:rank st)) (assert-fact :player :player/station (:rank st))
+                  (keyword? (:station st)) (assert-fact :player :player/station (:station st))
+                  (and (string? (:background st)) (not (string/blank? (:background st))))
+                  (assert-fact :player :player/background (string/trim (:background st)))
+                  (and (string? (:label st)) (not (string/blank? (:label st))))
+                  (assert-fact :player :player/background (string/trim (:label st))))
+                :else w3)
+              w3)
+        w3c (if-let [prom (:promote-companion delta)]
+              (let [cids (if (coll? prom) prom [prom])
+                    ploc (get-in w3b [:facts :player :player/location])]
+                (reduce (fn [acc cid]
+                          (if (valid-eid? cid)
+                            (let [cur (get-in acc [:facts cid])]
+                              (cond-> (assert-fact acc cid :companion/status :present)
+                                (nil? (:entity/status cur)) (assert-fact cid :entity/status :alive)
+                                (and (some? ploc) (nil? (:entity/location cur)))
+                                (assert-fact cid :entity/location ploc)))
+                            acc))
+                        w3b
+                        cids))
+              w3b)
         w4 (if-let [sup (:suppress-locale-tag delta)]
-             (let [loc (if (map? sup) (:locale sup) (get-in w3 [:facts :player :player/location]))
+             (let [loc (if (map? sup) (:locale sup) (get-in w3c [:facts :player :player/location]))
                    tag (qualify-tag (if (map? sup) (:tag sup) sup))
-                   cur (or (get-in w3 [:facts loc :locale/suppressed-tags]) #{})]
-               (assert-fact w3 loc :locale/suppressed-tags (conj cur tag)))
-             w3)
+                   cur (or (get-in w3c [:facts loc :locale/suppressed-tags]) #{})]
+               (assert-fact w3c loc :locale/suppressed-tags (conj cur tag)))
+             w3c)
         w5 (if-let [fric (:npc-friction delta)]
              (let [entries (if (map? fric) [fric] fric)]
                (reduce (fn [acc {:keys [npc reason priority intent]}]
@@ -1733,6 +1793,7 @@
   (->> (:facts world)
        (filter (fn [[eid attrs]]
                  (and (not= eid :player)
+                      (not (item-entity? eid attrs))
                       (= loc-eid (:entity/location attrs))
                       (not= :destroyed (:entity/status attrs)))))
        (sort-by (fn [[eid _]] (eid-sort-key eid)))

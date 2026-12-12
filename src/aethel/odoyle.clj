@@ -251,6 +251,7 @@
                           (o/query-all session ::known-actor-names))
         present (->> (o/query-all session ::present-actors)
                      (remove #(contains? destroyed-set (:eid %)))
+                     (remove #(world/item-entity? (:eid %) (get-in w [:facts (:eid %)] {})))
                      (sort-by #(sort-key (:eid %)))
                      (mapv (fn [{:keys [eid descriptor]}]
                              (let [kn (get known-names eid)]

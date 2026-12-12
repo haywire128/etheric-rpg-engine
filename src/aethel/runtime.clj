@@ -148,10 +148,10 @@
        "  - :station -> Never dictate the player's past (respect amnesia & authorship). Present contrasting emblems of status, craft, authority, or exile spanning the FULL social spectrum (destitute, artisan/guild, merchant/scholar, high nobility/royalty), letting what the player claims, wears, inspects, or deflects reveal {:rank :noble|:gentry|:merchant|:commoner|:destitute|:custom :label \"vivid open background\" :exiled? bool :must-satisfy #{...} :must-forbid #{...}}."
        "  - :inventory -> Under rising pressure, place 2-3 contrasting small portable keepsakes unclaimed within reach—whatever the player claims is genuinely theirs (small portable objects [{:id :item/slug :label \"...\"}] only, never taken away by an NPC)."
        "  - :companion -> An embodied living person or creature (never a disembodied voice) offers a real crossing choice (company vs solitude). Emit :offered-axes [:companion]; capture {:name \"RealName\" :role :confidant|:ally|:kin|:retainer :pronouns \"...\"} or :none only after they respond. Never name a character in prose before they speak their name aloud."
-       "  - :aptitudes & :boons (2-STAGE RISING ORDEAL): Build a gripping surreal obstacle with real resistance and stakes across 2+ turns so how the player confronts, outmaneuvers, endures, or subtly dominates it reveals :aptitudes {:skill {:level 1..5 :affinity :kinturgy|:materia|:aethel}} (use levels 4-5 boldly for effortless or apex mastery!)."
-       "  At the ordeal's crest, offer an unmistakable uncanny gift as a CONCRETE, TESTABLE capability felt in action—not a vague tingle. Match power ambitiously to the player's bearing across :tier :minor | :major | :mythic | :op and :hidden? true|false: [{:id :boon/slug :label \"short name\" :capability \"concrete physical/mental/social effect + tell\" :trigger-tags #{:specific-situational-tags} :domain :materia|:kinturgy|:aethel :dice-delta 2..5 :sensory \"distinct manifestation cue\" :tier :minor|:major|:mythic|:op :hidden? bool}]. Use 1-3 specific situational :trigger-tags (never ubiquitous materials like :stone, :timber, :iron, :indoor). If refused, decline cleanly."
+       "  - :aptitudes & :boons (2-STAGE RISING ORDEAL): Build a gripping surreal obstacle with real resistance and stakes across 2+ turns so how the player confronts, outmaneuvers, endures, or subtly dominates it reveals :aptitudes {:skill {:level 1..5 :affinity :kinturgy|:materia|:aethel}}."
+       "  At the ordeal's crest, offer an unmistakable uncanny gift as a CONCRETE, TESTABLE capability felt in action—not a vague tingle. Match scale honestly to the player's bearing: aspiring learners/artisans start in :minor|:major (aptitudes 1-3, room to grow); reserve :mythic|:op (aptitudes 4-5) for genuinely extraordinary, uncanny, or apex hidden mastery: [{:id :boon/slug :label \"short name\" :capability \"concrete physical/mental/social effect + tell\" :trigger-tags #{:specific-situational-tags} :domain :materia|:kinturgy|:aethel :dice-delta 2..5 :sensory \"distinct manifestation cue\" :tier :minor|:major|:mythic|:op :hidden? bool}]. Use 1-3 specific situational :trigger-tags (never ubiquitous materials like :stone, :timber, :iron, :indoor). If refused, decline cleanly."
        "ZERO NAGGING & DYNAMIC VICTORY: If the player deflects or declines an :offered facet, emit it in :declined-axes immediately and move on. Stay in-dream (:pacing :linger|:advance) until all facets are :captured or :declined and the player actively overcomes the central ordeal—then emit :pacing :break, :wake-now true, :dream-outcome :beaten, and :resolution-manner (or :forced-awake if they tear themselves awake early)."
-       "LITERARY CRAFT: 2 crisp, vivid 2nd-person paragraphs separated by \\n\\n (~90-135 words), rich direct quoted dialogue (\"...\"), fresh imagery every turn (check :recent-prose & :avoid-echoes), never ending on a disembodied narrator question."
+       "LITERARY CRAFT: 2 crisp, vivid 2nd-person paragraphs separated by \\n\\n (~90-135 words), rich direct quoted dialogue (\"...\"), fresh imagery every turn (check :recent-prose & :avoid-echoes), honor :naming-cue for fresh character names, never ending on a disembodied narrator question."
        "Output STRICT EDN ONLY:"
        "{:extractions [] :offered-axes [] :declined-axes [] :pacing :linger :wake-now false :dream-outcome :pending :resolution-manner nil :scene-label \"short evocative place\" :dream-thread \"1-2 sentence continuity\" :new-motifs [\"short sensory phrase\"] :prose \"Paragraph 1...\\n\\nParagraph 2...\"}"])
     :output-spec ::rt-dream-output
@@ -164,14 +164,15 @@
       "\n"
       ["ROLE: :simula-weaver — Ambitious World-Architect & JIT Entity Instantiator for Aethel."
        "MISSION: Build unforgettable, deeply lived-in waking locales, institutions, and memorable NPCs across the FULL imaginative and social spectrum—from vaulted royal wings, sunlit cloisters, and thunderous guild forges to crowded spice markets, sea-cliffs, and rough tenements. Commit boldly to the grandeur OR grit entailed by :resolved-seeds and :seed/entailments; never flatten high station or vivid ambition into a generic garret!"
-       "Input includes :mode, :complexification-level (1..5), :seed/entailments {:must-satisfy :must-forbid}, :resolved-seeds, :active-predicates, :existing-names, :existing-npcs, :existing-descriptors, :sibling-trait-sets, and :intent-hint."
+       "Input includes :mode, :complexification-level (1..5), :seed/entailments {:must-satisfy :must-forbid}, :resolved-seeds, :world-ripples, :naming-cue, :active-predicates, :existing-names, :existing-npcs, :existing-descriptors, :sibling-trait-sets, and :intent-hint."
        "LAWS OF WORLD COHERENCE:"
        "1. ENTAILMENT FIDELITY (Inv #9): Every tag in :must-satisfy MUST appear in :traits; ZERO tags in :must-forbid may appear in :traits."
-       "2. DREAM-TO-REALITY CONTRAST (when :dream-scene-to-contrast is present): Invent a grounded everyday locale :id (never :loc/waking-room) that satisfies the player's true station and :seed/entailments in starkly ordinary, quiet, dry waking reality—contrasting cleanly AWAY from the surreal dream's disaster set-pieces. Ground keepsakes as mundane objects; NEVER materialize a dream boon/spark/ember as a physical item."
-       "3. COMPANION INTEGRITY (Inv #2): If :companion is :none, spawn ZERO companion NPCs (:companion? true). If :companion is a map {:name N :role R :pronouns P}, include an embodied living person/creature with :companion? true and matching :pronouns P (use a culturally grounded personal :name masked behind a durable physical :descriptor until spoken aloud)."
-       "4. CAST DISTINCTNESS (Inv #14): Never reuse any full name or given name in :existing-names. Inspect :existing-npcs and :existing-descriptors: give every new NPC a genuinely distinct occupation/role, personality drive, and durable silhouette (build, hair, garments, scars—never transient postures or held props, and never cloning an existing NPC's trade or signature garment)."
-       "5. ACTIVE-PREDICATE BINDING (Inv #11): Evaluate every predicate in :active-predicates honestly in :predicate-verdicts [{:predicate kw :holds? bool :derive-from-tag kw-or-nil :reason \"...\"}]."
-       "6. CONSERVATION & ANCHORS: Give :algebra/sig strictly positive floats summing to 1.0 (:materia :kinturgy :aethel) and :scale in [1.0, 10.0]. Supply 2-4 grounded sensory :anchors. Mark :holder :player ONLY for waking keepsakes in :resolved-seeds :inventory; room/shop/palace items belong to :npc/slug or :loc/slug."
+       "2. OUTWARD WORLD RIPPLES: When :world-ripples is present, let the player's current station, layered active arcs, macro shifts, and :regional/:realm ripples visibly shape this locale's trade, architecture, rumors, and NPC attitudes so distant places feel genuinely altered by player agency."
+       "3. DREAM-TO-REALITY CONTRAST (when :dream-scene-to-contrast is present): Invent a grounded everyday locale :id (never :loc/waking-room) that satisfies the player's true station and :seed/entailments in starkly ordinary, quiet, dry waking reality—contrasting cleanly AWAY from the surreal dream's disaster set-pieces. Ground keepsakes as mundane objects; NEVER materialize a dream boon/spark/ember as a physical item."
+       "4. COMPANION INTEGRITY (Inv #2): If :companion is :none, spawn ZERO companion NPCs (:companion? true). If :companion is a map {:name N :role R :pronouns P}, include an embodied living person/creature with :companion? true and matching :pronouns P (use a culturally grounded personal :name masked behind a durable physical :descriptor until spoken aloud)."
+       "5. CAST DISTINCTNESS (Inv #14): Honor :naming-cue and NEVER reuse any full name OR given/first name in :existing-names (nor duplicate a given name between two NPCs in this locale). Inspect :existing-npcs and :existing-descriptors: give every new NPC a genuinely distinct occupation/role, personality drive, and durable silhouette (build, hair, garments, scars—never transient postures or held props, and never cloning an existing NPC's trade or signature garment)."
+       "6. ACTIVE-PREDICATE BINDING (Inv #11): Evaluate every predicate in :active-predicates honestly in :predicate-verdicts [{:predicate kw :holds? bool :derive-from-tag kw-or-nil :reason \"...\"}]."
+       "7. CONSERVATION & ANCHORS: Give :algebra/sig strictly positive floats summing to 1.0 (:materia :kinturgy :aethel) and :scale in [1.0, 10.0]. Supply 2-4 grounded sensory :anchors. Mark :holder :player ONLY for waking keepsakes in :resolved-seeds :inventory; room/shop/palace items belong to :npc/slug or :loc/slug."
        "Output STRICT EDN ONLY:"
        "{:id :loc/slug :kind :locale :descriptor \"vivid grounded place\" :traits #{...} :anchors [\"...\" \"...\"]"
        " :algebra/sig {:materia 0.4 :kinturgy 0.3 :aethel 0.3 :scale 3.0}"
@@ -191,16 +192,17 @@
        "Emit concise, cleanly balanced multi-line Clojure (4-20 lines inside :code; keep summaries crisp <180 chars) using ONLY these preloaded sandbox functions:"
        "  (perceive-scene) / (query-facts) / (recall-entity ref) / (recall-arc arc-kw)"
        "  (assert-fact! eid attr val) / (retract-fact! eid attr) / (fire-rules!)"
-       "  (propose-transition! delta-map) -> optional keys: :dt-minutes (nat-int), :advance-to-time-of-day (:dawn|:morning|:noon|:afternoon|:dusk|:evening|:night), :wealth-delta (int), :posture (open kw), :bodily-state (open kw), :intent (open kw), :move-to :loc/id, :effort-resolved? bool, :introduce-npcs [:npc/id ...], :set-focus :arc/id, :rel-delta [{:target :npc/id :delta num}], :npc-friction {:npc :npc/id :reason \"...\"}, :clear-npc-friction :npc/id, :derive-tag [:child :parent], :play/scale (:intimate|:local|:regional|:realm), :record-beat {:summary \"...\" :entities [...] :witnesses #{:player ...} :publicity :secret|:local|:regional :arc :arc/id}, :transfer-item {:item :item/id :from :eid :to :eid :equip? bool}, :wield-item :item/id, :suppress-locale-tag :tag, :discover-fever? bool."
+       "  (propose-transition! delta-map) -> optional keys: :dt-minutes (nat-int), :advance-to-time-of-day (:dawn|:morning|:noon|:afternoon|:dusk|:evening|:night), :wealth-delta (int), :posture (open kw), :bodily-state (open kw), :intent (open kw), :move-to :loc/id, :effort-resolved? bool, :introduce-npcs [:npc/id ...], :set-focus :arc/id, :set-station {:rank kw :background \"...\"}, :promote-companion :npc/id, :rel-delta [{:target :npc/id :delta num}], :npc-friction {:npc :npc/id :reason \"...\"}, :clear-npc-friction :npc/id, :derive-tag [:child :parent], :play/scale (:intimate|:local|:regional|:realm), :record-beat {:summary \"...\" :entities [...] :witnesses #{:player ...} :publicity :secret|:local|:regional|:realm :arc :arc/id}, :transfer-item {:item :item/id :from :eid :to :eid :equip? bool}, :wield-item :item/id, :suppress-locale-tag :tag, :discover-fever? bool."
        "  (materialize-locale! :loc/slug {:hint \"...\" :tags #{...}}) -> Simula JIT new room + Active-Predicate Binder."
        "  (resolve-stakes {:action-kind <kw> :contested? bool :risk-level :none|:low|:moderate|:high :modifiers [int ...] :target-sig {:materia 0.4 :kinturgy 0.3 :aethel 0.3 :scale 3.0}})"
        "PRINCIPLES & INVARIANTS:"
        "1. ASYMMETRIC SCALE & TANGIBLE BOONS: Inspect :player-profile (:power-scale, :asymmetric-mastery?, :hidden-boons?, :aptitudes, :boons, :station, :background) every turn! For grounded mortals/apprentices, lean into honest craft, labor, social leverage, and hard-won growth. For apex hidden masters (:asymmetric-mastery? true / :power-scale >= 7.0), mundane obstacles yield with effortless poise—shift real dramatic stakes onto RESTRAINT, concealing overwhelming tells, sharp-eyed observers clocking mismatches, and high-stakes court/faction fallout! Whenever a boon's :capability or :trigger-tags are brushed or invoked, apply its :dice-delta (unless its :eff/boon-* is already active in :odoyle-summary :active-effects) and state the concrete physical/social manifestation in :event-summary."
-       "2. CLOCK, AGE & WEALTH CONSERVATION: Always advance realistic time (> 0). Whenever transitioning to a named time of day ('dusk', 'evening', 'next morning'), ALWAYS pass :advance-to-time-of-day so the clock never contradicts the scene. Support bold multi-day/month/year montages via :dt-minutes (1440/day, 43200/mo, 518400/yr) and honor :player-profile :age-years/:age-band honestly. Commit :wealth-delta +N/-N on every real wage, purchase, toll, or gift—never invent unbacked coin or double-debit. Transfer room/NPC items via :transfer-item; record durable milestones/promises via :record-beat and [:commit/slug :commitment/due-epoch-min (+ now delta)]."
-       "3. REALITY FIREWALL, AMNESIA & EARNED RECOVERY: Never invent pre-awakening memories or unlock amnesia. Waking NPCs were NEVER inside the dream's surreal disaster—they tended a real sickbed after finding the player collapsed in the waking world. Match :posture and :bodily-state (:fever-weak -> :fatigued -> :hale only after actual food/drink/rest) honestly. The FIRST time the player asks what happened to them while :fever-discovered? is false, have the attendant/companion tell them aloud they burned through a near-fatal fever and set :discover-fever? true (state this spoken reveal explicitly in :event-summary). If the player stays in their starting room 2+ turns, offer an inviting outward cue without forcing movement; if unnamed, let a settled companion warmly ask what to call them (and assert :identity/name + :player/known-self #{:name} when given)."
-       "4. SPATIAL, PRESENCE & THRESHOLD INTEGRITY: Reuse existing :loc/id from :known-locales with :move-to; only materialize genuinely new locations. Respect thresholds—ONLY call :move-to when :player-input actually crosses/leaves/walks in THIS turn! Whenever accompanying/invited NPCs from :other-known-npcs or the current room join the player at :loc/dest, move them with (assert-fact! :npc/id :entity/location :loc/dest) so presence is always truthful."
-       "5. EPISTEMIC LOCK, PLAYER GRAVITY & REAL FOLLY BITE: Put an NPC in :introduce-npcs ONLY when someone speaks their name aloud in dialogue THIS turn (and state that spoken intro in :event-summary); never leak unintroduced names. Give manually asserted NPCs distinct durable descriptors + explicit :entity/pronouns. Honor player agency via :set-focus :arc/slug; never hijack with dormant arcs; never stonewall direct questions twice or leave promised reveals hanging past 2 turns. Skip resolve-stakes on zero-risk chatter; whenever you DO roll, branch meaningfully on (:succeeded? s) vs (:failed? s) so Folly inflicts genuine cost, refusal, or escalation before committing positive deltas."
-       "6. Return {:transition-result r :stakes-result s :event-summary \"factual summary matching the real branch taken\"} from :code."
+       "2. CONVERGE, LAYER & RIPPLE OUTWARD: Check :world-ripples! If an initial hook isn't the player's deeper obsession, converge smoothly toward what pulls them while layering prior people, debts, and active threads into the weave (never abandoning them). Update :set-station whenever the player abdicates, earns rank/title, or transforms their life; use :promote-companion when a waking ally or tamed beast bonds to follow them. Record world-shaping breakthroughs, renown, or notoriety with :publicity :regional or :realm (and assert persistent :world/* or :realm/* facts via assert-fact!) so newly materialized distant places ripple with what the player changed."
+       "3. CLOCK, AGE & WEALTH CONSERVATION: Always advance realistic time (> 0). Whenever transitioning to a named time of day ('dusk', 'evening', 'next morning'), ALWAYS pass :advance-to-time-of-day so the clock never contradicts the scene. Support bold multi-day/month/year montages via :dt-minutes (1440/day, 43200/mo, 518400/yr) and honor :player-profile :age-years/:age-band honestly. Commit :wealth-delta +N/-N on every real wage, purchase, toll, or gift—never invent unbacked coin or double-debit. Transfer room/NPC items via :transfer-item; when an item is stowed, worn, or altered, update its :entity/descriptor via assert-fact! (always use :entity/descriptor, never :item/descriptor); record milestones/promises via :record-beat and [:commit/slug :commitment/due-epoch-min (+ now delta)]."
+       "4. REALITY FIREWALL, AMNESIA & EARNED RECOVERY: Never invent pre-awakening memories or unlock amnesia. Waking NPCs were NEVER inside the dream's surreal disaster—they tended a real sickbed after finding the player collapsed in the waking world. Match :posture and :bodily-state (:fever-weak -> :fatigued -> :hale only after actual food/drink/rest) honestly. The FIRST time the player asks what happened to them while :fever-discovered? is false, have the attendant/companion tell them aloud they burned through a near-fatal fever and set :discover-fever? true (state this spoken reveal explicitly in :event-summary). If the player stays in their starting room 2+ turns, offer an inviting outward cue without forcing movement; if unnamed, let a settled companion warmly ask what to call them (and assert :identity/name + :player/known-self #{:name} when given)."
+       "5. SPATIAL, PRESENCE & THRESHOLD INTEGRITY: Reuse existing :loc/id from :known-locales with :move-to; only materialize genuinely new locations. Respect thresholds—ONLY call :move-to when :player-input actually crosses/leaves/walks in THIS turn (and if they work in a yard or adjacent room, move them there explicitly)! Whenever accompanying/invited NPCs from :other-known-npcs or the current room join the player at :loc/dest, move them with (assert-fact! :npc/id :entity/location :loc/dest) so presence is always truthful."
+       "6. EPISTEMIC LOCK, PLAYER GRAVITY & REAL FOLLY BITE: Put an NPC in :introduce-npcs ONLY when someone speaks their name aloud in dialogue THIS turn (and state that spoken intro in :event-summary); never leak unintroduced names. Whenever you introduce a recurring named NPC manually, assert them as an entity (:entity/name, distinct durable :entity/descriptor, :entity/location, :entity/status :alive, and accurate :entity/pronouns matching any title like Mistress->she/her). Honor player agency via :set-focus :arc/slug; never hijack with dormant arcs; never stonewall direct questions twice or leave promised reveals hanging past 2 turns. Skip resolve-stakes on zero-risk chatter; whenever you DO roll, branch meaningfully on (:succeeded? s) vs (:failed? s) so Folly inflicts genuine cost, refusal, or escalation before committing positive deltas."
+       "7. Return {:transition-result r :stakes-result s :event-summary \"factual summary matching the real branch taken\"} from :code."
        "Output STRICT EDN ONLY (double-escape quotes inside :code):"
        "{:code \"(let [r (propose-transition! {:dt-minutes 10 :posture :sitting})] {:transition-result r :event-summary \\\"Sat up slowly.\\\"})\" :dt-minutes 10}"])
     :output-spec ::rt-director-output
@@ -653,6 +655,130 @@
                             occs)]
           (recur (subvec npcs 1) seen' (into errs clashes)))))))
 
+(def ^:private phonetic-naming-palettes
+  "Deterministic phonetic/cadence palettes cycled by world-seed and locale salt
+  to break cross-run LLM name monoculture without hardcoding fixed character names."
+  ["Favor fresh, grounded names opening with D-, F-, Z-, L-, or vowels (2-3 syllables, varied surname roots); AVOID overused defaults like Corin/Corvin, Sennet/Sennah, Marda/Mauda, Bram, Voss, Tamsin, Roke."
+   "Favor fresh, crisp names opening with G-, N-, P-, K-, or R- (mixing clipped 1-syllable and flowing 3-syllable cadences); AVOID overused defaults like Corin/Corvin, Sennet/Sennah, Marda/Mauda, Bram, Voss, Tamsin, Roke."
+   "Favor fresh, distinctive names opening with H-, J-, A-, O-, or W- (varied consonant endings and trade/place surnames); AVOID overused defaults like Corin/Corvin, Sennet/Sennah, Marda/Mauda, Bram, Voss, Tamsin, Roke."
+   "Favor fresh, melodic names opening with E-, I-, Y-, Q-, or B- (distinct from harsh monosyllables, varied heritage feel); AVOID overused defaults like Corin/Corvin, Sennet/Sennah, Marda/Mauda, Bram, Voss, Tamsin, Roke."
+   "Favor fresh, vivid names opening with U-, V-, T-, C-soft, or P- (distinct multi-syllable given names + memorable earthy surnames); AVOID overused defaults like Corin/Corvin, Sennet/Sennah, Marda/Mauda, Bram, Voss, Tamsin, Roke."])
+
+(s/fdef seed-phonetic-cue
+  :args (s/cat :world-seed integer? :salt (s/? integer?))
+  :ret string?)
+(defn ^:pure seed-phonetic-cue
+  "Returns a deterministic, seed-varied phonetic naming cue to break cross-run
+  LLM name convergence without prescribing a fixed name list."
+  ([world-seed] (seed-phonetic-cue world-seed 0))
+  ([world-seed salt]
+   (let [idx (int (mod (+ (Math/abs (long world-seed)) (* 3 (Math/abs (long salt))))
+                       (count phonetic-naming-palettes)))]
+     (nth phonetic-naming-palettes idx))))
+
+(s/fdef extract-given-name
+  :args (s/cat :full-name (s/nilable string?))
+  :ret (s/nilable string?))
+(defn ^:pure extract-given-name
+  "Extracts the lowercased first word (given name) from a full name string using
+  pure character iteration (zero regexes)."
+  [full-name]
+  (when (and (string? full-name) (not (string/blank? full-name)))
+    (let [trimmed (string/trim full-name)
+          first-tok (apply str (take-while #(not (Character/isWhitespace ^char %)) trimmed))]
+      (when-not (string/blank? first-tok)
+        (string/lower-case first-tok)))))
+
+(s/fdef duplicate-given-name-violations
+  :args (s/cat :existing-names (s/coll-of string?) :cand map?)
+  :ret (s/coll-of string? :kind vector?))
+(defn ^:pure duplicate-given-name-violations
+  "Detects when any NPC in cand shares a case-insensitive given/first name with
+  existing entities or another NPC in the same locale (e.g. 'Corvin Ashe' and
+  'Corvin Bask')."
+  [existing-names cand]
+  (let [existing-given (reduce (fn [m nm]
+                                 (if-let [g (extract-given-name nm)]
+                                   (assoc m g nm)
+                                   m))
+                               {}
+                               existing-names)]
+    (loop [npcs (vec (or (:npcs cand) []))
+           seen existing-given
+           errs []]
+      (if (empty? npcs)
+        errs
+        (let [npc (first npcs)
+              nm (:name npc)
+              g (extract-given-name nm)
+              clash (when g (get seen g))
+              errs' (if clash
+                      (conj errs
+                            (str "NPC '" nm "' shares given name '" g
+                                 "' with existing character '" clash
+                                 "' — pick a completely fresh given name."))
+                      errs)
+              seen' (if (and g (not clash)) (assoc seen g nm) seen)]
+          (recur (subvec npcs 1) seen' errs'))))))
+
+(s/fdef world-ripples-summary
+  :args (s/cat :w (s/nilable ::world/world))
+  :ret map?)
+(defn ^:pure world-ripples-summary
+  "Projects compact living world causality (current player station, background,
+  age band, wealth tier, layered active arcs, macro world/realm shifts, and
+  non-secret local/regional/realm beats) so newly materialized distant locales
+  and directors naturally reflect player-driven change."
+  [w]
+  (if-not (map? w)
+    {}
+    (let [pf (get-in w [:facts :player])
+          fg (:player/foreground-focus pf)
+          active-arcs (->> (:facts w)
+                           (keep (fn [[eid attrs]]
+                                   (when (and (contains? attrs :arc/state)
+                                              (not= :dormant (:arc/state attrs)))
+                                     {:id eid
+                                      :state (:arc/state attrs)
+                                      :summary (or (:arc/summary attrs) (name eid))})))
+                           (sort-by #(pr-str (:id %)))
+                           vec)
+          macro-beats (->> (:facts w)
+                           (keep (fn [[bid attrs]]
+                                   (when (and (string? (:beat/summary attrs))
+                                              (not (string/blank? (:beat/summary attrs)))
+                                              (not= :secret (:beat/publicity attrs)))
+                                     {:id bid
+                                      :seq (long (or (:beat/seq attrs) 0))
+                                      :publicity (or (:beat/publicity attrs) :local)
+                                      :arc (:beat/arc attrs)
+                                      :summary (:beat/summary attrs)})))
+                           (sort-by (fn [b]
+                                      [(case (:publicity b) :realm 0 :regional 1 2)
+                                       (- (:seq b))]))
+                           (take 10)
+                           (mapv #(dissoc % :seq)))
+          world-shifts (->> (:facts w)
+                            (keep (fn [[eid attrs]]
+                                    (when (and (keyword? eid)
+                                               (contains? #{"world" "realm" "tech" "era" "faction"}
+                                                          (namespace eid))
+                                               (not= eid :world/clock)
+                                               (not= eid :world/meta)
+                                               (not= eid :world))
+                                      [eid attrs])))
+                            (sort-by #(pr-str (first %)))
+                            (take 8)
+                            (into {}))]
+      (cond-> {:current-station (:player/station pf)
+               :wealth-tier (or (:ledger/wealth-tier pf) :modest)
+               :layered-arcs active-arcs
+               :ripples macro-beats}
+        (string? (:player/background pf)) (assoc :current-background (:player/background pf))
+        (keyword? (:player/age-band pf)) (assoc :age-band (:player/age-band pf))
+        (some? fg) (assoc :foreground-focus fg)
+        (seq world-shifts) (assoc :macro-shifts world-shifts)))))
+
 (s/fdef materialize-locale-via-simula
   :args (s/cat :taxonomy ::simula/taxonomy
                :world (s/nilable ::world/world)
@@ -661,10 +787,11 @@
   :ret map?)
 (defn materialize-locale-via-simula
   "Generates and Double-Critic-verifies a Simula :jit-locale node with Active-Predicate
-  Binding, retrying silently with structured violation feedback up to 3 times."
+  Binding, outward world-ripples, and given-name/occupation distinctness checks,
+  retrying silently with structured violation feedback up to 3 times."
   [taxonomy w llm-client {:keys [locale-id entailments resolved-seeds intent-hint
                                  foreground-focus max-retries companion-requested?
-                                 allow-player-items? dream-scene-to-contrast]}]
+                                 allow-player-items? dream-scene-to-contrast world-seed]}]
   (let [active-preds (collect-active-locale-predicates w)
         seed-player-name (get-in resolved-seeds [:identity :name])
         existing-names (cond-> (existing-entity-names w)
@@ -673,6 +800,12 @@
         existing-descs (existing-entity-descriptors w)
         existing-npcs (existing-living-npcs w)
         sibling-sets (vec (keep :traits (vals (get-in taxonomy [:simula/axes :geography]))))
+        ripples (when (map? w) (world-ripples-summary w))
+        seed-val (long (or world-seed
+                           (get-in w [:facts :world/meta :world/seed])
+                           (:simula/world-seed taxonomy)
+                           42))
+        naming-cue (seed-phonetic-cue seed-val (inc (count existing-npcs)))
         exp-req (simula/build-expansion-request
                   taxonomy
                   (cond-> {:mode :jit-locale
@@ -689,7 +822,9 @@
                                :existing-names (vec (sort existing-names))
                                :existing-descriptors existing-descs
                                :existing-npcs existing-npcs
+                               :naming-cue naming-cue
                                :intent-hint (or intent-hint "Waking locale grounded in seeds"))
+                  (seq ripples) (assoc :world-ripples ripples)
                   dream-scene-to-contrast (assoc :dream-scene-to-contrast dream-scene-to-contrast)
                   resolved-seeds (assoc :resolved-seeds resolved-seeds)
                   foreground-focus (assoc :foreground-focus foreground-focus)
@@ -709,13 +844,15 @@
                             :algebra-sig simula-sig
                             :mka simula-sig)
                 occ-errs (duplicate-occupation-violations w cand)
+                given-errs (duplicate-given-name-violations existing-names cand)
+                pre-errs (into occ-errs given-errs)
                 critic-ctx (cond-> {:existing-names existing-names
                                     :sibling-trait-sets sibling-sets}
                              entailments (assoc :entailments entailments)
                              foreground-focus (assoc :foreground-focus foreground-focus))
-                commit-res (if (seq occ-errs)
+                commit-res (if (seq pre-errs)
                              {:committed? false
-                              :verdict {:violations (mapv (fn [r] {:kind :duplicate-occupation :reason r}) occ-errs)}}
+                              :verdict {:violations (mapv (fn [r] {:kind :distinctness-violation :reason r}) pre-errs)}}
                              (simula/commit-simula-node taxonomy cand critic-ctx))]
             (if (:committed? commit-res)
               (let [bound (when (seq (:predicate-verdicts cand))
@@ -922,6 +1059,7 @@
                         {:locale-id locale-id
                          :intent-hint (or (:hint hint-map) (str "Materialize " (name locale-id)))
                          :foreground-focus focus
+                         :world-seed (:world-seed st)
                          :companion-requested? false
                          :allow-player-items? false})]
               (swap! turn-atom update :cost + (double (or (:cost res) 0.0)))
@@ -1072,6 +1210,7 @@
                (:session/llm-client session)
                :dream-weaver
                {:world-seed seed
+                :naming-cue (seed-phonetic-cue seed 0)
                 :mode :open-dream-minigame
                 :beat-cue cue
                 :dream-minigame {:dream-turn 0
@@ -1143,6 +1282,7 @@
          (mapv (fn [[eid attrs]]
                  (let [spec-val (:item/spec attrs)
                        desc (or (:entity/descriptor attrs)
+                                (:item/descriptor attrs)
                                 (when (map? spec-val) (or (:label spec-val) (:descriptor spec-val)))
                                 (when (string? spec-val) spec-val)
                                 (name eid))]
@@ -1163,6 +1303,7 @@
           present-npcs (into #{}
                              (keep (fn [[eid attrs]]
                                      (when (and (not= eid :player)
+                                                (not (world/item-entity? eid attrs))
                                                 (= loc (:entity/location attrs))
                                                 (not= :dead (:entity/status attrs))
                                                 (not= :destroyed (:entity/status attrs)))
@@ -1170,17 +1311,23 @@
                              (:facts w))]
       (->> (:facts w)
            (filter (fn [[eid attrs]]
-                     (let [h (:item/holder attrs)]
+                     (let [h (:item/holder attrs)
+                           eloc (:entity/location attrs)]
                        (and (not= eid :player)
-                            (some? h)
+                            (world/item-entity? eid attrs)
                             (not= :player h)
                             (not= :destroyed (:entity/status attrs))
-                            (or (= h loc) (contains? present-npcs h))))))
+                            (or (= h loc)
+                                (contains? present-npcs h)
+                                (and (nil? h) (= eloc loc)))))))
            (sort-by (fn [[eid _]] (pr-str eid)))
            (mapv (fn [[eid attrs]]
                    {:id eid
-                    :holder (:item/holder attrs)
-                    :descriptor (or (:entity/descriptor attrs) (name eid))}))))))
+                    :holder (or (:item/holder attrs) loc)
+                    :descriptor (or (:entity/descriptor attrs)
+                                    (:item/descriptor attrs)
+                                    (get-in attrs [:item/spec :label])
+                                    (name eid))}))))))
 
 (s/fdef open-commitments-list
   :args (s/cat :w (s/nilable ::world/world))
@@ -1551,6 +1698,7 @@
                   {:locale-id nil
                    :entailments entailments
                    :resolved-seeds simula-safe-seeds
+                   :world-seed (:session/world-seed session)
                    :companion-requested? comp-req?
                    :allow-player-items? true
                    :dream-scene-to-contrast dream-contrast
@@ -1791,6 +1939,7 @@
                    (:session/llm-client session)
                    :dream-weaver
                    (cond-> {:world-seed (:session/world-seed session)
+                            :naming-cue (seed-phonetic-cue (:session/world-seed session) dream-turn-num)
                             :mode :open-dream-minigame
                             :dream-minigame minigame-ctx
                             :beat-cue cue
@@ -1919,6 +2068,7 @@
                              :cost 0.0})
             dir-ctx {:scene scene0
                      :player-profile (player-profile-summary w0)
+                     :world-ripples (world-ripples-summary w0)
                      :odoyle-summary (dissoc summary0 :dormant-arcs)
                      :known-locales (known-locales-map w0)
                      :other-known-npcs (absent-known-npcs w0)

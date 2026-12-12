@@ -567,3 +567,52 @@
                             [:eff/boon-1 :effect/grants {:domain :aethel :delta 2 :sensory-cue "Silver chime."}]]})]
       (is (= {:eff/boon-0 ["Frost veins cool the heat."]}
              (core/evaluate-effect-cues-by-id w))))))
+
+(deftest layered-arcs-item-exclusion-station-and-companion-promotion-test
+  (testing "Items with :item/descriptor never leak into :present as 'an unfamiliar figure'"
+    (let [w (core/new-world
+              {:seed-facts [[:loc/eaves :entity/descriptor "Rain-slick roof eaves"]
+                            [:player :player/location :loc/eaves]
+                            [:item/heel-of-bread :item/descriptor "a dry heel of rye bread"]
+                            [:item/heel-of-bread :entity/location :loc/eaves]
+                            [:item/heel-of-bread :entity/status :alive]
+                            [:npc/corin :entity/descriptor "a weathered roofer in soaked wool"]
+                            [:npc/corin :entity/location :loc/eaves]
+                            [:npc/corin :entity/status :alive]]})
+          proj (core/perceive-scene w)]
+      (is (= [:npc/corin] (mapv :id (:present proj))))
+      (is (not-any? #(= "an unfamiliar figure" (:display %)) (:present proj)))))
+  (testing "Layered :set-focus keeps prior engaged arcs active, :set-station mutates rank/background, :promote-companion auto-follows across locales, and :realm beats commit cleanly"
+    (let [w0 (core/new-world
+               {:seed-facts [[:loc/scrub :entity/descriptor "Eastern Scrub"]
+                             [:loc/village :entity/descriptor "Mill Village"]
+                             [:player :player/location :loc/scrub]
+                             [:player :player/station :noble]
+                             [:player :player/background "long-lived sovereign"]
+                             [:npc/briar :entity/name "Briar"]
+                             [:npc/briar :entity/descriptor "a scarred one-eyed hill-cat"]
+                             [:npc/briar :entity/location :loc/scrub]
+                             [:npc/briar :entity/status :alive]]})
+          w1 (:world (core/propose-transition
+                       w0
+                       {:dt-minutes 30
+                        :set-focus :arc/succession
+                        :record-beat {:summary "Signed the Charter of Abdication before the council."
+                                      :witnesses #{:player}
+                                      :publicity :realm
+                                      :arc :arc/succession}}))
+          w2 (:world (core/propose-transition
+                       w1
+                       {:dt-minutes 60
+                        :set-focus :arc/quiet-orchard
+                        :set-station {:rank :commoner :background "retired monarch tending grafted pear trees"}
+                        :promote-companion :npc/briar}))
+          w3 (:world (core/propose-transition w2 {:dt-minutes 45 :move-to :loc/village}))
+          proj3 (core/perceive-scene w3)]
+      (is (= :arc/quiet-orchard (:player/foreground-focus proj3)))
+      (is (= #{:arc/succession :arc/quiet-orchard} (into #{} (map :id) (:arcs proj3))))
+      (is (= :commoner (get-in w3 [:facts :player :player/station])))
+      (is (= "retired monarch tending grafted pear trees" (get-in w3 [:facts :player :player/background])))
+      (is (= :present (get-in w3 [:facts :npc/briar :companion/status])))
+      (is (= :loc/village (get-in w3 [:facts :npc/briar :entity/location])))
+      (is (= :realm (:publicity (first (:recent-beats proj3))))))))
