@@ -616,3 +616,77 @@
       (is (= :present (get-in w3 [:facts :npc/briar :companion/status])))
       (is (= :loc/village (get-in w3 [:facts :npc/briar :entity/location])))
       (is (= :realm (:publicity (first (:recent-beats proj3))))))))
+
+(deftest unspoken-mastery-routines-offscreen-pulses-exchange-and-create-item-test
+  (testing ":create-item, continuous diminishing-returns :practice-delta, and silent mastery bonus"
+    (let [w0 (core/new-world {:epoch-min 480 :world-seed 91})
+          w1 (:world (core/propose-transition
+                       w0
+                       {:dt-minutes 30
+                        :create-item {:id :item/resonant-blade
+                                      :descriptor "a salt-quenched fuller-channelled longsword"
+                                      :holder :player
+                                      :equip? true}
+                        :practice-delta {:facet :endurance :delta 0.6 :cue "your lungs stay calm on the climb"}}))
+          w2 (:world (core/propose-transition
+                       w1
+                       {:dt-minutes 30
+                        :practice-delta {:facet :endurance :delta 0.6 :cue "your stride barely breaks on the third hill"}}))
+          m1 (get-in w1 [:facts :player :player/mastery :endurance])
+          m2 (get-in w2 [:facts :player :player/mastery :endurance])
+          mc (get-in w2 [:facts :player :player/last-mastery-cue])]
+      (is (= :player (get-in w1 [:facts :item/resonant-blade :item/holder])))
+      (is (true? (get-in w1 [:facts :item/resonant-blade :item/equipped?])))
+      (is (= 0.6 (:score m1)))
+      (is (= 0 (:tier m1)))
+      ;; Second 0.6 delta experiences smooth diminishing returns: 0.6 / (1 + 0.25 * 0.6) = 0.522 -> 1.122
+      (is (> (:score m2) 1.0))
+      (is (< (:score m2) 1.2))
+      (is (= 1 (:tier m2)))
+      (is (= 2 (:sessions m2)))
+      (is (= :endurance (:facet mc)))
+      (is (= 1 (core/mastery-bonus-for-facets w2 [:endurance])))))
+  (testing "Soft NPC routines, off-screen relationship/agenda pulses, and zero-number multi-beat :exchange"
+    (let [w0 (core/new-world
+               {:epoch-min 480
+                :world-seed 101
+                :seed-facts [[:loc/home :entity/descriptor "Home Apothecary"]
+                             [:loc/home :locale/materialized? true]
+                             [:loc/home :locale/last-visited-min 480]
+                             [:loc/frontier :entity/descriptor "Frontier Road"]
+                             [:loc/frontier :locale/materialized? true]
+                             [:player :player/location :loc/home]
+                             [:npc/mira :entity/name "Mira"]
+                             [:npc/mira :entity/descriptor "steady herbalist friend"]
+                             [:npc/mira :entity/location :loc/home]
+                             [:npc/mira :entity/status :alive]
+                             [[:knows :player :npc/mira] :knowledge/name-known? true]
+                             [[:rel :player :npc/mira] :rel/strength 0.65]]})
+          w1 (:world (core/propose-transition
+                       w0
+                       {:dt-minutes 20
+                        :npc-routine {:npc :npc/mira :schedule {:morning :loc/home :evening :loc/tavern}}
+                        :npc-agenda {:npc :npc/mira :goal "search the frontier road for her vanished friend"
+                                     :due-epoch-min (+ 480 (* 20 core/minutes-per-day))}
+                        :exchange {:id :ex/council-debate :kind :debate :opponent :npc/chancellor
+                                   :momentum 1 :leverage ["guild charter"] :stakes "control of the harbor"}}))
+          ;; Leave home abruptly and travel 30 days forward!
+          w2 (:world (core/propose-transition
+                       w1
+                       {:dt-minutes (* 30 core/minutes-per-day)
+                        :move-to :loc/frontier
+                        :exchange {:momentum 2 :leverage ["guild charter" "crowd murmur"]}}))
+          preds (core/predict-npc-locations w1)
+          pulses (core/offscreen-relationship-pulses w2)
+          safe-ex (core/narrator-safe-exchange w2)
+          w3 (:world (core/propose-transition w2 {:dt-minutes 10 :exchange {:status :resolved :outcome "Charter carried."}}))]
+      (is (= :loc/home (:usual-location (first preds))))
+      (is (true? (:familiar? (first preds))))
+      (is (= 1 (count pulses)))
+      (is (= :npc/mira (:id (first pulses))))
+      (is (true? (:agenda-due? (first pulses))))
+      (is (= :devoted (:relationship-band (first pulses))))
+      (is (= :commanding (:tension safe-ex)))
+      (is (not (contains? safe-ex :momentum)))
+      (is (nil? (core/narrator-safe-exchange w3)))
+      (is (= "Charter carried." (get-in w3 [:facts :world/exchange :exchange/last-resolved]))))))

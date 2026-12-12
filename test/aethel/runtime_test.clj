@@ -1043,4 +1043,112 @@
       (is (true? (:ok? mat-res)))
       (is (= 2 @sim-calls))
       (is (string? (:naming-cue @seen-ctx)))
-      (is (= :realm (get-in @seen-ctx [:world-ripples :ripples 0 :publicity]))))))
+      (is (= :realm (get-in @seen-ctx [:world-ripples :ripples 0 :publicity])))))
+  (testing "Silent creativity & practice modifiers, narrator mastery/exchange projection, and dream single-facet stall guard"
+    (is (= 0 (runtime/creativity-modifier nil)))
+    (is (= 1 (runtime/creativity-modifier :clever)))
+    (is (= 2 (runtime/creativity-modifier :brilliant)))
+    (is (= 3 (runtime/creativity-modifier 9)))
+    ;; Verify Simula routine/agenda persistence
+    (let [triples (runtime/locale-candidate->eav-triples
+                    {:id :loc/yard
+                     :descriptor "Smithy Yard"
+                     :traits #{:forge}
+                     :anchors ["cold anvil" "coal bin"]
+                     :algebra/sig {:materia 0.4 :kinturgy 0.3 :aethel 0.3 :scale 3.0}
+                     :npcs [{:id :npc/daren
+                             :name "Daren Pell"
+                             :descriptor "broad-shouldered smith"
+                             :pronouns "he/him"
+                             :priorities #{:craft}
+                             :routine {:morning :loc/yard :evening :loc/inn}
+                             :agenda {:goal "repay the iron factor" :status :active}}]
+                     :items []}
+                    480 false false)
+          tset (set triples)]
+      (is (contains? tset [:npc/daren :npc/routine {:morning :loc/yard :evening :loc/inn}]))
+      (is (contains? tset [:npc/daren :npc/agenda {:goal "repay the iron factor" :status :active}])))
+    ;; Verify :mastery-cue, :active-exchange, :creativity, and :practice-facets end-to-end
+    (let [seen-narr (atom nil)
+          mock-client
+          (llm/make-mock-llm
+            (fn [req]
+              (case (:role req)
+                :codeact-director
+                (pr-str {:code "(let [r (propose-transition! {:dt-minutes 20 :practice-delta {:facet :footwork :delta 0.9 :cue \"your ankles pivot cleanly without sliding\"} :exchange {:kind :duel :opponent :npc/duelist :momentum 1 :leverage [\"sun at your back\"] :stakes \"the wagered blade\"}}) s (resolve-stakes {:action-kind :duel :contested? true :risk-level :moderate :practice-facets [:footwork] :creativity :brilliant :target-sig {:materia 0.4 :kinturgy 0.3 :aethel 0.3 :scale 3.0}})] {:transition-result r :stakes-result s :event-summary \"You feint low and turn the sun into their eyes.\"})"
+                         :dt-minutes 20})
+                :narrator-oracle
+                (do (reset! seen-narr (clojure.edn/read-string (:user-payload req)))
+                    (pr-str {:narrative "You pivot cleanly across the gravel and pull the morning sun straight into your rival's eyes.\n\nTheir blade dips a fraction too slow as you take the inner line."
+                             :spoken-names []
+                             :new-motifs ["gravel pivot"]}))
+                :precommit-critic
+                (pr-str {:ok? true :verdict :approve :violations []}))))
+          w0 (world/new-world
+               {:epoch-min 480
+                :seed-facts [[:loc/courtyard :entity/descriptor "Gravel Courtyard"]
+                             [:loc/courtyard :locale/materialized? true]
+                             [:player :player/location :loc/courtyard]
+                             [:player :player/posture :standing]
+                             [:player :player/amnesia-locked? true]
+                             [:player :player/mastery {:footwork {:score 0.5 :sessions 2 :tier 0}}]]})
+          sess (assoc (runtime/new-session {:world-seed 42 :llm-client mock-client :critic-enabled? true})
+                      :session/phase :awake
+                      :session/turn 3
+                      :session/world w0
+                      :session/odoyle (odoyle/world->session w0))
+          res (runtime/step-turn! sess "I angle my footwork to throw the low sun into their eyes.")]
+      (is (true? (:ok? res)))
+      (is (= 1 (get-in res [:channel-b :stakes :practice-bonus])))
+      (is (= 2 (get-in res [:channel-b :stakes :creativity-bonus])))
+      (is (= "your ankles pivot cleanly without sliding" (:mastery-cue @seen-narr)))
+      (is (= :pressing (get-in @seen-narr [:active-exchange :tension])))
+      (is (not (contains? (:active-exchange @seen-narr) :momentum))))
+    ;; Verify dream single-facet stall breaker closes a Turn-12 stuck dream cleanly!
+    (let [mock-dream
+          (llm/make-mock-llm
+            (fn [req]
+              (case (:role req)
+                :dream-weaver
+                (pr-str {:extractions []
+                         :offered-axes []
+                         :declined-axes []
+                         :pacing :linger
+                         :wake-now false
+                         :dream-outcome :pending
+                         :scene-label "misty colonnade"
+                         :dream-thread "Walking unseen down the air-steps."
+                         :prose "You step quietly down the mist.\n\nA far brass bell hums beyond the arch."})
+                :simula-weaver
+                (pr-str {:id :loc/quiet-cell
+                         :descriptor "Quiet dry loft"
+                         :traits #{:humble-shelter :hearth-or-cot :unrequested-companion-free}
+                         :anchors ["dry wool blanket" "dusty shutter"]
+                         :algebra/sig {:materia 0.4 :kinturgy 0.3 :aethel 0.3 :scale 3.0}
+                         :npcs []
+                         :items []
+                         :predicate-verdicts []})
+                :narrator-oracle
+                (pr-str {:narrative "The mist fractures into white glare—\n\n* * *\n\nYour eyes snap open flat on your back in a dry loft, fingers clenched on coarse wool. Reaching for yesterday meets only a smooth blank."
+                         :spoken-names []
+                         :new-motifs ["coarse wool"]})
+                :precommit-critic
+                (pr-str {:ok? true :verdict :approve :violations []}))))
+          stuck-dream (assoc (aethel.dream/new-dream-state {:world-seed 99})
+                             :dream/turn-count 11
+                             :dream/recorded #{:identity :station :inventory :companion :aptitudes}
+                             :dream/remaining #{:boons}
+                             :dream/seeds {:station {:value :commoner :confidence :explicit}
+                                           :companion {:value :none :confidence :explicit}
+                                           :inventory {:value [] :confidence :explicit}}
+                             :dream/facet-states {:identity :captured :station :captured
+                                                  :inventory :captured :companion :declined
+                                                  :aptitudes :captured :boons :untouched})
+          sess-stuck (assoc (runtime/new-session {:world-seed 99 :llm-client mock-dream :critic-enabled? true})
+                            :session/phase :fever-dream
+                            :session/turn 11
+                            :session/dream stuck-dream)
+          woke-res (runtime/step-turn! sess-stuck "I slip cleanly through the final arch.")]
+      (is (true? (:ok? woke-res)))
+      (is (= :awake (:session/phase (:session woke-res))))
+      (is (true? (:woke-up? (:channel-b woke-res)))))))

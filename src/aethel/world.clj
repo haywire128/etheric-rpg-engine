@@ -1326,15 +1326,37 @@
   :ret ::world)
 
 (defn- ^:pure apply-item-and-wealth
-  "Applies item transfers, wielding, entity destruction, and wealth updates."
+  "Applies item creation, transfers, wielding, entity destruction, and wealth updates."
   [world delta]
-  (let [w1 (if-let [{:keys [item to equip?]} (:transfer-item delta)]
-             (let [wa (assert-fact world item :item/holder to)]
+  (let [w0 (if-let [created (:create-item delta)]
+             (let [entries (if (map? created) [created] created)]
+               (reduce
+                 (fn [acc entry]
+                   (let [iid (or (:id entry) (:item entry))
+                         desc (or (:descriptor entry) (:label entry)
+                                  (when (keyword? iid) (name iid)))
+                         holder (or (:holder entry) :player)]
+                     (if (and (valid-eid? iid) (string? desc) (not (string/blank? desc)))
+                       (cond-> (-> acc
+                                   (assert-fact iid :entity/descriptor (string/trim desc))
+                                   (assert-fact iid :entity/status :alive)
+                                   (assert-fact iid :item/holder holder))
+                         (and (= holder :player) (true? (:equip? entry)))
+                         (assert-fact iid :item/equipped? true)
+                         (and (not= holder :player)
+                              (true? (get-in acc [:facts holder :locale/materialized?])))
+                         (assert-fact iid :entity/location holder))
+                       acc)))
+                 world
+                 entries))
+             world)
+        w1 (if-let [{:keys [item to equip?]} (:transfer-item delta)]
+             (let [wa (assert-fact w0 item :item/holder to)]
                (cond
                  (some? equip?) (assert-fact wa item :item/equipped? (boolean equip?))
                  (not= to :player) (assert-fact wa item :item/equipped? false)
                  :else wa))
-             world)
+             w0)
         w2 (if-let [item (:wield-item delta)]
              (assert-fact w1 item :item/equipped? true)
              w1)
@@ -1597,7 +1619,52 @@
                (if (true? (get-in w-disc [:facts :player :dream/beat-fever?]))
                  (assert-fact w-disc :player :player/fever-survivor-belief true)
                  w-disc))
-             w6)]
+             w6)
+        w8 (if-let [nr (:npc-routine delta)]
+             (let [entries (if (map? nr) [nr] nr)]
+               (reduce (fn [acc {:keys [npc schedule]}]
+                         (if (and (valid-eid? npc) (map? schedule) (seq schedule))
+                           (assert-fact acc npc :npc/routine schedule)
+                           acc))
+                       w7
+                       entries))
+             w7)
+        w9 (if-let [na (:npc-agenda delta)]
+             (let [entries (if (map? na) [na] na)]
+               (reduce (fn [acc {:keys [npc goal due-epoch-min status]}]
+                         (if (and (valid-eid? npc) (string? goal) (not (string/blank? goal)))
+                           (let [agenda-map (cond-> {:goal (string/trim goal)
+                                                     :status (or status :active)}
+                                              (integer? due-epoch-min) (assoc :due-epoch-min due-epoch-min))]
+                             (assert-fact acc npc :npc/agenda agenda-map))
+                           acc))
+                       w8
+                       entries))
+             w8)
+        w10 (if (contains? delta :exchange)
+              (let [ex (:exchange delta)]
+                (if (or (nil? ex) (= :resolved (:status ex)))
+                  (let [w-clr (if (some? (get-in w9 [:facts :world/exchange :exchange/active]))
+                                (retract-fact w9 :world/exchange :exchange/active)
+                                w9)]
+                    (if (and (map? ex) (string? (:outcome ex)) (not (string/blank? (:outcome ex))))
+                      (assert-fact w-clr :world/exchange :exchange/last-resolved (string/trim (:outcome ex)))
+                      w-clr))
+                  (let [prev (or (get-in w9 [:facts :world/exchange :exchange/active]) {})
+                        raw-mom (or (:momentum ex) (:momentum prev) 0)
+                        mom (if (number? raw-mom) (max -3 (min 3 (long (Math/round (double raw-mom))))) 0)
+                        merged (cond-> (assoc prev
+                                              :kind (or (:kind ex) (:kind prev) :clash)
+                                              :momentum mom
+                                              :beat (inc (long (or (:beat prev) 0)))
+                                              :status :active)
+                                 (some? (:id ex)) (assoc :id (:id ex))
+                                 (some? (:opponent ex)) (assoc :opponent (:opponent ex))
+                                 (coll? (:leverage ex)) (assoc :leverage (vec (take 6 (filter string? (:leverage ex)))))
+                                 (and (string? (:stakes ex)) (not (string/blank? (:stakes ex))))
+                                 (assoc :stakes (string/trim (:stakes ex))))]
+                    (assert-fact w9 :world/exchange :exchange/active merged))))
+              w9)]
     (if-let [dt (:derive-tag delta)]
       (let [pairs (if (and (vector? dt) (= 2 (count dt)) (keyword? (first dt))) [dt] dt)]
         (reduce (fn [acc [child parent]]
@@ -1605,9 +1672,235 @@
                     (try (derive-tag acc child parent)
                          (catch Exception _ acc))
                     acc))
-                w7
+                w10
                 pairs))
-      w7)))
+      w10)))
+
+(def mastery-thresholds
+  "Continuous unspoken mastery thresholds triggering subtle somatic growth cues."
+  [1.0 2.5 4.5 7.0 10.0])
+
+(s/fdef mastery-tier
+  :args (s/cat :score ::finite-number)
+  :ret nat-int?)
+
+(defn ^:pure mastery-tier
+  "Maps a continuous mastery float score into how many unspoken milestone
+  thresholds have been crossed (0..5)."
+  [score]
+  (let [s (double (or score 0.0))]
+    (count (filter #(>= s %) mastery-thresholds))))
+
+(s/fdef apply-practice-deltas
+  :args (s/cat :world ::world :delta ::transition-delta :turn ::turn)
+  :ret ::world)
+
+(defn- ^:pure apply-practice-deltas
+  "Applies open-ended continuous :practice-delta entries with smooth diminishing
+  returns, storing mastery on :player and recording a one-turn unspoken somatic
+  milestone cue whenever a continuous threshold is crossed."
+  [world delta turn]
+  (if-let [pd (:practice-delta delta)]
+    (let [entries (if (map? pd) [pd] pd)
+          cur-mastery (or (get-in world [:facts :player :player/mastery]) {})
+          [next-mastery crossed-cue]
+          (reduce
+            (fn [[m cue-acc] entry]
+              (let [facet (or (:facet entry) (:skill entry))
+                    raw-d (double (or (:delta entry) 0.2))]
+                (if (and (keyword? facet) (Double/isFinite raw-d) (pos? raw-d))
+                  (let [clamped-d (max 0.05 (min 1.0 raw-d))
+                        prev (get m facet {:score 0.0 :sessions 0 :tier 0})
+                        prev-score (double (or (:score prev) 0.0))
+                        prev-tier (long (or (:tier prev) (mastery-tier prev-score)))
+                        gain (/ clamped-d (+ 1.0 (* 0.25 prev-score)))
+                        new-score (/ (Math/round (* 1000.0 (+ prev-score gain))) 1000.0)
+                        new-tier (mastery-tier new-score)
+                        note (when (and (string? (:cue entry)) (not (string/blank? (:cue entry))))
+                               (string/trim (:cue entry)))
+                        updated (cond-> {:score new-score
+                                         :sessions (inc (long (or (:sessions prev) 0)))
+                                         :tier new-tier}
+                                  note (assoc :last-cue note))
+                        cue' (if (> new-tier prev-tier)
+                               {:turn turn
+                                :facet facet
+                                :tier new-tier
+                                :cue (or note
+                                         (str "quiet hard-won ease in " (name facet)
+                                              " — your body and judgment move with less strain than they used to"))}
+                               cue-acc)]
+                    [(assoc m facet updated) cue'])
+                  [m cue-acc])))
+            [cur-mastery nil]
+            entries)
+          w1 (if (not= next-mastery cur-mastery)
+               (assert-fact world :player :player/mastery next-mastery)
+               world)]
+      (if crossed-cue
+        (assert-fact w1 :player :player/last-mastery-cue crossed-cue)
+        w1))
+    world))
+
+(s/fdef mastery-bonus-for-facets
+  :args (s/cat :world (s/nilable ::world) :facets (s/nilable any?))
+  :ret nat-int?)
+
+(defn ^:pure mastery-bonus-for-facets
+  "Computes the silent integer stakes modifier (0..4) earned from continuous
+  unspoken mastery across one or more practiced facet keywords."
+  [world facets]
+  (if (or (nil? world) (nil? facets))
+    0
+    (let [m (or (get-in world [:facts :player :player/mastery]) {})
+          f-list (cond (keyword? facets) [facets]
+                       (coll? facets) (filter keyword? facets)
+                       :else [])
+          best-tier (reduce (fn [acc f]
+                              (let [entry (get m f)
+                                    t (if (map? entry)
+                                        (long (or (:tier entry) (mastery-tier (or (:score entry) 0.0))))
+                                        0)]
+                                (max acc t)))
+                            0
+                            f-list)]
+      (min 4 best-tier))))
+
+(s/fdef predict-npc-locations
+  :args (s/cat :world (s/nilable ::world))
+  :ret (s/coll-of map? :kind vector?))
+
+(defn ^:pure predict-npc-locations
+  "Returns loose, human-like routine predictions for living NPCs carrying
+  :npc/routine, contingent on familiarity and deterministic ~14% off-routine variance."
+  [world]
+  (if-not (map? world)
+    []
+    (let [epoch-min (or (get-in world [:facts :world/clock :clock/epoch-min]) 0)
+          clk (derive-clock epoch-min)
+          tod (:time-of-day clk)
+          day (:day clk)
+          seed (long (or (get-in world [:facts :world/meta :world/seed]) 42))
+          fallback-tod (case tod
+                         :dawn :morning
+                         :morning :afternoon
+                         :afternoon :morning
+                         :dusk :evening
+                         :evening :night
+                         :night :evening
+                         :morning)]
+      (->> (:facts world)
+           (keep (fn [[eid attrs]]
+                   (when (and (not= eid :player)
+                              (not (item-entity? eid attrs))
+                              (not= :dead (:entity/status attrs))
+                              (not= :destroyed (:entity/status attrs))
+                              (map? (:npc/routine attrs))
+                              (seq (:npc/routine attrs)))
+                     (let [sched (:npc/routine attrs)
+                           usual (or (get sched tod) (get sched fallback-tod))
+                           known? (true? (get-in world [:facts [:knows :player eid] :knowledge/name-known?]))
+                           rel (get-in world [:facts [:rel :player eid] :rel/strength])
+                           familiar? (boolean (or known? (and (number? rel) (not (zero? (double rel))))))
+                           variance? (zero? (mod (Math/abs (long (+ seed (* 31 day) (hash eid)))) 7))]
+                       (when usual
+                         (cond-> {:id eid
+                                  :usual-location usual
+                                  :current-location (:entity/location attrs)
+                                  :time-of-day tod
+                                  :familiar? familiar?
+                                  :likely-at-usual? (not variance?)}
+                           (string? (:entity/name attrs)) (assoc :name (:entity/name attrs))))))))
+           (sort-by #(eid-sort-key (:id %)))
+           vec))))
+
+(s/fdef relationship-band
+  :args (s/cat :strength ::strength)
+  :ret ::band)
+
+(defn- ^:pure relationship-band
+  "Classifies a relationship strength in [-1.0, 1.0] into a qualitative band."
+  [strength]
+  (cond
+    (<= strength -0.5) :hostile
+    (< strength -0.1) :wary
+    (<= strength 0.1) :neutral
+    (< strength 0.5) :warm
+    :else :devoted))
+
+(s/fdef offscreen-relationship-pulses
+  :args (s/cat :world (s/nilable ::world))
+  :ret (s/coll-of map? :kind vector?))
+
+(defn ^:pure offscreen-relationship-pulses
+  "Surfaces up to 3 optional off-screen relational or agenda pulses for living
+  non-present NPCs (e.g. a bonded friend setting out months after a departure,
+  or a rival advancing an active agenda) so the world feels persistently alive."
+  [world]
+  (if-not (map? world)
+    []
+    (let [facts (:facts world)
+          cur-loc (get-in facts [:player :player/location])
+          now-min (long (or (get-in facts [:world/clock :clock/epoch-min]) 0))]
+      (->> facts
+           (keep (fn [[eid attrs]]
+                   (when (and (not= eid :player)
+                              (not (item-entity? eid attrs))
+                              (not= :dead (:entity/status attrs))
+                              (not= :destroyed (:entity/status attrs))
+                              (some? (:entity/location attrs))
+                              (not= cur-loc (:entity/location attrs)))
+                     (let [loc-last (get-in facts [(:entity/location attrs) :locale/last-visited-min])
+                           elapsed-min (if (integer? loc-last) (max 0 (- now-min loc-last)) 0)
+                           days-apart (quot elapsed-min minutes-per-day)
+                           rel (get-in facts [[:rel :player eid] :rel/strength])
+                           rel-d (double (or rel 0.0))
+                           strong-bond? (or (>= rel-d 0.35) (<= rel-d -0.35)
+                                            (= :separated (:companion/status attrs)))
+                           agenda (:npc/agenda attrs)
+                           active-agenda? (and (map? agenda)
+                                               (= :active (:status agenda))
+                                               (string? (:goal agenda)))
+                           agenda-due? (boolean (and active-agenda?
+                                                     (integer? (:due-epoch-min agenda))
+                                                     (>= now-min (:due-epoch-min agenda))))]
+                       (when (or active-agenda? (and strong-bond? (>= days-apart 7)))
+                         (cond-> {:id eid
+                                  :location (:entity/location attrs)
+                                  :days-apart days-apart
+                                  :relationship-band (relationship-band rel-d)}
+                           (string? (:entity/name attrs)) (assoc :name (:entity/name attrs))
+                           active-agenda? (assoc :agenda-goal (:goal agenda)
+                                                 :agenda-due? agenda-due?)
+                           (= :separated (:companion/status attrs)) (assoc :separated-companion? true)))))))
+           (sort-by (fn [p]
+                      [(if (:agenda-due? p) 0 1)
+                       (- (long (:days-apart p)))
+                       (eid-sort-key (:id p))]))
+           (take 3)
+           vec))))
+
+(s/fdef narrator-safe-exchange
+  :args (s/cat :world (s/nilable ::world))
+  :ret (s/nilable map?))
+
+(defn ^:pure narrator-safe-exchange
+  "Projects any active multi-beat high-stakes :exchange into a strictly zero-number,
+  zero-third-wall qualitative tension map for :narrator-oracle."
+  [world]
+  (when-let [ex (when (map? world) (get-in world [:facts :world/exchange :exchange/active]))]
+    (when (= :active (:status ex))
+      (let [mom (long (or (:momentum ex) 0))
+            tension (cond
+                      (<= mom -2) :desperate
+                      (= mom -1) :pressured
+                      (zero? mom) :balanced
+                      (= mom 1) :pressing
+                      :else :commanding)]
+        (cond-> {:kind (or (:kind ex) :clash)
+                 :tension tension}
+          (seq (:leverage ex)) (assoc :leverage (vec (:leverage ex)))
+          (string? (:stakes ex)) (assoc :stakes (:stakes ex)))))))
 
 (s/fdef apply-meta-and-event-deltas
   :args (s/cat :world ::world :delta ::transition-delta :epoch-min ::epoch-min :turn ::turn)
@@ -1689,6 +1982,7 @@
                    (apply-rel-deltas delta)
                    (apply-beat-record (:record-beat delta) new-epoch next-turn)
                    (apply-player-and-locale-deltas delta)
+                   (apply-practice-deltas delta next-turn)
                    (apply-meta-and-event-deltas delta new-epoch next-turn))
             w3 (if (pos? dt) (propagate-rumors w2 new-epoch) w2)
             w4 (record-turn-advance w3 next-turn)
@@ -1697,20 +1991,6 @@
          :world world
          :derived derived
          :violations []}))))
-
-(s/fdef relationship-band
-  :args (s/cat :strength ::strength)
-  :ret ::band)
-
-(defn- ^:pure relationship-band
-  "Classifies a relationship strength in [-1.0, 1.0] into a qualitative band."
-  [strength]
-  (cond
-    (<= strength -0.5) :hostile
-    (< strength -0.1) :wary
-    (<= strength 0.1) :neutral
-    (< strength 0.5) :warm
-    :else :devoted))
 
 (s/fdef sorted-beats-matching
   :args (s/cat :world ::world :pred fn? :limit pos-int?)

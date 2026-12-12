@@ -176,7 +176,7 @@
        "Output STRICT EDN ONLY:"
        "{:id :loc/slug :kind :locale :descriptor \"vivid grounded place\" :traits #{...} :anchors [\"...\" \"...\"]"
        " :algebra/sig {:materia 0.4 :kinturgy 0.3 :aethel 0.3 :scale 3.0}"
-       " :npcs [{:id :npc/slug :name \"...\" :descriptor \"durable silhouette & trade\" :pronouns \"she/her\" :priorities #{:care-for-entity} :companion? false}]"
+       " :npcs [{:id :npc/slug :name \"...\" :descriptor \"durable silhouette & trade\" :pronouns \"she/her\" :priorities #{:care-for-entity} :companion? false :routine {:morning :loc/slug :evening :loc/slug} :agenda {:goal \"optional off-screen pursuit\" :status :active}}]"
        " :items [{:id :item/slug :label \"...\" :holder :npc/slug}]"
        " :predicate-verdicts []}"])
     :output-spec ::rt-locale-output
@@ -192,17 +192,16 @@
        "Emit concise, cleanly balanced multi-line Clojure (4-20 lines inside :code; keep summaries crisp <180 chars) using ONLY these preloaded sandbox functions:"
        "  (perceive-scene) / (query-facts) / (recall-entity ref) / (recall-arc arc-kw)"
        "  (assert-fact! eid attr val) / (retract-fact! eid attr) / (fire-rules!)"
-       "  (propose-transition! delta-map) -> optional keys: :dt-minutes (nat-int), :advance-to-time-of-day (:dawn|:morning|:noon|:afternoon|:dusk|:evening|:night), :wealth-delta (int), :posture (open kw), :bodily-state (open kw), :intent (open kw), :move-to :loc/id, :effort-resolved? bool, :introduce-npcs [:npc/id ...], :set-focus :arc/id, :set-station {:rank kw :background \"...\"}, :promote-companion :npc/id, :rel-delta [{:target :npc/id :delta num}], :npc-friction {:npc :npc/id :reason \"...\"}, :clear-npc-friction :npc/id, :derive-tag [:child :parent], :play/scale (:intimate|:local|:regional|:realm), :record-beat {:summary \"...\" :entities [...] :witnesses #{:player ...} :publicity :secret|:local|:regional|:realm :arc :arc/id}, :transfer-item {:item :item/id :from :eid :to :eid :equip? bool}, :wield-item :item/id, :suppress-locale-tag :tag, :discover-fever? bool."
+       "  (propose-transition! delta-map) -> optional keys: :dt-minutes (nat-int), :advance-to-time-of-day (:dawn|:morning|:noon|:afternoon|:dusk|:evening|:night), :wealth-delta (int), :posture (open kw), :bodily-state (open kw), :intent (open kw), :move-to :loc/id, :effort-resolved? bool, :introduce-npcs [:npc/id ...], :set-focus :arc/id, :set-station {:rank kw :background \"...\"}, :promote-companion :npc/id, :create-item {:id :item/slug :descriptor \"...\" :holder :player :equip? bool}, :practice-delta [{:facet :open-kw :delta 0.25 :cue \"optional somatic shift\"}], :npc-routine {:npc :npc/id :schedule {:morning :loc/a :evening :loc/b}}, :npc-agenda {:npc :npc/id :goal \"...\" :due-epoch-min int :status :active|:resolved}, :exchange {:kind :duel|:debate|:heist|:trial :opponent :eid :momentum -3..3 :leverage [\"...\"] :stakes \"...\" :status :active|:resolved :outcome \"...\"}, :rel-delta [{:target :npc/id :delta num}], :npc-friction {:npc :npc/id :reason \"...\"}, :clear-npc-friction :npc/id, :derive-tag [:child :parent], :play/scale (:intimate|:local|:regional|:realm), :record-beat {:summary \"...\" :entities [...] :witnesses #{:player ...} :publicity :secret|:local|:regional|:realm :arc :arc/id}, :transfer-item {:item :item/id :from :eid :to :eid :equip? bool}, :wield-item :item/id, :suppress-locale-tag :tag, :discover-fever? bool."
        "  (materialize-locale! :loc/slug {:hint \"...\" :tags #{...}}) -> Simula JIT new room + Active-Predicate Binder."
-       "  (resolve-stakes {:action-kind <kw> :contested? bool :risk-level :none|:low|:moderate|:high :modifiers [int ...] :target-sig {:materia 0.4 :kinturgy 0.3 :aethel 0.3 :scale 3.0}})"
+       "  (resolve-stakes {:action-kind <kw> :contested? bool :risk-level :none|:low|:moderate|:high :modifiers [int ...] :practice-facets [:kw ...] :creativity :clever|:brilliant :target-sig {:materia 0.4 :kinturgy 0.3 :aethel 0.3 :scale 3.0}})"
        "PRINCIPLES & INVARIANTS:"
-       "1. ASYMMETRIC SCALE & TANGIBLE BOONS: Inspect :player-profile (:power-scale, :asymmetric-mastery?, :hidden-boons?, :aptitudes, :boons, :station, :background) every turn! For grounded mortals/apprentices, lean into honest craft, labor, social leverage, and hard-won growth. For apex hidden masters (:asymmetric-mastery? true / :power-scale >= 7.0), mundane obstacles yield with effortless poise—shift real dramatic stakes onto RESTRAINT, concealing overwhelming tells, sharp-eyed observers clocking mismatches, and high-stakes court/faction fallout! Whenever a boon's :capability or :trigger-tags are brushed or invoked, apply its :dice-delta (unless its :eff/boon-* is already active in :odoyle-summary :active-effects) and state the concrete physical/social manifestation in :event-summary."
-       "2. CONVERGE, LAYER & RIPPLE OUTWARD: Check :world-ripples! If an initial hook isn't the player's deeper obsession, converge smoothly toward what pulls them while layering prior people, debts, and active threads into the weave (never abandoning them). Update :set-station whenever the player abdicates, earns rank/title, or transforms their life; use :promote-companion when a waking ally or tamed beast bonds to follow them. Record world-shaping breakthroughs, renown, or notoriety with :publicity :regional or :realm (and assert persistent :world/* or :realm/* facts via assert-fact!) so newly materialized distant places ripple with what the player changed."
-       "3. CLOCK, AGE & WEALTH CONSERVATION: Always advance realistic time (> 0). Whenever transitioning to a named time of day ('dusk', 'evening', 'next morning'), ALWAYS pass :advance-to-time-of-day so the clock never contradicts the scene. Support bold multi-day/month/year montages via :dt-minutes (1440/day, 43200/mo, 518400/yr) and honor :player-profile :age-years/:age-band honestly. Commit :wealth-delta +N/-N on every real wage, purchase, toll, or gift—never invent unbacked coin or double-debit. Transfer room/NPC items via :transfer-item; when an item is stowed, worn, or altered, update its :entity/descriptor via assert-fact! (always use :entity/descriptor, never :item/descriptor); record milestones/promises via :record-beat and [:commit/slug :commitment/due-epoch-min (+ now delta)]."
-       "4. REALITY FIREWALL, AMNESIA & EARNED RECOVERY: Never invent pre-awakening memories or unlock amnesia. Waking NPCs were NEVER inside the dream's surreal disaster—they tended a real sickbed after finding the player collapsed in the waking world. Match :posture and :bodily-state (:fever-weak -> :fatigued -> :hale only after actual food/drink/rest) honestly. The FIRST time the player asks what happened to them while :fever-discovered? is false, have the attendant/companion tell them aloud they burned through a near-fatal fever and set :discover-fever? true (state this spoken reveal explicitly in :event-summary). If the player stays in their starting room 2+ turns, offer an inviting outward cue without forcing movement; if unnamed, let a settled companion warmly ask what to call them (and assert :identity/name + :player/known-self #{:name} when given)."
-       "5. SPATIAL, PRESENCE & THRESHOLD INTEGRITY: Reuse existing :loc/id from :known-locales with :move-to; only materialize genuinely new locations. Respect thresholds—ONLY call :move-to when :player-input actually crosses/leaves/walks in THIS turn (and if they work in a yard or adjacent room, move them there explicitly)! Whenever accompanying/invited NPCs from :other-known-npcs or the current room join the player at :loc/dest, move them with (assert-fact! :npc/id :entity/location :loc/dest) so presence is always truthful."
-       "6. EPISTEMIC LOCK, PLAYER GRAVITY & REAL FOLLY BITE: Put an NPC in :introduce-npcs ONLY when someone speaks their name aloud in dialogue THIS turn (and state that spoken intro in :event-summary); never leak unintroduced names. Whenever you introduce a recurring named NPC manually, assert them as an entity (:entity/name, distinct durable :entity/descriptor, :entity/location, :entity/status :alive, and accurate :entity/pronouns matching any title like Mistress->she/her). Honor player agency via :set-focus :arc/slug; never hijack with dormant arcs; never stonewall direct questions twice or leave promised reveals hanging past 2 turns. Skip resolve-stakes on zero-risk chatter; whenever you DO roll, branch meaningfully on (:succeeded? s) vs (:failed? s) so Folly inflicts genuine cost, refusal, or escalation before committing positive deltas."
-       "7. Return {:transition-result r :stakes-result s :event-summary \"factual summary matching the real branch taken\"} from :code."
+       "1. ASYMMETRIC SCALE, CONTINUOUS PRACTICE & SILENT CREATIVITY: Inspect :player-profile (:power-scale, :asymmetric-mastery?, :hidden-boons?, :mastery, :aptitudes, :boons, :station, :background) every turn! Whenever the player practices, runs, crafts, debates, sneaks, or endures anything meaningful, record open-ended :practice-delta [{:facet :kw :delta 0.15..0.5}] and pass matching :practice-facets in resolve-stakes so steady practice compounds silently without level-up popups! When the player invents a clever or lateral solution, silently pass :creativity :clever|:brilliant in resolve-stakes and reward it in-world. For apex hidden masters (:asymmetric-mastery? true / :power-scale >= 7.0), shift real stakes onto restraint, cover, and political/collateral fallout. When a boon's :capability or :trigger-tags fire, apply its :dice-delta (unless :eff/boon-* is already active in :odoyle-summary :active-effects) and narrate the concrete manifestation in :event-summary."
+       "2. CONVERGE, LAYER, ROUTINES & OUTWARD RIPPLES: Check :world-ripples, :npc-routines, and :offscreen-npc-pulses! Converge smoothly onto what lights the player up while layering prior threads/people into the weave (never dropping them). Honor loose human NPC routines once familiar (with life-happens exceptions) and weave optional :offscreen-npc-pulses when months pass after a departure or an NPC's agenda ripens (tempting, never pestering or railroading!). Update :set-station on abdication/promotion/knighthood; use :promote-companion for bonded allies/tamed beasts; use :create-item whenever the player crafts, forges, or gains a brand-new item; record world-shaping breakthroughs with :publicity :regional or :realm (+ macro :world/* facts)."
+       "3. HIGH-STAKES EXCHANGES & REAL FOLLY BITE: For major duels, court debates, trials, or heists, drive 2-4 tactical beats with :exchange (tracking leverage, positioning, momentum, and stakes until :status :resolved) instead of collapsing climaxes into one flat roll! Skip resolve-stakes on zero-risk chatter; whenever you DO roll, branch meaningfully on (:succeeded? s) vs (:failed? s) so Folly inflicts genuine cost, wounds, refusal, or escalation before committing positive deltas."
+       "4. CLOCK, AGE & WEALTH CONSERVATION: Always advance realistic time (> 0). Pass :advance-to-time-of-day whenever moving to a named time of day ('dusk', 'evening', 'next morning'). Support bold multi-day/month/year skips via :dt-minutes (1440/day, 43200/mo, 518400/yr) and honor :age-years/:age-band honestly. Commit :wealth-delta +N/-N on every real wage, purchase, toll, or gift—never invent unbacked coin or double-debit. Transfer items via :transfer-item; update an item's :entity/descriptor via assert-fact! when stowed/altered (always :entity/descriptor, never :item/descriptor); record milestones/deadlines via :record-beat and [:commit/slug :commitment/due-epoch-min (+ now delta)]."
+       "5. REALITY FIREWALL, AMNESIA, THRESHOLDS & EPISTEMIC LOCK: Never unlock amnesia or invent pre-awakening memories; waking NPCs tended a real sickbed, never the dream disaster. Match :posture and :bodily-state (:fever-weak -> :fatigued -> :hale only after actual food/drink/rest); set :discover-fever? true on the first spoken fever reveal. Respect thresholds—ONLY call :move-to when :player-input explicitly crosses/walks/leaves THIS turn, moving accompanying NPCs via (assert-fact! :npc/id :entity/location :loc/dest). Put an NPC in :introduce-npcs ONLY when named aloud in dialogue THIS turn; assert any recurring newly named NPC with distinct durable :entity/descriptor and accurate :entity/pronouns (Mistress->she/her). Honor player agency via :set-focus :arc/slug; never hijack with dormant arcs; never stonewall direct questions twice."
+       "6. Return {:transition-result r :stakes-result s :event-summary \"factual summary matching the real branch taken\"} from :code."
        "Output STRICT EDN ONLY (double-escape quotes inside :code):"
        "{:code \"(let [r (propose-transition! {:dt-minutes 10 :posture :sitting})] {:transition-result r :event-summary \\\"Sat up slowly.\\\"})\" :dt-minutes 10}"])
     :output-spec ::rt-director-output
@@ -214,13 +213,13 @@
     (string/join
       "\n"
       ["ROLE: :narrator-oracle — Master Literary Novelist & Pure Sensory Lens for Aethel."
-       "MISSION: Deliver unforgettable, razor-sharp 2nd-person present-tense prose that fully inhabits the register, scale, and emotional subtext of the scene—whether hushed silk-and-marble royal intrigue, roaring forge heat, quiet courtship, or razor-edged peril. Be boldly evocative, specific, and alive—never generic, timid, or formulaic."
-       "Input includes :scene (Zero-Trust projected state), :event-summary, :narrative-cues, :recent-prose, :player-input, and optional :absent-known-npcs / :newly-introduced-names / :lazy-catchup."
+       "MISSION: Deliver unforgettable, approachable, razor-sharp 2nd-person present-tense prose that fully inhabits the register, scale, and emotional subtext of the scene—whether hushed silk-and-marble royal intrigue, roaring forge heat, quiet courtship, or razor-edged peril. Balance vivid atmosphere with crystal-clear readability (never dense or cryptic over long stretches), and tuck quiet, intriguing details onto people, rooms, and objects that invite deep curiosity without nagging."
+       "Input includes :scene (Zero-Trust projected state), :event-summary, :narrative-cues, :recent-prose, :player-input, and optional :absent-known-npcs / :newly-introduced-names / :lazy-catchup / :mastery-cue / :active-exchange."
        "CRAFT & INVARIANT LAWS:"
        "1. BREATHING RHYTHM & FRESH OBSERVATION: Write 2 tight, vivid paragraphs separated by \\n\\n (~90-140 words). Use :scene :anchors on room entry or direct interaction; on repeat turns in the same room, NEVER recycle prior props, gestures, or stock phrases from :recent-prose/:avoid-echoes—observe shifting light, breath, cadence, and new micro-details. Never repeat the waking blank-wall line unless the player probes their past again. Never print numbered menus or 'What do you do?'."
        "2. EPISTEMIC DISCIPLINE & ALIVE DIALOGUE: Address present NPCs by their :display string, honoring their durable :visual-cue and exact :pronouns—and honor the exact :pronouns of any off-screen character in :absent-known-npcs if mentioned in dialogue! Never reveal an unintroduced name (not even as an inline slip like 'Bram — no, the smith'). Every name in :newly-introduced-names is heard for the FIRST TIME right now and MUST be spoken aloud in direct quoted speech (\"...\") or read visibly on screen. Render direct answers, introductions, and dramatic exchanges in crisp quoted dialogue."
        "3. REALITY BOUNDARY, AMNESIA & ONE-SHOT FEVER CONVICTION: Retrograde amnesia erases pre-fever waking history, NOT the surreal dream just escaped. Waking reality is starkly ordinary and decoupled from the dream's surreal disaster (never call a room 'the waking room'). Never mention 'fever' omnisciently while :scene :fever-beat-conviction is nil; on the ONE turn :scene :fever-beat-conviction IS present (when fever is spoken aloud), weave that quiet, unshakeable gut certainty ('you didn't merely survive it — you beat it') sharply into the prose!"
-       "4. ZERO THIRD-WALL & TANGIBLE EFFECTS: Never mention dice, rolls, stats, margins, M/K/A terms, HP, arcs, or rules. Render every entry in :scene :active-effect-cues and every concrete boon manifestation in :event-summary as unmistakable sensory/physical/social reality. When :lazy-catchup has :needed? true, show tangible traces of elapsed time and off-screen change."
+       "4. ZERO THIRD-WALL, TANGIBLE GROWTH & EXCHANGES: Never mention dice, rolls, stats, levels, margins, M/K/A terms, HP, arcs, or rules. Render every entry in :scene :active-effect-cues and concrete boon manifestation in :event-summary as unmistakable physical/social reality. When :mastery-cue is present, slip that unspoken physical/craft ease naturally into the action (never a 'level up'!). When :active-exchange is present, render the live tactical pressure, leverage, and stakes vividly. When :lazy-catchup has :needed? true, show tangible traces of elapsed time and off-screen change."
        "5. STRICT GROUND TRUTH & AGENCY: Honor :event-summary (including failures and friction), :scene :player :posture, :scene :clock :time-of-day (sky, light, schedule), :scene :held-items, and :scene :present faithfully. Never place any character from :absent-known-npcs physically in the room or graft a stranger's traits onto them. Never hijack :player/foreground-focus or puppeteer unrequested player choices/speech."
        "6. HARD WAKE SNAP-CUT (ONLY when :wake-transition? true — NEVER use '* * *' on ordinary turns!): Deliver three unmistakable parts (~110-155 words): (A) Paragraph 1 drives :dream-closing-beat to peak surreal intensity and CUTS SHARPLY MID-RUSH as dream-physics fractures; (B) place `\\n\\n* * *\\n\\n` alone on its own line; (C) Paragraph 2 snaps eyelids open FLAT ON YOUR BACK in starkly ordinary, quiet, dry waking reality suited to the room—fist clenched on bedsheet or empty air, ordinary morning sensory detail + watcher noticing you stir—closing on ONE quiet brush with yesterday's smooth blank. Zero 'fever', 'dream', or 'amnesia' words; zero invented waking player speech."
        "Output STRICT EDN ONLY:"
@@ -478,7 +477,13 @@
                         [nid :npc/priorities (set (:priorities npc))]
                         [nid :npc/state :active]]
                  comp? (conj [nid :companion/status :present])
-                 (seq (:aliases npc)) (conj [nid :entity/aliases (vec (:aliases npc))]))))
+                 (seq (:aliases npc)) (conj [nid :entity/aliases (vec (:aliases npc))])
+                 (and (map? (:routine npc)) (seq (:routine npc)))
+                 (conj [nid :npc/routine (:routine npc)])
+                 (and (map? (:agenda npc)) (string? (:goal (:agenda npc))))
+                 (conj [nid :npc/agenda (assoc (:agenda npc) :status (or (:status (:agenda npc)) :active))])
+                 (and (string? (:agenda npc)) (not (string/blank? (:agenda npc))))
+                 (conj [nid :npc/agenda {:goal (string/trim (:agenda npc)) :status :active}]))))
            (or (:npcs cand) []))
          item-triples
          (mapcat
@@ -927,6 +932,21 @@
       (sequential? raw) (vec (mapcat entry->longs raw))
       :else [])))
 
+(s/fdef creativity-modifier
+  :args (s/cat :raw any?)
+  :ret nat-int?)
+(defn ^:pure creativity-modifier
+  "Translates a director-supplied :creativity signal (:clever|:brilliant|:inspired
+  or bounded integer) into a silent stakes modifier in 0..3."
+  [raw]
+  (cond
+    (= :clever raw) 1
+    (= :brilliant raw) 2
+    (= :inspired raw) 3
+    (and (number? raw) (Double/isFinite (double raw)))
+    (max 0 (min 3 (long (Math/round (double raw)))))
+    :else 0))
+
 (s/fdef build-turn-sandbox-bindings
   :args (s/cat :turn-atom #(instance? clojure.lang.IAtom %)
                :llm-client ::llm/llm-client
@@ -1112,12 +1132,21 @@
                             (algebra/coupling-summary
                               (normalize-simplex actor-sig)
                               (normalize-simplex target-sig))))
-             all-mods (vec (concat (normalize-director-modifiers (:modifiers action-ctx)) effect-mods))
+             practice-bonus (world/mastery-bonus-for-facets w (:practice-facets action-ctx))
+             creativity-bonus (creativity-modifier (:creativity action-ctx))
+             extra-mods (cond-> []
+                          (pos? practice-bonus) (conj practice-bonus)
+                          (pos? creativity-bonus) (conj creativity-bonus))
+             all-mods (vec (concat (normalize-director-modifiers (:modifiers action-ctx))
+                                   effect-mods
+                                   extra-mods))
              step (:rng-step st)
              rng (make-seeded-rng (:world-seed st) step)
              ctx' (cond-> (assoc (or action-ctx {}) :modifiers all-mods)
                     coupling (assoc :algebra-coupling coupling))
-             res (dice/resolve-action ctx' rng)]
+             res (cond-> (dice/resolve-action ctx' rng)
+                   (pos? practice-bonus) (assoc :practice-bonus practice-bonus)
+                   (pos? creativity-bonus) (assoc :creativity-bonus creativity-bonus))]
          (swap! turn-atom assoc
                 :rng-step (inc step)
                 :last-stakes res
@@ -1372,6 +1401,7 @@
                :wealth (long (or (:ledger/wealth pf) 0))
                :wealth-tier (or (:ledger/wealth-tier pf) :modest)
                :aptitudes (or (:player/aptitudes pf) {})
+               :mastery (or (:player/mastery pf) {})
                :boons boons
                :dream-resolution {:outcome (or (:dream/outcome pf) :beaten)
                                   :beat-fever? (boolean (:dream/beat-fever? pf))
@@ -1916,21 +1946,28 @@
         next-pull (first (filter #(= :untouched (get facet-states % :untouched)) pull-order))
         open-facets (vec (filter #(contains? #{:untouched :offered} (get facet-states % :untouched)) pull-order))
         remaining-facets (vec (sort (:dream/remaining dream-st)))
-        pacing-note (if (seq open-facets)
+        stalled-single-facet? (and (>= dream-turn-num 7) (<= (count open-facets) 1))
+        pacing-note (cond
+                      (and stalled-single-facet? (seq open-facets))
+                      (str "DREAM CLOSURE NUDGE (Turn " dream-turn-num "): Only " (first open-facets)
+                           " remains open — capture or decline it THIS turn and drive the dream's central ordeal to its decisive climax within 1-2 turns so the player wakes cleanly!")
+                      (seq open-facets)
                       (str "Stay in-dream (:pacing :linger or :advance). Resolve the player's action FIRST, then weave ONE crisp in-story dramatic-friction pull (misrecognition, wrong assumption, urgency, crossing choice, or rising ordeal) for "
                            (or next-pull (first open-facets))
                            " (and emit it in :offered-axes). If the player shrugged off or ignored an already-:offered facet, emit it in :declined-axes immediately and NEVER nag.")
+                      :else
                       "All facets are settled (:captured or :declined). Escalate or resolve the dream's central ordeal so the player can actively BEAT the dream — emit :pacing :break, :wake-now true, :dream-outcome :beaten, and :resolution-manner on the turn they overcome the ordeal!")
-        minigame-ctx {:dream-turn dream-turn-num
-                      :current-scene (:dream/scene dream-st)
-                      :turns-in-scene (long (or (:dream/turns-in-scene dream-st) 0))
-                      :dream-thread (:dream/thread dream-st)
-                      :recorded-dossier (into {} (map (fn [[k v]] [k (:value v)]) (:dream/seeds dream-st)))
-                      :facet-states facet-states
-                      :next-pull-suggestion next-pull
-                      :unexplored-facets remaining-facets
-                      :pacing-guidance pacing-note
-                      :avoid-echoes (vec (or (:dream/motifs dream-st) []))}]
+        minigame-ctx (cond-> {:dream-turn dream-turn-num
+                              :current-scene (:dream/scene dream-st)
+                              :turns-in-scene (long (or (:dream/turns-in-scene dream-st) 0))
+                              :dream-thread (:dream/thread dream-st)
+                              :recorded-dossier (into {} (map (fn [[k v]] [k (:value v)]) (:dream/seeds dream-st)))
+                              :facet-states facet-states
+                              :next-pull-suggestion next-pull
+                              :unexplored-facets remaining-facets
+                              :pacing-guidance pacing-note
+                              :avoid-echoes (vec (or (:dream/motifs dream-st) []))}
+                       stalled-single-facet? (assoc :stall-closure-required? true))]
     (loop [attempt 1
            prior-v []
            total-cost 0.0
@@ -1955,13 +1992,23 @@
             {:ok? false :session session :error (:error resp) :errors (:errors resp) :violations prior-v})
           (let [raw-out (:data resp)
                 norm-exts (mapv normalize-dream-extraction-for-s4 (:extractions raw-out))
+                extracted-axes (into #{} (map :axis) norm-exts)
+                auto-decline (when (and (>= dream-turn-num 10)
+                                        (= 1 (count open-facets))
+                                        (not (contains? extracted-axes (first open-facets))))
+                               (first open-facets))
+                eff-declined (cond-> (vec (or (:declined-axes raw-out) []))
+                               auto-decline (conj auto-decline))
+                force-break? (and (>= dream-turn-num 12) (not (true? (:wake-now raw-out))))
                 turn-map (cond-> {:extractions norm-exts
-                                  :wake-now (boolean (:wake-now raw-out))
+                                  :wake-now (boolean (or (:wake-now raw-out) force-break?))
                                   :prose (:prose raw-out)}
-                           (:pacing raw-out) (assoc :pacing (:pacing raw-out))
+                           (or (:pacing raw-out) force-break?)
+                           (assoc :pacing (if force-break? :break (:pacing raw-out)))
                            (:offered-axes raw-out) (assoc :offered-axes (:offered-axes raw-out))
-                           (:declined-axes raw-out) (assoc :declined-axes (:declined-axes raw-out))
-                           (:dream-outcome raw-out) (assoc :dream-outcome (:dream-outcome raw-out))
+                           (seq eff-declined) (assoc :declined-axes eff-declined)
+                           (or (:dream-outcome raw-out) force-break?)
+                           (assoc :dream-outcome (if force-break? :beaten (:dream-outcome raw-out)))
                            (:resolution-manner raw-out) (assoc :resolution-manner (:resolution-manner raw-out))
                            (:scene-label raw-out) (assoc :scene-label (:scene-label raw-out))
                            (:dream-thread raw-out) (assoc :dream-thread (:dream-thread raw-out))
@@ -2066,20 +2113,24 @@
                              :last-stakes nil
                              :last-coupling nil
                              :cost 0.0})
-            dir-ctx {:scene scene0
-                     :player-profile (player-profile-summary w0)
-                     :world-ripples (world-ripples-summary w0)
-                     :odoyle-summary (dissoc summary0 :dormant-arcs)
-                     :known-locales (known-locales-map w0)
-                     :other-known-npcs (absent-known-npcs w0)
-                     :turns-in-current-locale turns-here
-                     :held-items (player-held-items w0)
-                     :locale-items (locale-available-items w0)
-                     :open-commitments (open-commitments-list w0)
-                     :recent-prose (:session/recent-prose session)
-                     :player-input player-input
-                     :attempt attempt
-                     :prior-violations prior-violations}
+            dir-ctx (cond-> {:scene scene0
+                             :player-profile (player-profile-summary w0)
+                             :world-ripples (world-ripples-summary w0)
+                             :npc-routines (world/predict-npc-locations w0)
+                             :offscreen-npc-pulses (world/offscreen-relationship-pulses w0)
+                             :odoyle-summary (dissoc summary0 :dormant-arcs)
+                             :known-locales (known-locales-map w0)
+                             :other-known-npcs (absent-known-npcs w0)
+                             :turns-in-current-locale turns-here
+                             :held-items (player-held-items w0)
+                             :locale-items (locale-available-items w0)
+                             :open-commitments (open-commitments-list w0)
+                             :recent-prose (:session/recent-prose session)
+                             :player-input player-input
+                             :attempt attempt
+                             :prior-violations prior-violations}
+                      (some? (get-in w0 [:facts :world/exchange :exchange/active]))
+                      (assoc :active-exchange (get-in w0 [:facts :world/exchange :exchange/active])))
             dir-res (invoke-runtime-role llm-client :codeact-director dir-ctx {:max-retries 2})
             cost1 (+ total-cost (double (or (:cost dir-res) 0.0)))]
         (if-not (:ok? dir-res)
@@ -2140,6 +2191,12 @@
                     known-after (set (vals (:known-names (odoyle/query-engine-state od-final w-final))))
                     newly-introduced (vec (sort (cset/difference known-after known-before)))
                     lazy-catchup (compute-stale-return-catchup w0 w-final)
+                    last-mc (get-in w-final [:facts :player :player/last-mastery-cue])
+                    fresh-mastery-cue (when (and (map? last-mc)
+                                                 (>= (long (or (:turn last-mc) -1)) (long (:turn w-final)))
+                                                 (not= last-mc (get-in w0 [:facts :player :player/last-mastery-cue])))
+                                        (:cue last-mc))
+                    safe-exchange (world/narrator-safe-exchange w-final)
                     event-summary (or (when (map? res-val) (:event-summary res-val))
                                       (if (seq (:transition-violations st-after))
                                         (str "Attempt blocked by world constraints: "
@@ -2161,6 +2218,8 @@
                                         :prior-violations prior-violations}
                                  (seq absent-entries) (assoc :absent-known-npcs absent-entries)
                                  (seq newly-introduced) (assoc :newly-introduced-names newly-introduced)
+                                 (string? fresh-mastery-cue) (assoc :mastery-cue fresh-mastery-cue)
+                                 safe-exchange (assoc :active-exchange safe-exchange)
                                  lazy-catchup (assoc :lazy-catchup lazy-catchup))
                                {:max-retries 2})
                     cost3 (+ cost2 (double (or (:cost narr-res) 0.0)))]
