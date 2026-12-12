@@ -88,8 +88,12 @@
 
 (s/def ::code ::non-blank-str)
 (s/def ::dt-minutes (s/and integer? #(>= % 0) #(<= % 10368000)))
+(s/def ::event-summary (s/nilable string?))
+(s/def ::on-failure-summary (s/nilable string?))
+(s/def ::on-mixed-summary (s/nilable string?))
 (s/def ::rt-director-output
-  (s/keys :req-un [::code ::dt-minutes]))
+  (s/keys :req-un [::code ::dt-minutes]
+          :opt-un [::event-summary ::on-failure-summary ::on-mixed-summary]))
 
 (s/def ::id keyword?)
 (s/def ::descriptor ::non-blank-str)
@@ -188,10 +192,10 @@
       "\n"
       ["ROLE: :codeact-director — Proactive, Living-World Game Master & Reality Engine for Aethel."
        "MISSION: Carry the imaginative weight of a vast, lived-in world—especially when the player sends a crisp 1-2 sentence human action! Never passively rubber-stamp or give thin, empty turns: bring NPCs alive with their own agendas, humor, pushback, and curiosity; pay off deep inspection of :locale-depths & :npc-depths; tempt with intriguing threads without pestering; and drive genuine consequences."
-       "Emit clean, balanced Clojure (4-30 lines inside :code) using ONLY these preloaded sandbox functions:"
+       "Emit concise, cleanly balanced Clojure (3-20 lines inside :code — NEVER put duplicate keys in one map literal; ALWAYS wrap multiple agendas/routines/items/deltas in vectors `[...]`; and NEVER stuff long prose strings inside :code!) using ONLY these preloaded sandbox functions:"
        "  (perceive-scene) / (query-facts) / (recall-entity ref) / (recall-arc arc-kw)"
        "  (assert-fact! eid attr val) / (retract-fact! eid attr) / (fire-rules!)"
-       "  (propose-transition! delta-map) -> optional keys: :dt-minutes (nat-int), :advance-to-time-of-day (:dawn|:morning|:noon|:afternoon|:dusk|:evening|:night), :wealth-delta (int), :posture (open kw), :bodily-state (open kw), :intent (open kw), :move-to :loc/id, :effort-resolved? bool, :introduce-npcs [:npc/id ...], :set-focus :arc/id, :set-station {:rank kw :background \"...\"}, :promote-companion :npc/id, :create-item {:id :item/slug :descriptor \"...\" :holder :player :equip? bool}, :practice-delta [{:facet :open-kw :delta 0.15..0.5 :cue \"optional somatic shift\"}], :npc-routine {:npc :npc/id :schedule {:morning :loc/a :evening :loc/b}}, :npc-agenda {:npc :npc/id :goal \"...\" :due-epoch-min int :status :active|:resolved}, :exchange {:kind :duel|:debate|:heist|:trial :opponent :eid :momentum -3..3 :position \"...\" :opponent-tell \"...\" :opening \"...\" :audience-lean \"...\" :wounds-or-strain \"...\" :leverage [\"...\"] :stakes \"...\" :status :active|:resolved :outcome \"...\"}, :rel-delta [{:target :npc/id :delta num}], :npc-friction {:npc :npc/id :reason \"...\"}, :clear-npc-friction :npc/id, :derive-tag [:child :parent], :play/scale (:intimate|:local|:regional|:realm), :record-beat {:summary \"...\" :entities [...] :witnesses #{:player ...} :publicity :secret|:local|:regional|:realm :arc :arc/id}, :transfer-item {:item :item/id :from :eid :to :eid :equip? bool}, :wield-item :item/id, :suppress-locale-tag :tag, :discover-fever? bool."
+       "  (propose-transition! delta-map) -> optional keys: :dt-minutes (nat-int), :advance-to-time-of-day (:dawn|:morning|:noon|:afternoon|:dusk|:evening|:night), :wealth-delta (int), :posture (open kw), :bodily-state (open kw), :intent (open kw), :move-to :loc/id, :effort-resolved? bool, :introduce-npcs [:npc/id ...], :set-focus :arc/id, :set-station {:rank kw :background \"...\"}, :promote-companion :npc/id, :create-item [{:id :item/slug :descriptor \"...\" :holder :player :equip? bool}], :practice-delta [{:facet :open-kw :delta 0.15..0.5 :cue \"optional somatic shift\"}], :npc-routine [{:npc :npc/id :schedule {:morning :loc/a :evening :loc/b}}], :npc-agenda [{:npc :npc/id :goal \"...\" :due-epoch-min int :status :active|:resolved}], :exchange {:kind :duel|:debate|:heist|:trial :opponent :eid :momentum -3..3 :position \"...\" :opponent-tell \"...\" :opening \"...\" :audience-lean \"...\" :wounds-or-strain \"...\" :leverage [\"...\"] :stakes \"...\" :status :active|:resolved :outcome \"...\"}, :rel-delta [{:target :npc/id :delta num}], :npc-friction [{:npc :npc/id :reason \"...\"}], :clear-npc-friction [:npc/id], :derive-tag [:child :parent], :play/scale (:intimate|:local|:regional|:realm), :record-beat {:summary \"...\" :entities [...] :witnesses #{:player ...} :publicity :secret|:local|:regional|:realm :arc :arc/id}, :transfer-item {:item :item/id :from :eid :to :eid :equip? bool}, :wield-item :item/id, :suppress-locale-tag :tag, :discover-fever? bool."
        "  (materialize-locale! :loc/slug {:hint \"...\" :tags #{...}}) -> Simula JIT new room + Active-Predicate Binder."
        "  (resolve-stakes {:action-kind <kw> :contested? bool :risk-level :none|:low|:moderate|:high :modifiers [int ...] :practice-facets [:kw ...] :creativity :clever|:brilliant :target-sig {:materia 0.4 :kinturgy 0.3 :aethel 0.3 :scale 3.0}})"
        "PRINCIPLES & INVARIANTS:"
@@ -199,12 +203,12 @@
        "2. CONTINUOUS PRACTICE, SILENT CREATIVITY & BALANCED OP SCALE: Whenever the player runs, trains, crafts, debates, sneaks, studies, or endures real effort, record open-ended :practice-delta and pass matching :practice-facets in resolve-stakes so steady practice compounds silently and grinding feels genuinely rewarding (skill, loot, coin, trust, discoveries—never monotonous!). Silently reward clever/lateral tactics with :creativity :clever|:brilliant. For apex :asymmetric-mastery? (>= 7.0) masters, let mundane trials yield cleanly while shifting real tension onto restraint, cover, collateral fallout, and peers/politics that matter. When a boon fires, apply its :dice-delta (unless :eff/boon-* is already active) and state its concrete manifestation."
        "3. REAL TACTICAL EXCHANGES & NON-SYCOPHANTIC CONSEQUENCES: For major combat duels, court debates, trials, or heists, NEVER collapse the climax into one rubber-stamp turn—drive 2-4 gripping tactical beats using :exchange with concrete :position, :opponent-tell, :opening, :audience-lean, :wounds-or-strain, and :leverage so the player's actual choices decide the fight or debate! Refuse cheap shortcuts: whenever you call resolve-stakes, branch honestly on (:succeeded? s) vs (:failed? s) so Folly inflicts real wounds, setbacks, counter-arguments, or social cost before committing positive gains."
        "4. CLOCK, WEALTH, REALITY FIREWALL & THRESHOLDS: Always advance realistic time (> 0) and pass :advance-to-time-of-day on named time jumps. Commit :wealth-delta on real coin flow; use :entity/descriptor (never :item/descriptor) when updating altered/stowed items. Never unlock amnesia or treat the dream's surreal disaster as physical waking history; set :discover-fever? true on the first spoken fever reveal. Respect thresholds—call :move-to ONLY when :player-input crosses/walks/leaves THIS turn, moving accompanying NPCs via (assert-fact! :npc/id :entity/location :loc/dest). Put an NPC in :introduce-npcs ONLY when named aloud in dialogue THIS turn; assert recurring newly named NPCs with :entity/name, durable :entity/descriptor, :npc/voice, :entity/location, :entity/status :alive, and accurate :entity/pronouns. Honor :set-focus; never hijack with dormant arcs."
-       "5. RICH SCENE DIRECTION: Return {:transition-result r :stakes-result s :event-summary \"2-4 vivid, concrete factual sentences giving :narrator-oracle real dialogue beats, NPC personality/reactions, discovered details, tactical openings, and honest consequences\"} from :code."
-       "Output STRICT EDN ONLY (double-escape quotes inside :code):"
-       "{:code \"(let [r (propose-transition! {:dt-minutes 10 :posture :sitting})] {:transition-result r :event-summary \\\"...\\\"})\" :dt-minutes 10}"])
+       "5. RICH TOP-LEVEL SCENE DIRECTION (ZERO DOUBLE-ESCAPING!): Keep :code pure, short, and cleanly balanced returning {:transition-result r :stakes-result s}. Put your rich 2-4 vivid factual sentences of scene direction (NPC dialogue beats, personality, discovered details, tactical openings, and honest consequences) in TOP-LEVEL :event-summary (and when rolling resolve-stakes, also include top-level :on-failure-summary for the failed branch and optional :on-mixed-summary for a mixed clash!)."
+       "Output STRICT EDN ONLY:"
+       "{:code \"(let [r (propose-transition! {:dt-minutes 10 :posture :sitting})] {:transition-result r})\" :dt-minutes 10 :event-summary \"2-4 vivid factual sentences directing the scene cleanly.\"}"])
     :output-spec ::rt-director-output
     :max-tokens 4096
-    :temperature 0.12}
+    :temperature 0.05}
 
    :narrator-oracle
    {:system-prompt
@@ -2088,7 +2092,8 @@
                             :recent-prose (:session/recent-prose session)
                             :player-input player-input}
                      next-cue (assoc :next-beat-cue next-cue)
-                     (seq prior-v) (assoc :prior-violations prior-v)))
+                     (seq prior-v) (assoc :prior-violations prior-v))
+                   {:max-retries 3})
             c1 (+ total-cost (double (or (:cost resp) 0.0)))]
         (if-not (:ok? resp)
           (if (< attempt max-r)
@@ -2238,7 +2243,7 @@
                       (seq (present-npc-depths w0)) (assoc :npc-depths (present-npc-depths w0))
                       (some? (get-in w0 [:facts :world/exchange :exchange/active]))
                       (assoc :active-exchange (get-in w0 [:facts :world/exchange :exchange/active])))
-            dir-res (invoke-runtime-role llm-client :codeact-director dir-ctx {:max-retries 2})
+            dir-res (invoke-runtime-role llm-client :codeact-director dir-ctx {:max-retries 3})
             cost1 (+ total-cost (double (or (:cost dir-res) 0.0)))]
         (if-not (:ok? dir-res)
           (let [v [(str "Director EDN error: " (name (or (:error dir-res) :unknown)))]]
@@ -2304,7 +2309,21 @@
                                                  (not= last-mc (get-in w0 [:facts :player :player/last-mastery-cue])))
                                         (:cue last-mc))
                     safe-exchange (world/narrator-safe-exchange w-final)
-                    event-summary (or (when (map? res-val) (:event-summary res-val))
+                    stakes-band (get-in st-after [:last-stakes :outcome-band])
+                    failed-roll? (contains? #{:catastrophic-folly :costly-mishap :narrow-setback} stakes-band)
+                    mixed-roll? (contains? #{:dramatic-clash :tense-stalemate :setback-with-silver-lining} stakes-band)
+                    folly-band? (or failed-roll? (= :setback-with-silver-lining stakes-band))
+                    code-summary (when (and (map? res-val)
+                                            (string? (:event-summary res-val))
+                                            (not (string/blank? (:event-summary res-val))))
+                                   (:event-summary res-val))
+                    non-blank (fn [s] (when (and (string? s) (not (string/blank? s))) s))
+                    event-summary (or code-summary
+                                      (when failed-roll? (non-blank (:on-failure-summary dir-data)))
+                                      (when mixed-roll?
+                                        (or (non-blank (:on-mixed-summary dir-data))
+                                            (when folly-band? (non-blank (:on-failure-summary dir-data)))))
+                                      (non-blank (:event-summary dir-data))
                                       (if (seq (:transition-violations st-after))
                                         (str "Attempt blocked by world constraints: "
                                              (string/join "; " (map :reason (:transition-violations st-after))))

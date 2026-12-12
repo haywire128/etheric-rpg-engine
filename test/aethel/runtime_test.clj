@@ -1207,4 +1207,63 @@
       (is (= :pressured (:tension safe-ex)))
       (is (= "glances twice toward the cider rack" (:opponent-tell safe-ex)))
       (is (= "two merchants lean in, amused" (:audience-lean safe-ex)))
-      (is (not (contains? safe-ex :momentum))))))
+      (is (not (contains? safe-ex :momentum)))))
+  (testing "Top-level director :event-summary / :on-failure-summary resolution and multi-NPC vector :npc-agenda / :npc-routine transitions"
+    (let [seen-narr (atom [])
+          call-idx (atom 0)
+          mock-client
+          (llm/make-mock-llm
+            (fn [req]
+              (case (:role req)
+                :codeact-director
+                (let [n (swap! call-idx inc)]
+                  (if (= 1 n)
+                    ;; Turn 1: pure concise :code (no inner :event-summary) with vector :npc-agenda & :npc-routine for 2 NPCs
+                    (pr-str {:code "(let [r (propose-transition! {:dt-minutes 10 :npc-agenda [{:npc :npc/vesna :goal \"find replacement spoke\" :status :active} {:npc :npc/jorun :goal \"collect loft rent\" :status :active}] :npc-routine [{:npc :npc/vesna :schedule {:morning :loc/loft :afternoon :loc/square}} {:npc :npc/jorun :schedule {:morning :loc/loft :evening :loc/tavern}}]})] {:transition-result r})"
+                             :dt-minutes 10
+                             :event-summary "Vesna grins over her ledger while Jorun taps the doorframe, reminding both of you about the afternoon market bell."})
+                    ;; Turn 2: contested high-difficulty roll that deterministically fails -> must pick :on-failure-summary!
+                    (pr-str {:code "(let [s (resolve-stakes {:action-kind :climb :contested? true :risk-level :high :modifiers [-20] :target-sig {:materia 0.8 :kinturgy 0.1 :aethel 0.1 :scale 9.0}}) r (propose-transition! {:dt-minutes 5})] {:transition-result r :stakes-result s})"
+                             :dt-minutes 5
+                             :event-summary "You vault cleanly onto the sunlit eaves."
+                             :on-failure-summary "Your boot slips on wet slate and you drop hard onto the cobbles with a scraped palm."})))
+                :narrator-oracle
+                (do (swap! seen-narr conj (clojure.edn/read-string (:user-payload req)))
+                    (pr-str {:narrative "You take in the sunlit loft as Vesna laughs and Jorun taps the jamb.\n\nOutside, the bells of the square murmur across the valley."
+                             :spoken-names []
+                             :new-motifs ["sunlit loft"]}))
+                :precommit-critic
+                (pr-str {:ok? true :verdict :approve :violations []}))))
+          w0 (world/new-world
+               {:epoch-min 480
+                :seed-facts [[:loc/loft :entity/descriptor "Sunlit Kettle Loft"]
+                             [:loc/loft :locale/materialized? true]
+                             [:player :player/location :loc/loft]
+                             [:player :player/posture :standing]
+                             [:player :player/amnesia-locked? true]
+                             [:npc/vesna :entity/name "Vesna Claybrook"]
+                             [:npc/vesna :entity/descriptor "witty harness-mender"]
+                             [:npc/vesna :entity/location :loc/loft]
+                             [:npc/vesna :entity/status :alive]
+                             [:npc/jorun :entity/name "Jorun Tallow"]
+                             [:npc/jorun :entity/descriptor "economical landlord"]
+                             [:npc/jorun :entity/location :loc/loft]
+                             [:npc/jorun :entity/status :alive]]})
+          sess0 (assoc (runtime/new-session {:world-seed 77 :llm-client mock-client :critic-enabled? true})
+                       :session/phase :awake
+                       :session/turn 2
+                       :session/world w0
+                       :session/odoyle (odoyle/world->session w0))
+          res1 (runtime/step-turn! sess0 "I chat with Vesna and Jorun about the square.")
+          w1 (:session/world (:session res1))
+          res2 (runtime/step-turn! (:session res1) "I try to leap straight onto the slick roof ridge.")]
+      (is (true? (:ok? res1)))
+      (is (= "find replacement spoke" (get-in w1 [:facts :npc/vesna :npc/agenda :goal])))
+      (is (= "collect loft rent" (get-in w1 [:facts :npc/jorun :npc/agenda :goal])))
+      (is (= {:morning :loc/loft :afternoon :loc/square} (get-in w1 [:facts :npc/vesna :npc/routine])))
+      (is (= {:morning :loc/loft :evening :loc/tavern} (get-in w1 [:facts :npc/jorun :npc/routine])))
+      (is (= "Vesna grins over her ledger while Jorun taps the doorframe, reminding both of you about the afternoon market bell."
+             (:event-summary (first @seen-narr))))
+      (is (true? (:ok? res2)))
+      (is (= "Your boot slips on wet slate and you drop hard onto the cobbles with a scraped palm."
+             (:event-summary (second @seen-narr)))))))
