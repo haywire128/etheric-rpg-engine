@@ -1266,4 +1266,71 @@
              (:event-summary (first @seen-narr))))
       (is (true? (:ok? res2)))
       (is (= "Your boot slips on wet slate and you drop hard onto the cobbles with a scraped palm."
-             (:event-summary (second @seen-narr)))))))
+             (:event-summary (second @seen-narr))))))
+  (testing "Companion :voice survives dream wake-up, Simula retries on :edn-parse-error, and failed materialize-locale! never creates a ghost room"
+    ;; 1. Companion :voice preserved through dream/record-choice -> dream/wake-up
+    (let [d0 (aethel.dream/new-dream-state {:world-seed 512})
+          d1 (aethel.dream/record-choice
+               d0
+               {:axis :companion
+                :value {:name "Clemence Harrow"
+                        :role :ally
+                        :pronouns "she/her"
+                        :voice "Breathless, witty, laughs in bad weather and teases about geese"}
+                :confidence :explicit})
+          wb (aethel.dream/wake-up d1)]
+      (is (= "Breathless, witty, laughs in bad weather and teases about geese"
+             (get-in wb [:resolved-seeds :companion :voice]))))
+    ;; 2. Failed materialize-locale! triggers atomic rollback/retry and succeeds cleanly on retry without ghost room
+    (let [sim-calls (atom 0)
+          dir-calls (atom 0)
+          mock-client
+          (llm/make-mock-llm
+            (fn [req]
+              (case (:role req)
+                :codeact-director
+                (do (swap! dir-calls inc)
+                    (pr-str {:code "(let [loc (materialize-locale! :loc/bell-yard {:hint \"Open bell yard\" :tags #{:yard}}) r (propose-transition! {:dt-minutes 8 :move-to :loc/bell-yard})] {:transition-result r :locale loc})"
+                             :dt-minutes 8
+                             :event-summary "You climb down the ladder into the sunlit bell yard."}))
+                :simula-weaver
+                (let [n (swap! sim-calls inc)]
+                  ;; First 9 calls fail (exhausting materialize-locale-via-simula's 3x3 attempts on Turn attempt 1),
+                  ;; then Turn attempt 2 succeeds cleanly -> proving NO ghost room was committed on attempt 1!
+                  (if (<= n 9)
+                    "{:id :loc/bell-yard :truncated"
+                    (pr-str {:id :loc/bell-yard
+                             :descriptor "Sunlit flagstone bell yard"
+                             :traits #{:yard :open-air}
+                             :anchors ["six cast bells" "hoist beam"]
+                             :depths ["A founder's stamp hides under the seventh bell's crown."]
+                             :algebra/sig {:materia 0.4 :kinturgy 0.3 :aethel 0.3 :scale 3.0}
+                             :npcs []
+                             :items []
+                             :predicate-verdicts []})))
+                :narrator-oracle
+                (pr-str {:narrative "You step down into the sunlit flagstone bell yard where six bronze bells sit beaded with dew.\n\nA hoist beam swings lazily overhead."
+                         :spoken-names []
+                         :new-motifs ["flagstone bell yard"]})
+                :precommit-critic
+                (pr-str {:ok? true :verdict :approve :violations []}))))
+          w0 (world/new-world
+               {:epoch-min 480
+                :seed-facts [[:loc/loft :entity/descriptor "Kettle Loft"]
+                             [:loc/loft :locale/materialized? true]
+                             [:player :player/location :loc/loft]
+                             [:player :player/posture :standing]
+                             [:player :player/amnesia-locked? true]]})
+          sess0 (assoc (runtime/new-session {:world-seed 88 :llm-client mock-client :critic-enabled? true})
+                       :session/phase :awake
+                       :session/turn 2
+                       :session/world w0
+                       :session/odoyle (odoyle/world->session w0))
+          res (runtime/step-turn! sess0 "I climb down the ladder into the bell yard.")
+          w-after (:session/world (:session res))]
+      (is (true? (:ok? res)))
+      (is (= 2 @dir-calls))
+      (is (= 10 @sim-calls))
+      (is (= :loc/bell-yard (get-in w-after [:facts :player :player/location])))
+      (is (true? (get-in w-after [:facts :loc/bell-yard :locale/materialized?])))
+      (is (= "Sunlit flagstone bell yard" (get-in w-after [:facts :loc/bell-yard :entity/descriptor]))))))

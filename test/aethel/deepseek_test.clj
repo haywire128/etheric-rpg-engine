@@ -6,7 +6,7 @@
             [aethel.deepseek :as deepseek]))
 
 (deftest build-http-body-enforces-headroom-and-model-test
-  (testing "Defaults to deepseek-flash and enforces >= 4096 max_tokens for reasoning headroom"
+  (testing "Defaults to deepseek-flash and enforces >= 8192 max_tokens for reasoning headroom"
     (let [body (deepseek/build-http-body
                  {:system-prompt "Emit strict EDN."
                   :user-payload "{:turn 1}"
@@ -14,7 +14,7 @@
                   :temperature 0.3}
                  nil)]
       (is (= "deepseek-flash" (get body "model")))
-      (is (= 4096 (get body "max_tokens")))
+      (is (= 8192 (get body "max_tokens")))
       (is (= 0.3 (get body "temperature")))
       (is (= 2 (count (get body "messages"))))
       (is (= "system" (get-in body ["messages" 0 "role"])))

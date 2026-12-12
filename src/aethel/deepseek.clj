@@ -20,7 +20,7 @@
 
 (def min-reasoning-max-tokens
   "Minimum completion token budget ensuring reasoning_content never starves content."
-  4096)
+  8192)
 
 (def default-timeout-ms
   "Default per-request HTTP timeout in milliseconds."

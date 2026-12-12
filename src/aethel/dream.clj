@@ -525,7 +525,9 @@
       (cond-> {:name chosen-name
                :role (if (keyword? (:role raw)) (:role raw) :confidant)}
         (and (string? (:pronouns raw)) (not (string/blank? (:pronouns raw))))
-        (assoc :pronouns (string/trim (:pronouns raw)))))
+        (assoc :pronouns (string/trim (:pronouns raw)))
+        (and (string? (:voice raw)) (not (string/blank? (:voice raw))))
+        (assoc :voice (string/trim (:voice raw)))))
 
     (and (string? raw) (not (string/blank? raw)))
     {:name (if (= :explicit conf)
