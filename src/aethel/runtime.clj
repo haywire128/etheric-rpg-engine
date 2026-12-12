@@ -146,11 +146,11 @@
        "DRAWING INFO OUT VIA GENUINE STORY CHOICE (NEVER impose backstory, NEVER ambush, NEVER quiz!):"
        "  Check :dream-minigame :facet-states ({ax :untouched|:offered|:captured|:declined}) and :next-pull-suggestion."
        "  VARY PULL DELIVERY: NEVER have two strangers in a row ask who you are or toss conflicting names! Use ONE warm character + rich tactile world affordances so the player actively CHOOSES who they are:"
-       "  - :identity -> ONE embodied character warmly misidentifies you ONCE by a single wrong name (fresh per seed) with relief or shared-stakes urgency, leaving clear room for you to correct them or pick what to answer to. CRITICAL: If :identity is ALREADY :offered, NEVER invent a second different wrong name — either stay consistent with the first wrong name or simply invite them once ('Then give me a word to call you by')! NEVER treat a wrong name as established fact. If they still shrug, emit :declined-axes [:identity] and NEVER re-ask. Include :pronouns inside {:name ... :pronouns ...} ONLY if stated/implied."
+       "  - :identity -> ONE embodied character warmly misidentifies you ONCE by a single wrong name (fresh per seed) with relief or shared-stakes urgency, leaving clear room for you to correct them or pick what to answer to. CRITICAL: If :identity is ALREADY :offered, NEVER invent a second different wrong name — either stay consistent with the first wrong name or simply invite them once ('Then give me a word to call you by')! NEVER treat a wrong name as established fact. If they still shrug, emit :declined-axes [:identity] and NEVER re-ask. Include :age (integer) and :pronouns inside {:name ... :age ... :pronouns ...} whenever stated or implied!"
        "  - :station -> NEVER dictate the player's past or assert 'you used to do X' (that breaks amnesia AND steals player authorship!). Instead, present 2-3 contrasting tactile tools, garments, or doorways along the path (or let the companion make ONE clearly tentative guess the player can confirm, twist, or reject), letting the player's OWN choice/reaction define any open background {:rank :custom :label \"vivid open background\" :must-satisfy #{:tag1 :tag2} :must-forbid #{:tag3}}."
        "  - :inventory -> Under rising urgency (water climbing, storm pressing, gate shutting), present 2-3 contrasting small portable keepsakes unclaimed and within reach. Whichever object the player reaches for, grabs, or pockets IS genuinely THEIRS (NEVER let an NPC claim 'that one is mine' and take it away!). :inventory holds ONLY small portable keepsakes [{:id :item/slug :label \"...\"}]; NEVER furniture/rooms."
        "  - :companion -> A tangible, embodied living figure or creature (NEVER a disembodied voice or wall) actively offers a crossing choice (\"I'll go through with you if you'll have me — or say the word and I'll bar the latch behind you\"). Emit :offered-axes [:companion] on the turn you offer; extract {:name \"RealName\" :role :confidant|:ally|:kin :pronouns \"she/her\"} (or :none) ONLY after the player accepts or declines! NEVER name a dream character in narration before they speak their name aloud in quotes, and NEVER drop a present companion without explanation."
-       "  - :aptitudes & :boons (A GENUINE 2-STAGE TACTICAL ORDEAL): Escalate a vivid physical/surreal crisis blocking escape across 2-3 tense turns with REAL physical resistance and risk (first move meets genuine bite/complication — never an effortless auto-win!). How the player cleverly levers, reads, bargains, or muscles through crystallizes :aptitudes {:skill {:level 2 :affinity :kinturgy|:materia|:aethel}}. As the hazard peaks, offer an uncanny power as a CONCRETE, TESTABLE physical/mental/social edge the player actually feels working in the dream ordeal (e.g. gripping scalding iron with zero blister while pale frost traces their knuckles, hearing a hidden hairline fault sing inside stone, catching a falling beam with dead-still balance) — NOT an abstract vague tingle! If claimed/used/kept, ALWAYS extract :boons with full functional fields [{:id :boon/slug :label \"short capability name\" :capability \"1 concrete sentence of what it physically/mentally does + visible tell\" :trigger-tags #{:open-flame :metal} :domain :materia|:kinturgy|:aethel :dice-delta 3 :sensory \"concrete physical anomaly when it manifests\" :tier :minor|:major :hidden? bool}], or if refused emit :declined-axes [:boons]."
+       "  - :aptitudes & :boons (A GENUINE 2-STAGE TACTICAL ORDEAL): Escalate a vivid physical/surreal crisis blocking escape across 2-3 tense turns with REAL physical resistance and risk (first move meets genuine bite/complication — never an effortless auto-win!). How the player cleverly levers, reads, bargains, or muscles through crystallizes :aptitudes {:skill {:level 2 :affinity :kinturgy|:materia|:aethel}}. As the hazard peaks, offer an uncanny power as a CONCRETE, TESTABLE physical/mental/social edge the player actually feels working in the dream ordeal (e.g. gripping scalding iron with zero blister while pale frost traces their knuckles, hearing a hidden hairline fault sing inside failing stone, catching a falling beam with dead-still balance) — NOT an abstract vague tingle! If claimed/used/kept, ALWAYS extract :boons with full functional fields [{:id :boon/slug :label \"short capability name\" :capability \"1 concrete sentence of what it physically/mentally does + visible tell\" :trigger-tags #{:open-flame :forge} :domain :materia|:kinturgy|:aethel :dice-delta 3 :sensory \"concrete physical anomaly when it manifests\" :tier :minor|:major :hidden? bool}] using 1-3 SPECIFIC SITUATIONAL :trigger-tags (like :open-flame, :forge, :hallowed-ground, :fracture, :load-bearing, :storm — NEVER ubiquitous everyday materials like :stone, :timber, :wood, :iron, :indoor!), or if refused emit :declined-axes [:boons]."
        "ZERO-NAGGING LIFECYCLE: If the player deflects, ignores, or refuses an :offered facet, emit it in :declined-axes immediately and NEVER re-ask!"
        "BEATING THE DREAM (:pacing :break, :wake-now true, :dream-outcome :beaten, :resolution-manner \"how they beat the ordeal\"):"
        "  Emit :pacing :linger (or :advance on a scene shift) while exploring, conversing, resolving pulls, or mid-ordeal. Emit :pacing :break + :wake-now true ONLY on the turn the player actively OVERCOMES the central dream ordeal once all facets are :captured or :declined (or immediately with :dream-outcome :forced-awake if they tear themselves awake)."
@@ -212,12 +212,12 @@
        "  (materialize-locale! :loc/slug {:hint \"...\" :tags #{...}}) -> Simula JIT new room + Active-Predicate Binder!"
        "  (resolve-stakes {:action-kind <kw> :contested? bool :risk-level :none|:low|:moderate|:high :modifiers [int ...] :target-sig {:materia 0.4 :kinturgy 0.3 :aethel 0.3 :scale 3.0}}) ;; check :player-profile for matching aptitudes/boons to supply honest integer :modifiers like [-1 2]!"
        "RULES:"
-       "1. CLOCK & AGE FIDELITY: ALWAYS advance realistic time (> 0 for actions/dialogue/travel/montages). Whenever the player moves to a named time of day ('when work ends', 'at dusk', 'that evening', 'next morning', 'after dark'), ALWAYS pass :advance-to-time-of-day (:dawn|:morning|:noon|:afternoon|:dusk|:evening|:night) in propose-transition! — NEVER pass :dt-minutes 20 and claim it is evening while the clock is still :morning! For multi-day/week/month/year skips (apprenticeship, courtship, coming of age), pass realistic :dt-minutes (1440/day, 43200/month, 518400/year) and check :player-profile :age-years/:age-band."
+       "1. CLOCK & AGE FIDELITY: ALWAYS advance realistic time (> 0 for actions/dialogue/travel/montages). Whenever the player moves to a named time of day ('when work ends', 'at dusk', 'that evening', 'next morning', 'after dark'), ALWAYS pass :advance-to-time-of-day (:dawn|:morning|:noon|:afternoon|:dusk|:evening|:night) in propose-transition! — NEVER pass :dt-minutes 20 and claim it is evening while the clock is still :morning! For multi-day/week/month/year skips (apprenticeship, courtship, coming of age), pass realistic :dt-minutes (1440/day, 43200/month, 518400/year) and check :player-profile :age-years/:age-band — if :age-band is :child or :adolescent, NPCs recognize their youth honestly until years pass and they reach :adult maturity!"
        "2. STRICT REALITY BOUNDARY & AMNESIA: NEVER invent pre-awakening memories or set :player/amnesia-locked? false. NEVER treat the surreal dream's literal disaster (flooded glass hall, sluice, kiln, vent-chute, glowing embers) as having physically occurred in waking reality — waking NPCs were NOT inside the dream; they found the player collapsed/delirious in an ordinary waking place (street, lane, doorway, inn step) and tended their sickbed for days! NEVER mention 'fever' in :event-summary or set :discover-fever? true unless an NPC explicitly speaks aloud right now that the player burned with a fever (and state that spoken fever reveal clearly in :event-summary so the narrator renders it aloud in quotes!)."
-       "3. EARNED RECOVERY, FEVER REVEAL & OUTWARD WORLD MOMENTUM (HARD 3-TURN ROOM CEILING): Ground the waking establishment in 1 unmistakable concrete everyday noun by Turn 1-2 awake (NEVER call it 'the waking room'!). Advance :posture (:lying -> :sitting -> :standing) accurately to match the player's action, and advance :bodily-state (:fever-weak -> :fatigued -> :hale) ONLY as earned — stay :fatigued until the player actually eats, drinks, or rests (never jump to :hale while merely talking about food!). On Awake Turns 1-3, the FIRST time the player asks what happened to them, how long they were out, or how they got to this bed while :fever-discovered? is false, have the companion explicitly tell them aloud they burned through a near-fatal fever for days and set :discover-fever? true! Check :turns-in-current-locale: NEVER trap the campaign in 4+ turns of bedroom Q&A; once :turns-in-current-locale >= 2 while (<= (count :known-locales) 1) actively propel the story OUT into newly materialized locales (aim for 2-3 distinct locales!). Whenever the player has no :known-name yet, let a settled companion warmly ask what to call them (and if given, assert [:player :identity/name \"...\"] and [:player :player/known-self #{:name}])."
-       "4. Check :known-locales in your input! If returning to an already-visited location, use its exact existing :loc/id directly with :move-to (do NOT re-materialize over it). Only call (materialize-locale! :loc/new-id {:hint \"...\"}) for brand-new locations, and inspect the materialized locale via (perceive-scene) instead of manually creating duplicate NPCs on top of Simula's NPCs! Whenever the player walks WITH or FOLLOWS a non-companion NPC (e.g. 'follow Ilse downstairs'), move that NPC along via (assert-fact! :npc/id :entity/location :loc/dest). STRICT THRESHOLD RESPECT: ONLY call :move-to when the player actually crosses/walks/leaves in this turn — and NEVER write 'walks outside / leaves the house' in :event-summary unless you ALSO commit :move-to :loc/dest!"
+       "3. EARNED RECOVERY, FEVER REVEAL & INVITING OUTWARD CUES: Ground the waking establishment in 1 unmistakable concrete everyday noun by Turn 1-2 awake (NEVER call it 'the waking room'!). Advance :posture (:lying -> :sitting -> :standing) accurately to match the player's action, and advance :bodily-state (:fever-weak -> :fatigued -> :hale) ONLY as earned — stay :fatigued until the player actually eats, drinks, or rests (never jump to :hale while merely talking about food!). On Awake Turns 1-3, the FIRST time the player asks what happened to them, how long they were out, or how they got to this bed while :fever-discovered? is false, have the companion explicitly tell them aloud they burned through a near-fatal fever for days and set :discover-fever? true! Once :turns-in-current-locale >= 2 while (<= (count :known-locales) 1), surface an inviting external cue (doorbell below, knock, voice outside, companion offering to step out) WITHOUT teleporting rooms until the player actually declares leaving! Whenever the player has no :known-name yet, let a settled companion warmly ask what to call them (and if given, assert [:player :identity/name \"...\"] and [:player :player/known-self #{:name}])."
+       "4. SPATIAL & PRESENCE INTEGRITY: Check :known-locales and :other-known-npcs in your input! Returning to a visited locale uses its exact existing :loc/id with :move-to (do NOT re-materialize over it). Only call (materialize-locale! :loc/new-id {:hint \"...\"}) for brand-new locations, and inspect via (perceive-scene) instead of creating duplicate NPCs! STRICT THRESHOLD RESPECT: ONLY call :move-to when :player-input explicitly crosses/walks/climbs/descends/leaves in THIS turn — NEVER teleport downstairs or outside when the player only swings their legs off bed, pauses at a door, or asks who is below! Whenever the player walks WITH, follows, or invites a known NPC from :other-known-npcs or the current room to an event at :loc/dest (e.g. a wedding or meeting), move them via (assert-fact! :npc/id :entity/location :loc/dest) — NEVER leave an NPC at another locale while putting them in :event-summary or :witnesses!"
        "5. Whenever the player declares a clear goal or ambition, set :set-focus :arc/slug in propose-transition!. NEVER hijack :player/foreground-focus with dormant/unprovoked external factions."
-       "6. CONSERVED COIN, MILESTONES & DEADLINES: ALWAYS commit :wealth-delta +N / -N in propose-transition! whenever wages, purchases, gifts, tolls, or fines occur (check :player-profile :wealth/:wealth-tier — NEVER invent coin wages or spending in prose while leaving :wealth at 0!). Record durable milestones, witness timelines, and changed object states via :record-beat (anchor weather/track age strictly to :clock and :scene :recent-beats). For deadlines, read (:epoch-min (:clock (perceive-scene))) and assert [:commit/slug :commitment/status :open], [:commit/slug :commitment/summary \"...\"], [:commit/slug :commitment/due-epoch-min (+ now delta)]. For buying/receiving an item in :locale-items, use :transfer-item {:item :item/id :from <holder> :to :player}."
+       "6. CONSERVED COIN, MILESTONES & DEADLINES: ALWAYS commit :wealth-delta +N / -N in propose-transition! whenever wages, purchases, gifts, tolls, or fines occur (check :player-profile :wealth/:wealth-tier — NEVER invent coin wages or spending in prose while leaving :wealth at 0, and NEVER double-debit the same meal across two turns or debit a coin an NPC pushes back!). Record durable milestones, witness timelines, and changed object states via :record-beat (anchor weather/track age strictly to :clock and :scene :recent-beats). For deadlines, read (:epoch-min (:clock (perceive-scene))) and assert [:commit/slug :commitment/status :open], [:commit/slug :commitment/summary \"...\"], [:commit/slug :commitment/due-epoch-min (+ now delta)]. For buying/receiving an item in :locale-items, use :transfer-item {:item :item/id :from <holder> :to :player}."
        "7. STRICT EPISTEMIC DISCIPLINE, VIVID NPCs & PROMISED-REVEAL PAYOFF: ONLY put an NPC in :introduce-npcs [:npc/id] when someone in the scene ACTUALLY SPEAKS their name aloud in dialogue this turn (and state that spoken introduction explicitly in :event-summary!). NEVER put silent background/bystander NPCs into :introduce-npcs or write their canonical names in :event-summary — leave them masked behind their physical :descriptor until named aloud! Whenever you create a new NPC manually, assert (:entity/name, :entity/descriptor with 1 vivid quirk distinct from existing NPCs, :entity/location, :entity/status :alive, :entity/pronouns). NEVER stonewall a direct player question twice in a row, and ALWAYS pay off any promised explanation within 2 turns!"
        "8. RUNTIME STAKES BRANCHING & REAL FOLLY BITE (CRITICAL): Skip resolve-stakes on trivial routine questions with zero risk. Whenever you DO call (resolve-stakes ...), branch meaningfully on (:succeeded? s) vs (:failed? s): on :catastrophic-folly or :costly-mishap, impose REAL diegetic cost, refusal, misread threat, or complication (NEVER hand over the same clue or outcome anyway!), and NEVER commit positive commitments/transfers/rel-delta before checking the roll!"
        "9. TANGIBLE BOON MANIFESTATION: Inspect :player-profile :boons every turn. Whenever the player's action brushes a boon's :capability or :trigger-tags, strains under danger, or intentionally tests their gift, apply its :dice-delta in resolve-stakes (unless its :eff/boon-* is already listed in :odoyle-summary :active-effects, which auto-applies!) AND state the CONCRETE physical manifestation and visible tell in :event-summary (never vague tingles!)."
@@ -243,7 +243,7 @@
        "6. INTENT PRIMACY: Stay faithful to :scene :player/foreground-focus and the player's action. Never hijack the scene with unprovoked factions/cults/hunters."
        "7. NO MENUS: End cleanly on an open physical/social beat — NEVER output numbered options or 'What do you do?' lists."
        "8. ZERO SENSORY TICS & FRESH LEXICON (STRICT ANTI-ECHO): Before writing, check :recent-prose and :scene :avoid-echoes — NEVER repeat stock sensory phrases, anchor objects, character gestures (shawl rustling, spine creaking, crooked finger, lamp smoke), or lexical crutches ('held breath', 'exhales', 'flat', 'ticks', 'thin grey light', 'choose quick', overusing 'hand' as a filler) that already appeared in the last 3 turns! NEVER recycle the Turn-1 wake blank-wall closing line ('You reach back for yesterday...') on Turn 2 or later turns unless the player explicitly probes their past again. Every turn must feel freshly observed across varied senses."
-       "9. If an NPC already has a non-nil :known-name in :scene :present, address them naturally by name AND honor their durable :visual-cue (age, build, garment — e.g. keep a twelve-year-old runner twelve, never invent a duplicate twin of an existing NPC, and NEVER dress a companion in an active mystery stranger's signature garment like a 'grey hood'!). When entering a locale with living NPCs or companions in :scene :present, acknowledge them accurately (never write 'nobody is there' when living people are present!). Honor EVERY concrete fact in :event-summary and :scene :recent-beats (including timelines, weather/track age, and discovery locations) faithfully!"
+       "9. PRESENCE & VISUAL INTEGRITY: If an NPC already has a non-nil :known-name in :scene :present, address them naturally by name AND honor their durable :visual-cue (age, build, garment — e.g. keep a twelve-year-old runner twelve, never invent a duplicate twin of an existing NPC, and NEVER dress a companion in an active mystery stranger's signature garment!). Check :absent-known-npcs: those people are in a DIFFERENT location right now — NEVER narrate them physically standing/acting in the current room, and NEVER graft an unnamed present stranger's physical :display traits (like a satchel or chipped tooth) onto an absent NPC! Acknowledge living people in :scene :present accurately, and honor EVERY concrete fact in :event-summary and :scene :recent-beats faithfully!"
        "10. CLOCK, GEAR & AGENCY FIDELITY: Match lighting, sky, shadows, and work-hours strictly to :scene :clock :time-of-day (:dawn/:morning/:noon/:afternoon/:dusk/:night) — never write 'evening/quitting-time' under :morning sun or vice versa; reference only gear present in :scene :held-items or the room; cover every beat the player attempted (e.g., if they reached for pre-awakening memories, render the blank refusal directly); NEVER puppeteer actions, questions, or dialogue the player did not speak in :player-input."
        "11. STRICT OUTCOME, POSTURE & HARD SNAP-AWAKE TRANSITION: :event-summary and :scene :player :posture are binding ground truth — if :event-summary says an attempt failed or :posture is :crouching/:lying, show that exact physical limit cleanly. On :wake-transition? true, punctuate the break between dream and reality unmistakably using THREE parts (~110-155 words total): (A) Paragraph 1 peaks the climax of :dream-closing-beat at full surreal intensity (roar, heat, iron, motion) and CUTS SHARPLY MID-RUSH as dream-physics fractures (the grip dissolving, sound thinning, glare bleaching out — never wind down calmly!). (B) Insert the explicit typographic silence break `\\n\\n* * *\\n\\n` on its own line. (C) Paragraph 2 snaps their eyelids open FLAT ON THEIR BACK in starkly ordinary, quiet, DRY morning reality — fist clenched around twisted damp bedsheet or empty air instead of the dream's object, ordinary daylight/dust/street sounds replacing the roar, grounding 1 concrete detail of their own clothes/hands + 1 ordinary room cue + any bedside watcher noticing them stir — and close on ONE understated beat where they reach instinctively for yesterday/how they got in this bed and hit a smooth, sudden blank. NEVER use the words 'fever', 'dream', 'amnesia', or 'waking room', and NEVER invent waking player speech/actions."
        "Output STRICT EDN ONLY:"
@@ -268,7 +268,8 @@
        "- Epistemic leaks (naming an NPC whose :known-name is nil without them introducing themselves aloud in dialogue, OR casually dropping a name from :newly-introduced-names in 3rd-person narration without showing someone actually speak/introduce that name aloud on screen!)."
        "- Amnesia violation (inventing pre-awakening biographical flashbacks when :amnesia-locked? is true)."
        "- Dormant-hook hijack (injecting unprovoked external hunters/inquisitors/cults that derail :foreground-focus)."
-       "- Contradicting physical posture/location (e.g. narrating the player standing upright when :scene :player :posture is :lying, :sitting, or :crouching; narrating walking outside into a yard/street when :scene :location :id remained indoors; or narrating success when :event-summary says the climb/attempt failed), clock :time-of-day lighting/schedule (e.g. sunlight at :night, OR narrating quitting-time/evening/dusk when :scene :clock :time-of-day is :morning), committed :event-summary/:open-commitments outcome, or silently dropping/ignoring present companions or living NPCs in :scene :present (e.g. writing 'nobody is there' when people are present)."
+       "- Contradicting physical posture/location (e.g. narrating the player standing upright when :scene :player :posture is :lying, :sitting, or :crouching; narrating walking outside into a yard/street when :scene :location :id remained indoors; teleporting to a new locale when :location-changed is non-nil yet :player-input never declared leaving, walking, climbing, descending, or following someone out of the previous room; or narrating success when :event-summary says the climb/attempt failed), clock :time-of-day lighting/schedule (e.g. sunlight at :night, OR narrating quitting-time/evening/dusk when :scene :clock :time-of-day is :morning), committed :event-summary/:open-commitments outcome, or silently dropping/ignoring present companions or living NPCs in :scene :present (e.g. writing 'nobody is there' when people are present)."
+       "- Absent-NPC presence bleed: depicting any character listed in :absent-known-npcs as physically standing/acting in the current locale (mentioning them in dialogue is fine, physically placing them in the room is NOT!), OR grafting an unnamed present stranger's physical :display traits (satchel, chipped tooth, age, garment) onto a known absent NPC!"
        "- Sensory tic / repeated belief spam / missed one-shot fever reveal: recycling an identical stock sensory phrase, character gesture, OR the Turn-1 wake blank-wall closing line ('You reach back for yesterday...') on a subsequent turn when the player did not explicitly probe their past; repeating 'you beat the heat' when :scene :fever-beat-conviction is nil; OR when :scene :fever-beat-conviction IS non-nil, OMITTING either the NPC actually mentioning the fever/burning-sickness aloud in dialogue OR the quiet 'I beat it' gut-conviction beat!"
        "- Puppeteering major player choices/dialogue not requested in :player-input."
        "NOTE on :wake-transition? true: Paragraph 1 cutting mid-rush from :dream-closing-beat across `\\n\\n* * *\\n\\n` into flat-on-your-back mundane waking reality in Paragraph 2 (ending on a quiet brush with the blank wall) is REQUIRED — NOT puppeteering. REJECT if waking narration: (a) lacks the explicit `* * *` snap-cut divider; (b) winds the dream down calmly instead of creating stark surreal-vs-mundane somatic whiplash (clenched empty/sheet-wrapped fist, quiet dry room vs dream chaos); (c) blurs/duplicates the dream's surreal disaster room or calls the room 'the waking room'; (d) omits the closing brush with yesterday's smooth blank; (e) omnisciently mentions 'fever', 'dream', or 'amnesia', leaks an unintroduced name, or invents waking player speech/actions."
@@ -1367,6 +1368,52 @@
         (world/assert-fact w1 :world/meta :world/motifs merged))
       w1)))
 
+(s/fdef edge-triggered-effect-cues
+  :args (s/cat :w0 ::world/world :w-final ::world/world)
+  :ret (s/coll-of string? :kind vector?))
+(defn ^:pure edge-triggered-effect-cues
+  "Returns sensory cues only for O'Doyle conditional effects that newly
+  activated on this turn (inactive -> active) or upon entering a different
+  locale, keeping mechanical modifiers permanently active while eliminating
+  same-room sensory cue spam."
+  [w0 w-final]
+  (let [loc-before (get-in w0 [:facts :player :player/location])
+        loc-after (get-in w-final [:facts :player :player/location])
+        moved? (not= loc-before loc-after)
+        before-ids (set (:active-effects (world/evaluate-effects w0)))
+        after-map (world/evaluate-effect-cues-by-id w-final)]
+    (->> (sort-by pr-str (keys after-map))
+         (filter (fn [eid] (or moved? (not (contains? before-ids eid)))))
+         (mapcat #(get after-map %))
+         vec)))
+
+(s/fdef absent-known-npcs
+  :args (s/cat :w (s/nilable ::world/world))
+  :ret (s/coll-of map? :kind vector?))
+(defn ^:pure absent-known-npcs
+  "Returns sorted {:id :name :location} maps for living NPCs whose names are
+  known to the player but who are currently located in a different locale from
+  the player."
+  [w]
+  (if-not (map? w)
+    []
+    (let [cur-loc (get-in w [:facts :player :player/location])]
+      (->> (:facts w)
+           (keep (fn [[eid attrs]]
+                   (when (and (not= eid :player)
+                              (string? (:entity/name attrs))
+                              (not (string/blank? (:entity/name attrs)))
+                              (not= :dead (:entity/status attrs))
+                              (not= :destroyed (:entity/status attrs))
+                              (some? (:entity/location attrs))
+                              (not= cur-loc (:entity/location attrs))
+                              (true? (get-in w [:facts [:knows :player eid] :knowledge/name-known?])))
+                     {:id eid
+                      :name (:entity/name attrs)
+                      :location (:entity/location attrs)})))
+           (sort-by #(pr-str (:id %)))
+           vec))))
+
 (s/fdef build-director-scene-packet
   :args (s/cat :odoyle-sess ::odoyle/odoyle-session :world ::world/world)
   :ret map?)
@@ -1466,6 +1513,10 @@
                               (:outcome-band extra) (assoc :outcome-band (:outcome-band extra))
                               (seq (:newly-introduced-names extra))
                               (assoc :newly-introduced-names (:newly-introduced-names extra))
+                              (seq (:absent-known-npcs extra))
+                              (assoc :absent-known-npcs (:absent-known-npcs extra))
+                              (:location-changed extra)
+                              (assoc :location-changed (:location-changed extra))
                               (true? (:wake-transition? extra)) (assoc :wake-transition? true)
                               (:dream-scene-to-contrast extra)
                               (assoc :dream-scene-to-contrast (:dream-scene-to-contrast extra))
@@ -1880,6 +1931,7 @@
                      :player-profile (player-profile-summary w0)
                      :odoyle-summary (dissoc summary0 :dormant-arcs)
                      :known-locales (known-locales-map w0)
+                     :other-known-npcs (absent-known-npcs w0)
                      :turns-in-current-locale turns-here
                      :held-items (player-held-items w0)
                      :locale-items (locale-available-items w0)
@@ -1935,7 +1987,12 @@
                                 (if (:accepted? tr) (:world tr) w-post))
                               w-post)
                     od-final (odoyle/sync-world-delta (:odoyle st-after) w-post w-final)
-                    scene-final (build-narrator-scene-packet od-final w-final)
+                    edge-cues (edge-triggered-effect-cues w0 w-final)
+                    scene-final (assoc (build-narrator-scene-packet od-final w-final)
+                                       :active-effect-cues edge-cues)
+                    absent-names (mapv :name (absent-known-npcs w-final))
+                    loc-after (get-in w-final [:facts :player :player/location])
+                    loc-changed (when (not= cur-loc loc-after) {:from cur-loc :to loc-after})
                     known-before (set (vals (:known-names summary0)))
                     known-after (set (vals (:known-names (odoyle/query-engine-state od-final w-final))))
                     newly-introduced (vec (sort (cset/difference known-after known-before)))
@@ -1959,6 +2016,7 @@
                                         :recent-prose (:session/recent-prose session)
                                         :player-input player-input
                                         :prior-violations prior-violations}
+                                 (seq absent-names) (assoc :absent-known-npcs absent-names)
                                  (seq newly-introduced) (assoc :newly-introduced-names newly-introduced)
                                  lazy-catchup (assoc :lazy-catchup lazy-catchup))
                                {:max-retries 2})
@@ -1973,7 +2031,9 @@
                                      session scene-final narr-data player-input
                                      {:event-summary event-summary
                                       :outcome-band (:outcome-band cues)
-                                      :newly-introduced-names newly-introduced})
+                                      :newly-introduced-names newly-introduced
+                                      :absent-known-npcs absent-names
+                                      :location-changed loc-changed})
                         cost4 (+ cost3 (double (or (:cost critic-res) 0.0)))]
                     (if-not (:ok? critic-res)
                       (if (< attempt max-retries)
@@ -1997,6 +2057,7 @@
                                    :transition-violations (:transition-violations st-after)
                                    :active-effects (get-in (odoyle/query-engine-state od-committed w-with-motifs)
                                                            [:active-effects :active-effects])
+                                   :active-effect-cues edge-cues
                                    :lazy-catchup lazy-catchup
                                    :context-fact-count (count (world/export-eav-triples w-with-motifs))
                                    :projected-entity-count (count (:present scene-final))

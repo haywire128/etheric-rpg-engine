@@ -838,6 +838,43 @@
     {:modifiers mods
      :sensory-cues (vec (filter string? raw-cues))}))
 
+(s/fdef evaluate-effect-cues-by-id
+  :args (s/cat :world ::world)
+  :ret (s/map-of ::eid ::sensory-cues))
+
+(defn ^:pure evaluate-effect-cues-by-id
+  "Returns a map of {effect-eid sensory-cues-vec} for every conditional effect
+  currently active in world, enabling edge-triggered sensory narration while
+  keeping mechanical modifiers permanently active."
+  [world]
+  (validate-world world)
+  (let [facts (:facts world)
+        effect-eids (reduce-kv (fn [acc eid attrs]
+                                 (if (vector? (:effect/when attrs))
+                                   (conj acc eid)
+                                   acc))
+                               []
+                               facts)]
+    (if (empty? effect-eids)
+      {}
+      (let [player (:player facts)
+            loc (get facts (:player/location player))
+            epoch-min (or (get-in facts [:world/clock :clock/epoch-min]) 0)
+            ctx {:loc-tags (or (:locale/tags loc) #{})
+                 :suppressed (or (:locale/suppressed-tags loc) #{})
+                 :clock (derive-clock epoch-min)
+                 :bodily-state (or (:player/bodily-state player) :steady)}]
+        (reduce (fn [acc eid]
+                  (let [attrs (get facts eid)]
+                    (if (eval-condition world ctx (:effect/when attrs))
+                      (let [{:keys [sensory-cues]} (extract-effect-grants eid (:effect/grants attrs))]
+                        (if (seq sensory-cues)
+                          (assoc acc eid sensory-cues)
+                          acc))
+                      acc)))
+                {}
+                effect-eids)))))
+
 (s/fdef evaluate-effects
   :args (s/cat :world ::world)
   :ret ::effects-result)

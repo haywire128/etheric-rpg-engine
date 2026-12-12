@@ -865,4 +865,39 @@
       (is (clojure.string/includes? (first dup-errs) "carter"))
       (is (empty? clean-errs))
       (is (= :beaten (get-in prof [:dream-resolution :outcome])))
-      (is (nil? (get-in prof [:dream-resolution :resolution-manner]))))))
+      (is (nil? (get-in prof [:dream-resolution :resolution-manner])))))
+  (testing "Edge-triggered effect cues fire only on activation/room-entry while keeping modifiers active, and absent-known-npcs tracks off-scene characters"
+    (let [w0 (world/new-world
+               {:epoch-min 420
+                :seed-facts [[:loc/loft :entity/descriptor "Quiet Loft"]
+                             [:loc/loft :locale/tags #{:humble-shelter}]
+                             [:loc/loft :locale/materialized? true]
+                             [:loc/forge :entity/descriptor "Canal Forge"]
+                             [:loc/forge :locale/tags #{:forge}]
+                             [:loc/forge :locale/materialized? true]
+                             [:loc/chapel :entity/descriptor "Stone Chapel"]
+                             [:loc/chapel :locale/tags #{:chapel}]
+                             [:loc/chapel :locale/materialized? true]
+                             [:player :player/location :loc/loft]
+                             [:eff/boon-0 :effect/owner :player]
+                             [:eff/boon-0 :effect/when [:locale-tag :open-flame]]
+                             [:eff/boon-0 :effect/grants {:domain :materia :delta 3 :sensory-cue "Frost veins cool the blistering iron."}]
+                             [:npc/orla :entity/name "Orla"]
+                             [:npc/orla :entity/location :loc/chapel]
+                             [:npc/orla :entity/status :alive]
+                             [[:knows :player :npc/orla] :knowledge/name-known? true]
+                             [:npc/nell :entity/name "Nell"]
+                             [:npc/nell :entity/location :loc/loft]
+                             [:npc/nell :entity/status :alive]
+                             [[:knows :player :npc/nell] :knowledge/name-known? true]]})
+          ;; Step 1: enter :loc/forge -> effect newly activates -> cue FIRES!
+          w1 (:world (world/propose-transition w0 {:dt-minutes 10 :move-to :loc/forge}))
+          ;; Step 2: linger in :loc/forge -> mechanical +3 stays active, sensory cue is SUPPRESSED (empty)!
+          w2 (:world (world/propose-transition w1 {:dt-minutes 15}))
+          ;; Step 3: move to :loc/chapel where Orla is present and Nell is absent
+          w3 (:world (world/propose-transition w2 {:dt-minutes 15 :move-to :loc/chapel}))]
+      (is (= ["Frost veins cool the blistering iron."] (runtime/edge-triggered-effect-cues w0 w1)))
+      (is (= [:eff/boon-0] (:active-effects (world/evaluate-effects w2))))
+      (is (= [] (runtime/edge-triggered-effect-cues w1 w2)))
+      (is (= [{:id :npc/nell :name "Nell" :location :loc/loft}]
+             (runtime/absent-known-npcs w3))))))

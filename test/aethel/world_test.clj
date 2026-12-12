@@ -556,4 +556,14 @@
       (is (= 115 (get-in w2 [:facts :player :ledger/wealth])))
       (is (= :comfortable (get-in w2 [:facts :player :ledger/wealth-tier])))
       (is (false? (:accepted? r-over)))
-      (is (= :negative-wealth-blocked (:kind (first (:violations r-over))))))))
+      (is (= :negative-wealth-blocked (:kind (first (:violations r-over)))))))
+  (testing "evaluate-effect-cues-by-id returns per-effect active sensory cues cleanly"
+    (let [w (core/new-world
+              {:seed-facts [[:loc/forge :locale/tags #{:forge}]
+                            [:player :player/location :loc/forge]
+                            [:eff/boon-0 :effect/when [:locale-tag :open-flame]]
+                            [:eff/boon-0 :effect/grants {:domain :materia :delta 3 :sensory-cue "Frost veins cool the heat."}]
+                            [:eff/boon-1 :effect/when [:locale-tag :hallowed-ground]]
+                            [:eff/boon-1 :effect/grants {:domain :aethel :delta 2 :sensory-cue "Silver chime."}]]})]
+      (is (= {:eff/boon-0 ["Frost veins cool the heat."]}
+             (core/evaluate-effect-cues-by-id w))))))

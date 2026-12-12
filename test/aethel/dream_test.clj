@@ -398,4 +398,35 @@
       (is (= {:domain :materia
               :delta 3
               :sensory-cue "Your bare hand closes around glowing iron with zero sting while pale frost veins spider across your knuckles."}
-             (get-in facts-map [:eff/boon-0 :effect/grants]))))))
+             (get-in facts-map [:eff/boon-0 :effect/grants])))))
+  (testing "Ubiquitous building tags are stripped from boon :trigger-tags and partial :identity updates merge cleanly"
+    (let [d0 (core/new-dream-state {:world-seed 911})
+          d1 (core/record-choice d0 {:axis :identity :value "Bram" :confidence :explicit})
+          d2 (core/record-choice d1 {:axis :identity :value {:age 15 :pronouns "he/him"} :confidence :explicit})
+          d3 (core/record-choice
+               d2
+               {:axis :boons
+                :value [{:id :boon/stone-song
+                         :label "Stone-song"
+                         :trigger-tags #{:load-bearing :timber :stone :iron :structural :fracture}
+                         :domain :aethel
+                         :dice-delta 3
+                         :sensory "A clear note rings in your jaw over a failing span."
+                         :tier :minor
+                         :hidden? false}
+                        {:id :boon/only-ambient
+                         :label "Only ambient"
+                         :trigger-tags #{:stone :timber :indoor}
+                         :tier :minor
+                         :hidden? false}]
+                :confidence :explicit})
+          woken (core/wake-up d3)
+          ident (get-in woken [:resolved-seeds :identity])
+          boons (get-in woken [:resolved-seeds :boons])
+          eff-eids (into #{} (keep #(when (= "eff" (namespace (first %))) (first %))) (:seed-facts woken))]
+      (is (= "Bram" (:name ident)))
+      (is (= 15 (:age ident)))
+      (is (= "he/him" (:pronouns ident)))
+      (is (= #{:load-bearing :fracture} (:trigger-tags (first boons))))
+      (is (nil? (:trigger-tags (second boons))))
+      (is (= #{:eff/boon-0} eff-eids)))))

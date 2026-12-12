@@ -87,6 +87,14 @@
   "Upper bound on retained prose history entries within a single dream state."
   64)
 
+(def ubiquitous-ambient-tags
+  "Ubiquitous everyday material/room tags filtered out of boon :trigger-tags
+  so dream boons bind only to genuinely situational triggers rather than firing
+  in every ordinary building."
+  #{:wood :timber :stone :iron :metal :indoor :indoors :outdoor :outdoors
+    :room :building :floor :wall :walls :ground :air :day :light :public
+    :street :town :city :structural :quiet :common :ordinary})
+
 (s/def ::non-blank-string (s/and string? #(not (string/blank? %))))
 (s/def ::finite-number (s/and number? #(Double/isFinite (double %))))
 (s/def ::axis all-axes)
@@ -324,7 +332,9 @@
   :ret :dream/seeds)
 (defn- ^:pure merge-axis-seed
   "Merges a seed entry into :dream/seeds respecting :explicit > :impression >
-  :default precedence, with last-write-wins on equal precedence."
+  :default precedence, with last-write-wins on equal precedence. For :identity,
+  merges partial map updates so naming and age/pronouns given across separate
+  turns never erase each other."
   [seeds axis value confidence]
   (let [existing (get seeds axis)
         incoming-rank (get confidence-rank confidence)
@@ -332,7 +342,21 @@
                         (get confidence-rank (:confidence existing))
                         -1)]
     (if (>= incoming-rank existing-rank)
-      (assoc seeds axis {:value value :confidence confidence})
+      (let [merged-val (if (and (= axis :identity) (some? existing) (= incoming-rank existing-rank))
+                         (let [old-v (:value existing)
+                               old-map (cond
+                                         (map? old-v) old-v
+                                         (and (string? old-v) (not (string/blank? old-v))) {:name (string/trim old-v)}
+                                         :else nil)
+                               new-map (cond
+                                         (map? value) value
+                                         (and (string? value) (not (string/blank? value))) {:name (string/trim value)}
+                                         :else nil)]
+                           (if (and old-map new-map)
+                             (merge old-map (into {} (remove (fn [[_ v]] (nil? v)) new-map)))
+                             value))
+                         value)]
+        (assoc seeds axis {:value merged-val :confidence confidence}))
       seeds)))
 
 (s/fdef deterministic-pick
@@ -512,17 +536,22 @@
 (defn- ^:pure normalize-boon-entry
   "Normalizes a boon specification into a structured boon map while preserving
   rich tangible capability fields (:label, :capability, :trigger-tags, :domain,
-  :dice-delta, :sensory)."
+  :dice-delta, :sensory) and stripping ubiquitous ambient building tags from
+  :trigger-tags."
   [entry]
   (cond
     (map? entry)
     (let [raw-tags (:trigger-tags entry)
           clean-tags (when (coll? raw-tags)
-                       (into #{} (filter keyword?) raw-tags))
+                       (->> raw-tags
+                            (filter keyword?)
+                            (remove #(contains? ubiquitous-ambient-tags (keyword (name %))))
+                            set))
           raw-delta (or (:dice-delta entry) (:delta entry))
           clean-delta (when (and (number? raw-delta) (Double/isFinite (double raw-delta)))
                         (max 1 (min 6 (long (Math/round (double raw-delta))))))]
       (cond-> (-> entry
+                  (dissoc :trigger-tags)
                   (assoc :id (if (keyword? (:id entry)) (:id entry) :awakened-boon))
                   (assoc :tier (if (keyword? (:tier entry)) (:tier entry) :minor))
                   (assoc :hidden? (boolean (:hidden? entry))))
