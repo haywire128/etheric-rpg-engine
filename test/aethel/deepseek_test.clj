@@ -103,6 +103,7 @@
         (is (= deepseek/gemini-endpoint (:endpoint gem-exp)))
         (is (= "sk-gem-test" (:api-key gem-exp)))
         (is (nil? (get gem-body "reasoning")))
+        (is (= "low" (get gem-body "reasoning_effort")))
         (is (nil? (get gem-body "frequency_penalty")))
         (is (= "HTTP 400: Invalid model" (:detail gem-err))))
       (is (nil? (get (deepseek/build-http-body {:system-prompt "EDN" :user-payload "{}"} nil) "reasoning")))

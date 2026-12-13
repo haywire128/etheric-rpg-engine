@@ -77,19 +77,21 @@
   :args (s/cat :req-map ::request-map :opts ::client-opts)
   :ret map?)
 (defn ^:pure build-http-body
-  "Constructs the OpenAI-compatible JSON body map for DeepSeek or OpenRouter chat
-  completions. Enforces generous max_tokens headroom so reasoning_content never
-  truncates EDN, and sets compact low-effort reasoning on OpenRouter endpoints
-  for fast, consistent multi-role turns."
+  "Constructs the OpenAI-compatible JSON body map for DeepSeek, OpenRouter, or
+  Google Gemini chat completions. Enforces generous max_tokens headroom so
+  reasoning never truncates EDN, sets compact reasoning on OpenRouter, and sets
+  low reasoning_effort on Google Gemini for fast, consistent multi-role turns."
   [req-map opts]
   (let [model (or (:model opts) default-model)
         requested-max (or (:max-tokens req-map) min-reasoning-max-tokens)
         effective-max (max min-reasoning-max-tokens (long requested-max))
         temp (double (or (:temperature req-map) 0.4))
         ep (or (:endpoint opts) default-endpoint)
+        low-ep (when (string? ep) (string/lower-case ep))
         openrouter? (boolean (or (:openrouter? opts)
-                                 (and (string? ep)
-                                      (string/includes? (string/lower-case ep) "openrouter.ai"))))
+                                 (and low-ep (string/includes? low-ep "openrouter.ai"))))
+        gemini? (boolean (or (:gemini? opts)
+                             (and low-ep (string/includes? low-ep "generativelanguage.googleapis.com"))))
         nemotron? (boolean (and (string? model)
                                 (string/includes? (string/lower-case model) "nemotron")))
         or-reasoning (cond
@@ -106,7 +108,8 @@
              "temperature" temp
              "max_tokens" final-max}
       openrouter? (assoc "reasoning" or-reasoning)
-      (and openrouter? nemotron?) (assoc "frequency_penalty" 0.25))))
+      (and openrouter? nemotron?) (assoc "frequency_penalty" 0.25)
+      gemini? (assoc "reasoning_effort" (or (:reasoning-effort opts) "low")))))
 
 (s/fdef estimate-usage-cost
   :args (s/cat :usage (s/nilable map?))
