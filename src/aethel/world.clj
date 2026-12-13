@@ -1541,21 +1541,51 @@
         player-loc (get-in w1 [:facts :player :player/location])
         play-scale (or (:play/scale delta) (get-in w1 [:facts :world/meta :world/play-scale]) :intimate)
         [w1b explicitly-moved]
-        (if-let [mn (:move-npcs delta)]
-          (let [entries (if (or (map? mn) (keyword? mn)) [mn] mn)]
-            (reduce (fn [[acc moved] entry]
-                      (let [nid (if (map? entry) (or (:npc entry) (:id entry)) entry)
-                            dest (if (map? entry) (or (:to entry) (:location entry) player-loc) player-loc)
-                            st (get-in acc [:facts nid :entity/status])]
-                        (if (and (valid-eid? nid) (not= nid :player) (some? dest)
-                                 (not= :dead st) (not= :destroyed st))
-                          [(cond-> (assert-fact acc nid :entity/location dest)
-                             (nil? st) (assert-fact nid :entity/status :alive))
-                           (conj moved nid)]
-                          [acc moved])))
-                    [w1 #{}]
-                    entries))
-          [w1 #{}])
+        (let [[w-moved moved1]
+              (if-let [mn (:move-npcs delta)]
+                (let [entries (if (or (map? mn) (keyword? mn)) [mn] mn)]
+                  (reduce (fn [[acc moved] entry]
+                            (let [nid (if (map? entry) (or (:npc entry) (:id entry)) entry)
+                                  raw-dest (if (map? entry) (or (:to entry) (:location entry) player-loc) player-loc)
+                                  dest (if (= :offscreen raw-dest) :loc/offscreen raw-dest)
+                                  attrs (get-in acc [:facts nid])
+                                  st (:entity/status attrs)
+                                  comp-st (:companion/status attrs)]
+                              (if (and (valid-eid? nid) (not= nid :player) (some? dest)
+                                       (not= :dead st) (not= :destroyed st))
+                                [(cond-> (assert-fact acc nid :entity/location dest)
+                                   (nil? st) (assert-fact nid :entity/status :alive)
+                                   (and (= :loc/offscreen dest) (= :present comp-st))
+                                   (assert-fact nid :companion/status :away)
+                                   (and (= player-loc dest) (= :away comp-st))
+                                   (assert-fact nid :companion/status :present)
+                                   (and (= player-loc dest) (some? (:npc/away-note attrs)))
+                                   (retract-fact nid :npc/away-note))
+                                 (conj moved nid)]
+                                [acc moved])))
+                          [w1 #{}]
+                          entries))
+                [w1 #{}])]
+          (if-let [dep (:depart-npcs delta)]
+            (let [entries (if (or (map? dep) (keyword? dep)) [dep] dep)]
+              (reduce (fn [[acc moved] entry]
+                        (let [nid (if (map? entry) (or (:npc entry) (:id entry)) entry)
+                              note (when (map? entry) (or (:destination entry) (:note entry) (:reason entry)))
+                              attrs (get-in acc [:facts nid])
+                              st (:entity/status attrs)
+                              comp-st (:companion/status attrs)]
+                          (if (and (valid-eid? nid) (not= nid :player)
+                                   (not= :dead st) (not= :destroyed st))
+                            [(cond-> (assert-fact acc nid :entity/location :loc/offscreen)
+                               (nil? st) (assert-fact nid :entity/status :alive)
+                               (= :present comp-st) (assert-fact nid :companion/status :away)
+                               (and (string? note) (not (string/blank? note)))
+                               (assert-fact nid :npc/away-note (string/trim note)))
+                             (conj moved nid)]
+                            [acc moved])))
+                      [w-moved moved1]
+                      entries))
+            [w-moved moved1]))
         w2 (if-let [raw-npcs (seq (:introduce-npcs delta))]
              (let [entries (->> raw-npcs
                                 (keep (fn [entry]
@@ -1666,12 +1696,29 @@
                       (assert-fact :player :player/known-self (conj cur-known :name))))
                 w3c)
               w3c)
+        w3e (if-let [ul (:update-locale delta)]
+              (let [entries (if (map? ul) [ul] ul)
+                    cur-loc (get-in w3d [:facts :player :player/location])]
+                (reduce (fn [acc entry]
+                          (let [loc (or (:locale entry) (:id entry) cur-loc)
+                                desc (:descriptor entry)
+                                anchors (:anchors entry)]
+                            (if (and (map? entry) (valid-eid? loc))
+                              (cond-> acc
+                                (and (string? desc) (not (string/blank? desc)))
+                                (assert-fact loc :entity/descriptor (string/trim desc))
+                                (and (coll? anchors) (every? string? anchors))
+                                (assert-fact loc :locale/anchors (vec anchors)))
+                              acc)))
+                        w3d
+                        entries))
+              w3d)
         w4 (if-let [sup (:suppress-locale-tag delta)]
-             (let [loc (if (map? sup) (:locale sup) (get-in w3d [:facts :player :player/location]))
+             (let [loc (if (map? sup) (:locale sup) (get-in w3e [:facts :player :player/location]))
                    tag (qualify-tag (if (map? sup) (:tag sup) sup))
-                   cur (or (get-in w3d [:facts loc :locale/suppressed-tags]) #{})]
-               (assert-fact w3d loc :locale/suppressed-tags (conj cur tag)))
-             w3d)
+                   cur (or (get-in w3e [:facts loc :locale/suppressed-tags]) #{})]
+               (assert-fact w3e loc :locale/suppressed-tags (conj cur tag)))
+             w3e)
         w5 (if-let [fric (:npc-friction delta)]
              (let [entries (if (map? fric) [fric] fric)]
                (reduce (fn [acc {:keys [npc reason priority intent]}]

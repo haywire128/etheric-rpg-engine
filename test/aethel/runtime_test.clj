@@ -1562,3 +1562,58 @@
       (is (= 1 (count cjk-leak)))
       (is (clojure.string/includes? (first cjk-leak) "Non-Latin script glitch"))
       (is (empty? latin-ok)))))
+
+(deftest depart-npcs-reunion-and-update-locale-test
+  (testing ":depart-npcs detaches companion to :loc/offscreen with :away-note, survives goodbye beat witnesses, reunites cleanly, and :update-locale refreshes room state"
+    (let [w0 (-> (world/new-world {:seed 94})
+                 (world/assert-fact :loc/courtyard :entity/descriptor "Cobbled inn yard with a canvas merchant wagon parked by the trough")
+                 (world/assert-fact :loc/courtyard :locale/anchors ["canvas wagon" "stone trough"])
+                 (world/assert-fact :loc/road :entity/descriptor "Rutted orchard lane")
+                 (world/assert-fact :player :player/location :loc/courtyard)
+                 (world/assert-fact :npc/ilario :entity/name "Ilario")
+                 (world/assert-fact :npc/ilario :entity/descriptor "Warm-eyed apprentice in a patched woollen coat")
+                 (world/assert-fact :npc/ilario :entity/location :loc/courtyard)
+                 (world/assert-fact :npc/ilario :entity/status :alive)
+                 (world/assert-fact :npc/ilario :companion/status :present)
+                 (world/assert-fact [:knows :player :npc/ilario] :knowledge/name-known? true))
+          ;; Turn A: Ilario departs south with the wagon; courtyard descriptor updates
+          tr-dep (world/propose-transition
+                   w0
+                   {:dt-minutes 15
+                    :depart-npcs [{:npc :npc/ilario :destination "south valley circuit for a month"}]
+                    :update-locale {:locale :loc/courtyard
+                                    :descriptor "Cobbled inn yard beside an empty hitching rail and stone water trough"
+                                    :anchors ["empty hitching rail" "stone trough"]}
+                    :record-beat {:summary "Ilario drove the merchant wagon south for a month."
+                                  :entities [:npc/ilario]
+                                  :witnesses #{:player :npc/ilario}
+                                  :publicity :local}})
+          w1 (:world tr-dep)
+          od1 (odoyle/world->session w1)
+          sum1 (odoyle/query-engine-state od1 w1)
+          abs1 (runtime/absent-known-npcs w1)
+          ;; Turn B: Player walks onto the orchard road — Ilario must NOT collide or reappear!
+          tr-road (world/propose-transition w1 {:dt-minutes 20 :move-to :loc/road})
+          w2 (:world tr-road)
+          od2 (odoyle/world->session w2)
+          sum2 (odoyle/query-engine-state od2 w2)
+          ;; Turn C: Genuine reunion brings Ilario back into player's locale
+          tr-reunion (world/propose-transition w2 {:dt-minutes 10 :move-npcs [:npc/ilario]})
+          w3 (:world tr-reunion)
+          od3 (odoyle/world->session w3)
+          sum3 (odoyle/query-engine-state od3 w3)]
+      (is (true? (:accepted? tr-dep)))
+      (is (= :loc/offscreen (get-in w1 [:facts :npc/ilario :entity/location])))
+      (is (= :away (get-in w1 [:facts :npc/ilario :companion/status])))
+      (is (empty? (:active-companions sum1)))
+      (is (= "south valley circuit for a month" (:away-note (first abs1))))
+      (is (= "Cobbled inn yard beside an empty hitching rail and stone water trough"
+             (get-in w1 [:facts :loc/courtyard :entity/descriptor])))
+      (is (= ["empty hitching rail" "stone trough"]
+             (get-in w1 [:facts :loc/courtyard :locale/anchors])))
+      ;; Walking onto the road does NOT collide with off-screen Ilario
+      (is (empty? (:active-companions sum2)))
+      (is (empty? (:present-actors sum2)))
+      ;; Reunion cleanly restores :companion/status :present and clears :npc/away-note
+      (is (= [:npc/ilario] (:active-companions sum3)))
+      (is (nil? (get-in w3 [:facts :npc/ilario :npc/away-note]))))))
