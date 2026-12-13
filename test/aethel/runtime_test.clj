@@ -1245,10 +1245,12 @@
                              [:npc/vesna :entity/descriptor "witty harness-mender"]
                              [:npc/vesna :entity/location :loc/loft]
                              [:npc/vesna :entity/status :alive]
+                             [[:knows :player :npc/vesna] :knowledge/name-known? true]
                              [:npc/jorun :entity/name "Jorun Tallow"]
                              [:npc/jorun :entity/descriptor "economical landlord"]
                              [:npc/jorun :entity/location :loc/loft]
-                             [:npc/jorun :entity/status :alive]]})
+                             [:npc/jorun :entity/status :alive]
+                             [[:knows :player :npc/jorun] :knowledge/name-known? true]]})
           sess0 (assoc (runtime/new-session {:world-seed 77 :llm-client mock-client :critic-enabled? true})
                        :session/phase :awake
                        :session/turn 2
