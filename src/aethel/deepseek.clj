@@ -84,8 +84,10 @@
                                       (string/includes? (string/lower-case ep) "openrouter.ai"))))
         nemotron? (boolean (and (string? model)
                                 (string/includes? (string/lower-case model) "nemotron")))
+        critic-role? (= :precommit-critic (:role req-map))
         or-reasoning (cond
                        (some? (:reasoning-effort opts)) {"effort" (:reasoning-effort opts)}
+                       (and nemotron? critic-role?) {"effort" "low"}
                        nemotron? {"enabled" false}
                        :else {"effort" "low"})]
     (cond-> {"model" model

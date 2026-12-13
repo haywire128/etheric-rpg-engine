@@ -1387,4 +1387,92 @@
       (is (clojure.string/includes? (:naming-cue @seen-dir) "Vane"))
       (is (clojure.string/includes? (:intent-hint @seen-sim) "Long Rope Walk"))
       (is (true? (get-in w-after [:facts :loc/rope-walk :locale/materialized?])))
-      (is (= "Long Rope Walk lined with flax hurdles" (get-in w-after [:facts :loc/rope-walk :entity/descriptor]))))))
+      (is (= "Long Rope Walk lined with flax hurdles" (get-in w-after [:facts :loc/rope-walk :entity/descriptor])))))
+  (testing "Zero-Trust :event-summary scrubber and deterministic zero-regex epistemic & M/K/A leak gate"
+    (let [w0 (world/new-world
+               {:epoch-min 480
+                :seed-facts [[:loc/arcade :entity/descriptor "Tessera Arcade"]
+                             [:loc/arcade :locale/materialized? true]
+                             [:player :player/location :loc/arcade]
+                             [:player :player/posture :standing]
+                             [:player :player/amnesia-locked? true]
+                             [:npc/olessa :entity/name "Olessa Thrane"]
+                             [:npc/olessa :entity/descriptor "a gloved seamstress"]
+                             [:npc/olessa :entity/location :loc/arcade]
+                             [:npc/olessa :entity/status :alive]
+                             [[:knows :player :npc/olessa] :knowledge/name-known? true]
+                             [:npc/hedda :entity/name "Hedda Ferrier"]
+                             [:npc/hedda :entity/descriptor "A stocky cutler with a leather apron, bench crowded with blades"]
+                             [:npc/hedda :entity/location :loc/arcade]
+                             [:npc/hedda :entity/status :alive]
+                             [:npc/mason :entity/name "Auberon Stone"]
+                             [:npc/mason :entity/descriptor "A slow-moving arcade mason in a chalky coat, carrying a lever"]
+                             [:npc/mason :entity/location :loc/arcade]
+                             [:npc/mason :entity/status :alive]]})
+          scrubbed (runtime/scrub-unintroduced-names-from-summary
+                     w0
+                     "Olessa Thrane watches as Hedda Ferrier drops her whetstone and Auberon sets down his stone wedge.")
+          leaks-bad (runtime/deterministic-prose-leak-violations
+                      w0
+                      {:narrative "Hedda sets down her whetstone while aethel-fire flickers over the cold stone."
+                       :spoken-names []}
+                      []
+                      "I inspect the culvert.")
+          leaks-ok (runtime/deterministic-prose-leak-violations
+                     w0
+                     {:narrative "Olessa Thrane watches the stocky cutler set down her whetstone on the cold stone."
+                      :spoken-names []}
+                     []
+                     "I inspect the culvert.")
+          leaks-player-aethel (runtime/deterministic-prose-leak-violations
+                                w0
+                                {:narrative "You sense the faint pulse of Aethel humming beneath the flagstone."
+                                 :spoken-names []}
+                                []
+                                "I listen for any pulse of Aethel beneath the stone.")
+          narr-attempt (atom 0)
+          seen-event-summary (atom nil)
+          mock-client
+          (llm/make-mock-llm
+            (fn [req]
+              (case (:role req)
+                :codeact-director
+                (pr-str {:code "(let [r (propose-transition! {:dt-minutes 5})] {:transition-result r})"
+                         :dt-minutes 5
+                         :event-summary "Olessa Thrane glances toward Hedda Ferrier as the culvert stone lifts."})
+                :narrator-oracle
+                (let [n (swap! narr-attempt inc)]
+                  (reset! seen-event-summary (:event-summary (clojure.edn/read-string (:user-payload req))))
+                  (if (= 1 n)
+                    ;; Attempt 1 leaks unintroduced "Hedda" & "aethel-fire" -> deterministic gate MUST catch even with rubber-stamp critic!
+                    (pr-str {:narrative "Hedda lifts her head as aethel-fire shimmers along the culvert."
+                             :spoken-names []
+                             :new-motifs ["culvert shimmer"]})
+                    (pr-str {:narrative "Olessa Thrane watches the stocky cutler with a leather apron pause mid-stroke as the culvert stone rises.\n\nCold drain air drifts up between the arches."
+                             :spoken-names []
+                             :new-motifs ["cold drain air"]})))
+                :precommit-critic
+                ;; Rubber-stamp critic always approves -> deterministic gate must still force retry!
+                (pr-str {:ok? true :verdict :approve :violations []}))))
+          sess0 (assoc (runtime/new-session {:world-seed 92 :llm-client mock-client :critic-enabled? true})
+                       :session/phase :awake
+                       :session/turn 4
+                       :session/world w0
+                       :session/odoyle (odoyle/world->session w0))
+          res (runtime/step-turn! sess0 "I pry up the rocking flagstone.")]
+      ;; Scrubber preserved known Olessa & lowercase 'stone' while replacing Hedda Ferrier & Auberon!
+      (is (clojure.string/includes? scrubbed "Olessa Thrane"))
+      (is (not (clojure.string/includes? scrubbed "Hedda")))
+      (is (not (clojure.string/includes? scrubbed "Ferrier")))
+      (is (not (clojure.string/includes? scrubbed "Auberon")))
+      (is (clojure.string/includes? scrubbed "stone wedge"))
+      (is (clojure.string/includes? scrubbed "the stocky cutler with a leather apron"))
+      ;; Deterministic gate catches both Hedda & aethel-fire, passes clean prose & lowercase 'stone', and allows player-spoken Aethel!
+      (is (= 2 (count leaks-bad)))
+      (is (empty? leaks-ok))
+      (is (empty? leaks-player-aethel))
+      ;; End-to-end step-turn! scrubbed :event-summary AND forced retry past a rubber-stamp critic!
+      (is (true? (:ok? res)))
+      (is (not (clojure.string/includes? @seen-event-summary "Hedda")))
+      (is (= 2 (:attempts (:channel-b res))))
+      (is (= 1 (:rollbacks (:channel-b res)))))))

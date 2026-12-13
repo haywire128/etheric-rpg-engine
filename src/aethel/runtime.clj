@@ -202,7 +202,7 @@
        "1. LIVING WORLD, DEPTH PAYOFF & OUTWARD RIPPLES: Use :world-region, :locale-depths, :npc-depths, :npc-routines, :offscreen-npc-pulses, and :world-ripples! When the player inspects an object, explores a place, or talks deeply to someone, reveal real hidden layers from :locale-depths/:npc-depths (or deepen the world meaningfully!). Converge smoothly onto what lights the player up while layering earlier people and threads together. Honor loose NPC routines once familiar, weave optional :offscreen-npc-pulses when months pass or agendas ripen, update :set-station on rank/life shifts, :promote-companion for bonded allies/beasts, :create-item for newly forged/acquired gear, and record world-shaping beats with :publicity :regional|:realm (+ :world/* facts)."
        "2. CONTINUOUS PRACTICE, SILENT CREATIVITY & BALANCED OP SCALE: Whenever the player runs, trains, crafts, debates, sneaks, studies, or endures real effort, record open-ended :practice-delta and pass matching :practice-facets in resolve-stakes so steady practice compounds silently and grinding feels genuinely rewarding (skill, loot, coin, trust, discoveries—never monotonous!). Silently reward clever/lateral tactics with :creativity :clever|:brilliant. For apex :asymmetric-mastery? (>= 7.0) masters, let mundane trials yield cleanly while shifting real tension onto restraint, cover, collateral fallout, and peers/politics that matter. When a boon fires, apply its :dice-delta (unless :eff/boon-* is already active) and state its concrete manifestation."
        "3. REAL TACTICAL EXCHANGES & NON-SYCOPHANTIC CONSEQUENCES: For major combat duels, court debates, trials, or heists, NEVER collapse the climax into one rubber-stamp turn—drive 2-4 gripping tactical beats using :exchange with concrete :position, :opponent-tell, :opening, :audience-lean, :wounds-or-strain, and :leverage so the player's actual choices decide the fight or debate! Refuse cheap shortcuts: whenever you call resolve-stakes, branch honestly on (:succeeded? s) vs (:failed? s) so Folly inflicts real wounds, setbacks, counter-arguments, or social cost before committing positive gains."
-       "4. CLOCK, WEALTH, REALITY FIREWALL & THRESHOLDS: Always advance realistic time (> 0) and pass :advance-to-time-of-day on named time jumps. Step :bodily-state naturally (:fever-weak -> :fatigued -> :steady) after real meals, medicine, or rest. Commit :wealth-delta on real coin flow; use :entity/descriptor (never :item/descriptor) when updating altered/stowed items. Never unlock amnesia or treat the dream's surreal disaster as physical waking history; set :discover-fever? true on the first spoken fever reveal. Respect thresholds—call :move-to ONLY when :player-input crosses/walks/leaves THIS turn, and ALWAYS pass :move-npcs [:npc/id ...] whenever any NPC enters, arrives with, or departs the player's room so :scene :present matches reality! Honor :naming-cue whenever naming any new NPC! Put an NPC in :introduce-npcs ONLY when named aloud in dialogue THIS turn; assert recurring newly named NPCs with :entity/name, durable :entity/descriptor, :npc/voice, :entity/location, :entity/status :alive, and accurate :entity/pronouns. Honor :set-focus; never hijack with dormant arcs."
+       "4. CLOCK, WEALTH, REALITY FIREWALL & THRESHOLDS: Always advance realistic time (> 0) and pass :advance-to-time-of-day on named time jumps. Step :bodily-state naturally (:fever-weak -> :fatigued -> :steady) after real meals, medicine, or rest. Commit :wealth-delta on real coin flow; use :entity/descriptor (never :item/descriptor) when updating altered/stowed items. Never unlock amnesia or treat the dream's surreal disaster as physical waking history; set :discover-fever? true on the first spoken fever reveal. Respect thresholds—call :move-to ONLY when :player-input crosses/walks/leaves THIS turn, and ALWAYS pass :move-npcs [:npc/id ...] whenever any NPC enters, arrives with, or departs the player's room so :scene :present matches reality! Honor :naming-cue whenever naming any new NPC! Put an NPC in :introduce-npcs ONLY when named aloud in dialogue THIS turn; NEVER write an unintroduced (:known-name nil) NPC's name in :event-summary unless they are in :introduce-npcs THIS turn (refer to them by physical description!). Assert recurring newly named NPCs with :entity/name, durable :entity/descriptor, :npc/voice, :entity/location, :entity/status :alive, and accurate :entity/pronouns. Honor :set-focus; never hijack with dormant arcs."
        "5. RICH TOP-LEVEL SCENE DIRECTION (ZERO DOUBLE-ESCAPING!): Keep :code pure, short, and cleanly balanced returning {:transition-result r :stakes-result s}. Put your rich 2-4 vivid factual sentences of scene direction (NPC dialogue beats, personality, discovered details, tactical openings, and honest consequences) in TOP-LEVEL :event-summary (and when rolling resolve-stakes, also include top-level :on-failure-summary for the failed branch and optional :on-mixed-summary for a mixed clash!)."
        "Output STRICT EDN ONLY:"
        "{:code \"(let [r (propose-transition! {:dt-minutes 10 :posture :sitting})] {:transition-result r})\" :dt-minutes 10 :event-summary \"2-4 vivid factual sentences directing the scene cleanly.\"}"])
@@ -218,7 +218,7 @@
        "MISSION: Write deeply immersive, crystal-clear, genuinely enjoyable 2nd-person present-tense storytelling—the kind of living fantasy novel a player can't put down. Be vivid, warm, witty, tense, or grand as the moment demands; NEVER fall into cryptic, overwritten, hyper-minimalist telegram prose ('flat as a tally', 'says nothing, which is loud')!"
        "Input includes :scene (Zero-Trust projected state), :event-summary, :narrative-cues, :recent-prose, :player-input, and optional :absent-known-npcs / :newly-introduced-names / :lazy-catchup / :mastery-cue / :active-exchange."
        "CRAFT & INVARIANT LAWS:"
-       "1. NATURAL DYNAMIC SHAPE & FRESH BODY LANGUAGE (NO CRAMPED BOXES, TICS OR SIMILE ECHOES): Match length organically to the scene—1-2 punchy paragraphs for a quick glance or sudden strike; 3-5 rich, breathing paragraphs (~180-340 words) for real conversations, exploring a lively place, studying intriguing details, tactical combat, or court debate. Observe fresh details and NEVER recycle props, physical tics, or signature similes from :recent-prose/:avoid-echoes (e.g. rapping knuckles on wood, tipping chins, white/pale knuckles, 'clipped as a gate latch', 'crisp as a struck nail', 'dry as a ...', 'the nothing is worse'). Tuck quiet inviting details onto people and objects without pestering, and NEVER print numbered menus or 'What do you do?'."
+       "1. NATURAL DYNAMIC SHAPE & FRESH BODY LANGUAGE (NO CRAMPED BOXES, COPY-PASTE OR SIMILE ECHOES): Match length organically to the scene—1-2 punchy paragraphs for a quick glance or sudden strike; 3-5 rich, breathing paragraphs (~180-340 words) for real conversations, exploring a lively place, studying intriguing details, tactical combat, or court debate. Move the scene forward with fresh details—NEVER copy-paste or lightly rephrase background sentences or closing beats from :recent-prose, NEVER parrot the player's exact spoken dialogue back word-for-word, and NEVER recycle physical tics or signature similes (e.g. rapping knuckles on wood, tipping chins, white/pale knuckles, 'clipped as a gate latch', 'crisp as a struck nail', 'dry as a ...', 'the nothing is worse'). Tuck quiet inviting details onto people and objects without pestering, and NEVER print numbered menus or 'What do you do?'."
        "2. ALIVE HUMAN NPCs & STRICT INTRODUCTION TIMING: Let every present NPC genuinely inhabit their :voice and :visual-cue—people joke, banter, worry, boast, interrupt, ramble, push back, ask curious questions, and show real emotion in lively back-and-forth quoted dialogue (ALWAYS wrap spoken dialogue in double quotation marks \"...\")! Refer to present NPCs by :display and exact :pronouns (and honor :absent-known-npcs :pronouns if mentioned). Keep NPC references to the player gender-neutral unless the player specifies pronouns. NEVER leak an unintroduced name, surname, or animal name—only use a person's surname or an animal's name once spoken or read aloud! For every name in :newly-introduced-names, refer to that character ONLY by physical description until the exact sentence where someone speaks or reads their name aloud in quotes—never drop their name in narration even one sentence earlier!"
        "3. REALITY BOUNDARY, AMNESIA & ONE-SHOT FEVER CONVICTION: Retrograde amnesia erases pre-fever waking life, NOT the surreal dream just escaped. Waking reality is grounded and decoupled from the dream's surreal disaster (never call a room 'the waking room'). Never mention 'fever' omnisciently while :scene :fever-beat-conviction is nil; on the ONE turn :scene :fever-beat-conviction IS present (when fever is spoken aloud), weave that quiet unshakeable gut certainty ('you didn't just survive it — you beat it') clearly into the scene."
        "4. ZERO THIRD-WALL, UNSPOKEN GROWTH & TACTICAL EXCHANGES: Never mention dice, rolls, stats, levels, margins, M/K/A mechanic terms (materia, kinturgy, aethel/aethel-fire), HP, arcs, or rules. Render :scene :active-effect-cues and boon manifestations as tangible physical/social reality. When :mastery-cue is present, slip that quiet, earned physical or craft ease naturally into the action (never a 'level up'!). When :active-exchange is present, make the live tactical reality—footwork, :position, :opponent-tell, :opening, :audience-lean, :wounds-or-strain, :leverage, and :stakes—vividly readable so the player feels every beat of the duel or debate! When :lazy-catchup has :needed? true, show real elapsed change."
@@ -244,7 +244,7 @@
        "- Epistemic leaks: naming any NPC (or animal or unspoken surname) with :known-name nil without an on-screen spoken introduction (including self-correction slips), using a :newly-introduced-names character's name in narration BEFORE the dialogue line where it is spoken/read aloud, OR dropping a :newly-introduced-names name without anyone speaking/reading it aloud on screen."
        "- Pronoun, identity, or presence errors: misgendering any present NPC or any off-screen character in :absent-known-npcs (check exact :pronouns); placing an :absent-known-npcs character physically in the room or grafting a present stranger's traits onto them; or silently dropping living people in :scene :present."
        "- Ground-truth contradictions: inventing pre-awakening biographical flashbacks (:amnesia-locked? true); hijacking :foreground-focus with unprovoked factions; contradicting :scene :player :posture, :scene :clock :time-of-day, :event-summary (including failures/wounds), or unrequested teleportation when :location-changed is non-nil yet :player-input never declared leaving/moving; same-turn self-contradictions (e.g. an NPC handling an object in P1 then claiming never to look at it in P4) or inventing unplayed prior refusals; or puppeteering unrequested player choices/speeches."
-       "- One-shot fever discipline & stale repeats: recycling the Turn-1 blank-wall realization when the player didn't probe their past; mentioning 'fever' omnisciently or repeating 'you beat it' when :fever-beat-conviction is nil; OR omitting the spoken fever mention or 'I beat it' conviction when :fever-beat-conviction IS present."
+       "- One-shot fever discipline & stale repeats: recycling 2+ background sentences or closing beats from the immediately preceding turn in :recent-prose; recycling the Turn-1 blank-wall realization when the player didn't probe their past; mentioning 'fever' omnisciently or repeating 'you beat it' when :fever-beat-conviction is nil; OR omitting the spoken fever mention or 'I beat it' conviction when :fever-beat-conviction IS present."
        "- Wake transition (:wake-transition? true): Cutting mid-motion across `\\n\\n* * *\\n\\n` into flat-on-your-back ordinary reality in the materialized room (ending on a quiet brush with yesterday's blank) is REQUIRED, not puppeteering. Reject if it omits `* * *`, mirrors the dream's surreal disaster or says 'the waking room', lets the player magically know the unintroduced town/inn name, omits the blank-yesterday realization, leaks 'fever'/'dream'/'amnesia'/unintroduced names, or invents waking player speech."
        "Output STRICT EDN ONLY:"
        "{:ok? true :verdict :approve :violations []}"
@@ -1765,12 +1765,232 @@
                         (dissoc entry :id)))
                     entries)))))
 
+(s/fdef word-boundary-char?
+  :args (s/cat :ch any?)
+  :ret boolean?)
+(defn- ^:pure word-boundary-char?
+  "Returns true when ch is an alphanumeric or hyphen character inside a word."
+  [ch]
+  (boolean (and (char? ch)
+                (or (Character/isLetterOrDigit ^char ch)
+                    (= ch \-)))))
+
+(s/fdef contains-whole-phrase?
+  :args (s/cat :text (s/nilable string?) :needle (s/nilable string?) :case-sensitive? boolean?)
+  :ret boolean?)
+(defn- ^:pure contains-whole-phrase?
+  "Pure zero-regex whole-word/phrase membership check bounded by non-word chars."
+  [text needle case-sensitive?]
+  (if (or (nil? text) (nil? needle) (string/blank? text) (string/blank? needle))
+    false
+    (let [hay (if case-sensitive? text (string/lower-case text))
+          ndl (if case-sensitive? needle (string/lower-case needle))
+          nlen (count ndl)
+          hlen (count hay)]
+      (loop [from 0]
+        (let [idx (string/index-of hay ndl from)]
+          (if (nil? idx)
+            false
+            (let [left-ok? (or (zero? idx) (not (word-boundary-char? (.charAt ^String hay (dec idx)))))
+                  end-idx (+ idx nlen)
+                  right-ok? (or (>= end-idx hlen) (not (word-boundary-char? (.charAt ^String hay end-idx))))]
+              (if (and left-ok? right-ok?)
+                true
+                (recur (inc idx))))))))))
+
+(s/fdef replace-whole-phrase
+  :args (s/cat :text string? :needle string? :replacement string? :case-sensitive? boolean?)
+  :ret string?)
+(defn- ^:pure replace-whole-phrase
+  "Pure zero-regex whole-word/phrase replacer preserving surrounding punctuation."
+  [text needle replacement case-sensitive?]
+  (if (or (string/blank? text) (string/blank? needle))
+    text
+    (let [hay (if case-sensitive? text (string/lower-case text))
+          ndl (if case-sensitive? needle (string/lower-case needle))
+          nlen (count ndl)
+          hlen (count hay)
+          sb (StringBuilder.)]
+      (loop [pos 0]
+        (let [idx (string/index-of hay ndl pos)]
+          (if (nil? idx)
+            (do (.append sb (subs text pos)) (str sb))
+            (let [left-ok? (or (zero? idx) (not (word-boundary-char? (.charAt ^String hay (dec idx)))))
+                  end-idx (+ idx nlen)
+                  right-ok? (or (>= end-idx hlen) (not (word-boundary-char? (.charAt ^String hay end-idx))))]
+              (if (and left-ok? right-ok?)
+                (do (.append sb (subs text pos idx))
+                    (.append sb replacement)
+                    (recur end-idx))
+                (do (.append sb (subs text pos (inc idx)))
+                    (recur (inc idx)))))))))))
+
+(s/fdef short-role-label
+  :args (s/cat :descriptor (s/nilable string?))
+  :ret string?)
+(defn- ^:pure short-role-label
+  "Extracts a concise narrator-safe physical role label from an NPC descriptor."
+  [descriptor]
+  (if (or (nil? descriptor) (string/blank? descriptor))
+    "the stranger"
+    (let [trimmed (string/trim descriptor)
+          cut-chars #{\, \; \: \— \.}
+          first-clause (apply str (take-while #(not (contains? cut-chars %)) trimmed))
+          c1 (string/trim first-clause)
+          low (string/lower-case c1)
+          normalized (cond
+                       (string/starts-with? low "an ") (str "the " (subs c1 3))
+                       (string/starts-with? low "a ") (str "the " (subs c1 2))
+                       (string/starts-with? low "the ") c1
+                       :else (str "the " c1))]
+      (if (> (count normalized) 56)
+        (string/trim (subs normalized 0 56))
+        normalized))))
+
+(s/fdef split-name-parts
+  :args (s/cat :full-name (s/nilable string?))
+  :ret (s/coll-of string? :kind vector?))
+(defn- ^:pure split-name-parts
+  "Splits a full name into non-blank whitespace-delimited parts (zero regexes)."
+  [full-name]
+  (if (or (nil? full-name) (string/blank? full-name))
+    []
+    (->> (partition-by #(Character/isWhitespace ^char %) (string/trim full-name))
+         (remove #(Character/isWhitespace ^char (first %)))
+         (mapv #(apply str %)))))
+
+(s/fdef unintroduced-npcs-in-world
+  :args (s/cat :w (s/nilable ::world/world))
+  :ret (s/coll-of map? :kind vector?))
+(defn ^:pure unintroduced-npcs-in-world
+  "Returns all living non-player, non-item NPCs in w whose canonical name is not
+  yet known to :player."
+  [w]
+  (if-not (map? w)
+    []
+    (let [facts (:facts w)]
+      (->> facts
+           (keep (fn [[eid attrs]]
+                   (when (and (not= eid :player)
+                              (keyword? eid)
+                              (not (world/item-entity? eid attrs))
+                              (string? (:entity/name attrs))
+                              (not (string/blank? (:entity/name attrs)))
+                              (not= :dead (:entity/status attrs))
+                              (not= :destroyed (:entity/status attrs))
+                              (not (true? (get-in facts [[:knows :player eid] :knowledge/name-known?]))))
+                     {:id eid
+                      :name (string/trim (:entity/name attrs))
+                      :parts (split-name-parts (:entity/name attrs))
+                      :role-label (short-role-label (:entity/descriptor attrs))})))
+           (sort-by #(pr-str (:id %)))
+           vec))))
+
+(s/fdef known-name-token-set
+  :args (s/cat :w (s/nilable ::world/world))
+  :ret set?)
+(defn- ^:pure known-name-token-set
+  "Returns lowercased name tokens belonging to :player or any already-known NPC."
+  [w]
+  (if-not (map? w)
+    #{}
+    (let [facts (:facts w)
+          p-name (get-in facts [:player :identity/name])
+          known-eids (for [[k v] facts
+                           :when (and (vector? k)
+                                      (= :knows (first k))
+                                      (= :player (second k))
+                                      (true? (:knowledge/name-known? v)))]
+                       (nth k 2 nil))
+          raw-names (cond-> []
+                      (string? p-name) (conj p-name)
+                      true (into (keep #(get-in facts [% :entity/name]) known-eids))
+                      true (into (mapcat #(or (get-in facts [% :entity/aliases]) []) known-eids)))]
+      (into #{}
+            (mapcat #(map string/lower-case (split-name-parts %)))
+            raw-names))))
+
+(s/fdef scrub-unintroduced-names-from-summary
+  :args (s/cat :w (s/nilable ::world/world) :summary (s/nilable string?))
+  :ret (s/nilable string?))
+(defn ^:pure scrub-unintroduced-names-from-summary
+  "Zero-Trust scrubber: replaces any unintroduced NPC's name (or unique capitalized
+  name token) inside :event-summary with their safe physical role label before
+  :narrator-oracle ever sees it (zero regexes)."
+  [w summary]
+  (if (or (nil? summary) (string/blank? summary) (not (map? w)))
+    summary
+    (let [known-toks (known-name-token-set w)
+          unintro (unintroduced-npcs-in-world w)]
+      (reduce (fn [acc {:keys [name parts role-label]}]
+                (let [s1 (replace-whole-phrase acc name role-label false)]
+                  (reduce (fn [s part]
+                            (if (and (>= (count part) 4)
+                                     (Character/isUpperCase ^char (first part))
+                                     (not (contains? known-toks (string/lower-case part))))
+                              (replace-whole-phrase s part role-label true)
+                              s))
+                          s1
+                          parts)))
+              summary
+              unintro))))
+
+(def ^:private forbidden-mechanic-prose-tokens
+  "Internal M/K/A mechanic tokens blocked from Channel A prose unless spoken by the player."
+  ["kinturgy" "materia" "aethel-fire" "aethel-flame" "aethel-spark" "aethel"])
+
+(s/fdef deterministic-prose-leak-violations
+  :args (s/cat :w (s/nilable ::world/world)
+               :narrator-out map?
+               :newly-introduced (s/nilable (s/coll-of string?))
+               :player-input (s/nilable string?))
+  :ret (s/coll-of string? :kind vector?))
+(defn ^:pure deterministic-prose-leak-violations
+  "Pure zero-regex deterministic gate catching unintroduced NPC name leaks and
+  internal M/K/A mechanic jargon leaks before LLM Critic evaluation."
+  [w narrator-out newly-introduced player-input]
+  (let [text (or (:narrative narrator-out) "")
+        p-in (or player-input "")
+        spoken (into #{} (map #(string/lower-case (string/trim %)))
+                     (filter string? (concat (or (:spoken-names narrator-out) [])
+                                             (or newly-introduced []))))
+        spoken-toks (into #{} (mapcat #(map string/lower-case (split-name-parts %))) spoken)
+        mka-viols (vec (keep (fn [tok]
+                               (when (and (contains-whole-phrase? text tok false)
+                                          (not (contains-whole-phrase? p-in tok false)))
+                                 (str "Third-wall mechanic term leak: never use internal M/K/A term '"
+                                      tok "' in Channel A narration.")))
+                             forbidden-mechanic-prose-tokens))
+        name-viols (if-not (map? w)
+                     []
+                     (let [known-toks (known-name-token-set w)]
+                       (vec (keep (fn [{:keys [name parts role-label]}]
+                                    (let [low-full (string/lower-case name)
+                                          introduced-now? (or (contains? spoken low-full)
+                                                              (some #(contains? spoken-toks (string/lower-case %)) parts))]
+                                      (when-not introduced-now?
+                                        (let [full-hit? (and (contains-whole-phrase? text name false)
+                                                             (not (contains-whole-phrase? p-in name false)))
+                                              tok-hit (first (filter (fn [part]
+                                                                       (and (>= (count part) 4)
+                                                                            (Character/isUpperCase ^char (first part))
+                                                                            (not (contains? known-toks (string/lower-case part)))
+                                                                            (not (contains-whole-phrase? p-in part false))
+                                                                            (contains-whole-phrase? text part true)))
+                                                                     parts))]
+                                          (when (or full-hit? tok-hit)
+                                            (str "Epistemic leak: unintroduced NPC '" name
+                                                 "' was named in narration without being introduced — refer to them strictly by physical description ('"
+                                                 role-label "')."))))))
+                                  (unintroduced-npcs-in-world w)))))]
+    (into mka-viols name-viols)))
+
 (s/fdef verify-prose-with-critic
   :args (s/cat :session map? :scene map? :narrator-out map? :player-input string? :extra (s/? (s/nilable map?)))
   :ret map?)
 (defn- verify-prose-with-critic
-  "Runs pure EDN contracts/valid-narrator-output? and (when enabled) the zero-regex
-  Semantic Critic (:precommit-critic :semantic-prose-judge)."
+  "Runs pure EDN contracts/valid-narrator-output?, deterministic zero-regex
+  epistemic/MKA leak checks, and (when enabled) the Semantic Critic (:precommit-critic)."
   ([session scene narrator-out player-input]
    (verify-prose-with-critic session scene narrator-out player-input nil))
   ([session scene narrator-out player-input extra]
@@ -1786,67 +2006,81 @@
         :cost 0.0}
        (if-not (:session/critic-enabled? session)
          {:ok? true :verdict {:ok? true :verdict :approve :violations []} :cost 0.0}
-         (cond
-           (and (true? (:wake-transition? extra))
-                (not (string/includes? (:narrative narrator-out) "* * *")))
-           {:ok? false
-            :error :critic-rejected
-            :violations ["Wake transition narrative must include the explicit '* * *' snap-cut divider between the surreal dream climax and mundane waking reality."]
-            :verdict {:ok? false
-                      :verdict :revise
-                      :violations ["Missing explicit '* * *' wake snap-cut divider"]}
-            :cost 0.0}
+         (let [det-leaks (deterministic-prose-leak-violations
+                           (:world extra)
+                           narrator-out
+                           (:newly-introduced-names extra)
+                           player-input)]
+           (cond
+             (seq det-leaks)
+             {:ok? false
+              :error :critic-rejected
+              :violations det-leaks
+              :verdict {:ok? false
+                        :verdict :revise
+                        :violations det-leaks}
+              :cost 0.0}
 
-           (and (not (true? (:wake-transition? extra)))
-                (string/includes? (:narrative narrator-out) "* * *"))
-           {:ok? false
-            :error :critic-rejected
-            :violations ["Do NOT use '* * *' scene-break dividers on ordinary non-wake turns; reserve '* * *' strictly for the dream-to-waking snap-cut."]
-            :verdict {:ok? false
-                      :verdict :revise
-                      :violations ["Stray '* * *' divider on non-wake turn"]}
-            :cost 0.0}
+             (and (true? (:wake-transition? extra))
+                  (not (string/includes? (:narrative narrator-out) "* * *")))
+             {:ok? false
+              :error :critic-rejected
+              :violations ["Wake transition narrative must include the explicit '* * *' snap-cut divider between the surreal dream climax and mundane waking reality."]
+              :verdict {:ok? false
+                        :verdict :revise
+                        :violations ["Missing explicit '* * *' wake snap-cut divider"]}
+              :cost 0.0}
 
-           :else
-           (let [critic-ctx (cond-> {:mode :semantic-prose-judge
-                                     :scene scene
-                                     :player-input player-input
-                                     :recent-prose (:session/recent-prose session)
-                                     :known-names (vec (sort known-names))
-                                     :amnesia-locked? true
-                                     :foreground-focus (:player/foreground-focus scene)
-                                     :narrative (:narrative narrator-out)
-                                     :spoken-names (:spoken-names narrator-out)
-                                     :new-motifs (:new-motifs narrator-out)}
-                              (:event-summary extra) (assoc :event-summary (:event-summary extra))
-                              (:outcome-band extra) (assoc :outcome-band (:outcome-band extra))
-                              (seq (:newly-introduced-names extra))
-                              (assoc :newly-introduced-names (:newly-introduced-names extra))
-                              (seq (:absent-known-npcs extra))
-                              (assoc :absent-known-npcs (:absent-known-npcs extra))
-                              (:location-changed extra)
-                              (assoc :location-changed (:location-changed extra))
-                              (true? (:wake-transition? extra)) (assoc :wake-transition? true)
-                              (:dream-scene-to-contrast extra)
-                              (assoc :dream-scene-to-contrast (:dream-scene-to-contrast extra))
-                              (string? (:dream-closing-beat extra)) (assoc :dream-closing-beat (:dream-closing-beat extra)))
-                 resp (invoke-runtime-role (:session/llm-client session) :precommit-critic critic-ctx {:max-retries 3})]
-             (if-not (:ok? resp)
-               (let [err-detail (:detail (last (:errors resp)))]
-                 {:ok? false
-                  :error (:error resp)
-                  :violations [(str "Semantic critic returned invalid verdict"
-                                    (when (and (string? err-detail) (not (string/blank? err-detail)))
-                                      (str " (" err-detail ")")))]
-                  :cost (double (or (:cost resp) 0.0))})
-               (let [v (:data resp)]
-                 (if (:ok? v)
-                   {:ok? true :verdict v :cost (:cost resp)}
+             (and (not (true? (:wake-transition? extra)))
+                  (string/includes? (:narrative narrator-out) "* * *"))
+             {:ok? false
+              :error :critic-rejected
+              :violations ["Do NOT use '* * *' scene-break dividers on ordinary non-wake turns; reserve '* * *' strictly for the dream-to-waking snap-cut."]
+              :verdict {:ok? false
+                        :verdict :revise
+                        :violations ["Stray '* * *' divider on non-wake turn"]}
+              :cost 0.0}
+
+             :else
+             (let [critic-ctx (cond-> {:mode :semantic-prose-judge
+                                       :scene scene
+                                       :player-input player-input
+                                       :recent-prose (:session/recent-prose session)
+                                       :known-names (vec (sort known-names))
+                                       :amnesia-locked? true
+                                       :foreground-focus (:player/foreground-focus scene)
+                                       :narrative (:narrative narrator-out)
+                                       :spoken-names (:spoken-names narrator-out)
+                                       :new-motifs (:new-motifs narrator-out)}
+                                (:event-summary extra) (assoc :event-summary (:event-summary extra))
+                                (:outcome-band extra) (assoc :outcome-band (:outcome-band extra))
+                                (seq (:newly-introduced-names extra))
+                                (assoc :newly-introduced-names (:newly-introduced-names extra))
+                                (seq (:absent-known-npcs extra))
+                                (assoc :absent-known-npcs (:absent-known-npcs extra))
+                                (:location-changed extra)
+                                (assoc :location-changed (:location-changed extra))
+                                (true? (:wake-transition? extra)) (assoc :wake-transition? true)
+                                (:dream-scene-to-contrast extra)
+                                (assoc :dream-scene-to-contrast (:dream-scene-to-contrast extra))
+                                (string? (:dream-closing-beat extra)) (assoc :dream-closing-beat (:dream-closing-beat extra)))
+                   resp (invoke-runtime-role (:session/llm-client session) :precommit-critic critic-ctx {:max-retries 3})]
+               (if-not (:ok? resp)
+                 (let [err-detail (:detail (last (:errors resp)))]
                    {:ok? false
-                    :error :critic-rejected
-                    :violations (mapv #(if (map? %) (:reason %) (str %)) (:violations v))
-                    :verdict v
-                    :cost (:cost resp)}))))))))))
+                    :error (:error resp)
+                    :violations [(str "Semantic critic returned invalid verdict"
+                                      (when (and (string? err-detail) (not (string/blank? err-detail)))
+                                        (str " (" err-detail ")")))]
+                    :cost (double (or (:cost resp) 0.0))})
+                 (let [v (:data resp)]
+                   (if (:ok? v)
+                     {:ok? true :verdict v :cost (:cost resp)}
+                     {:ok? false
+                      :error :critic-rejected
+                      :violations (mapv #(if (map? %) (:reason %) (str %)) (:violations v))
+                      :verdict v
+                      :cost (:cost resp)})))))))))))
 
 (s/fdef wake-and-materialize!
   :args (s/cat :session map? :next-dream ::dream/dream-state :player-input string?)
@@ -1983,7 +2217,8 @@
               (let [narr-data (:data narr-res)
                     critic-res (verify-prose-with-critic
                                  session scene narr-data player-input
-                                 {:wake-transition? true
+                                 {:world w2
+                                  :wake-transition? true
                                   :dream-scene-to-contrast dream-contrast
                                   :dream-closing-beat dream-closing-beat
                                   :event-summary wake-summary})
@@ -2360,16 +2595,17 @@
                                             (not (string/blank? (:event-summary res-val))))
                                    (:event-summary res-val))
                     non-blank (fn [s] (when (and (string? s) (not (string/blank? s))) s))
-                    event-summary (or code-summary
-                                      (when failed-roll? (non-blank (:on-failure-summary dir-data)))
-                                      (when mixed-roll?
-                                        (or (non-blank (:on-mixed-summary dir-data))
-                                            (when folly-band? (non-blank (:on-failure-summary dir-data)))))
-                                      (non-blank (:event-summary dir-data))
-                                      (if (seq (:transition-violations st-after))
-                                        (str "Attempt blocked by world constraints: "
-                                             (string/join "; " (map :reason (:transition-violations st-after))))
-                                        (str "Player action resolved: " player-input)))
+                    raw-event-summary (or code-summary
+                                          (when failed-roll? (non-blank (:on-failure-summary dir-data)))
+                                          (when mixed-roll?
+                                            (or (non-blank (:on-mixed-summary dir-data))
+                                                (when folly-band? (non-blank (:on-failure-summary dir-data)))))
+                                          (non-blank (:event-summary dir-data))
+                                          (if (seq (:transition-violations st-after))
+                                            (str "Attempt blocked by world constraints: "
+                                                 (string/join "; " (map :reason (:transition-violations st-after))))
+                                            (str "Player action resolved: " player-input)))
+                    event-summary (scrub-unintroduced-names-from-summary w-final raw-event-summary)
                     cues (or (get-in st-after [:last-stakes :narrative-cues])
                              {:outcome-band :uncontested
                               :intensity-tier :low
@@ -2399,7 +2635,8 @@
                   (let [narr-data (:data narr-res)
                         critic-res (verify-prose-with-critic
                                      session scene-final narr-data player-input
-                                     {:event-summary event-summary
+                                     {:world w-final
+                                      :event-summary event-summary
                                       :outcome-band (:outcome-band cues)
                                       :newly-introduced-names newly-introduced
                                       :absent-known-npcs absent-entries

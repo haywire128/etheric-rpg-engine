@@ -80,9 +80,13 @@
       (is (= deepseek/openrouter-endpoint (:endpoint exp-cfg)))
       (is (= "sk-or-test" (:api-key exp-cfg)))
       (is (= {"enabled" false} (get (deepseek/build-http-body
-                                      {:system-prompt "EDN" :user-payload "{}"}
+                                      {:role :narrator-oracle :system-prompt "EDN" :user-payload "{}"}
                                       {:endpoint deepseek/openrouter-endpoint :model "nvidia/nemotron-3-ultra-550b-a55b:free"})
                                     "reasoning")))
+      (is (= {"effort" "low"} (get (deepseek/build-http-body
+                                     {:role :precommit-critic :system-prompt "EDN" :user-payload "{}"}
+                                     {:endpoint deepseek/openrouter-endpoint :model "nvidia/nemotron-3-ultra-550b-a55b:free"})
+                                   "reasoning")))
       (is (= {"effort" "low"} (get (deepseek/build-http-body
                                      {:system-prompt "EDN" :user-payload "{}"}
                                      {:endpoint deepseek/openrouter-endpoint :model "openrouter/free"})
