@@ -81,13 +81,19 @@
         ep (or (:endpoint opts) default-endpoint)
         openrouter? (boolean (or (:openrouter? opts)
                                  (and (string? ep)
-                                      (string/includes? (string/lower-case ep) "openrouter.ai"))))]
+                                      (string/includes? (string/lower-case ep) "openrouter.ai"))))
+        nemotron? (boolean (and (string? model)
+                                (string/includes? (string/lower-case model) "nemotron")))
+        or-reasoning (cond
+                       (some? (:reasoning-effort opts)) {"effort" (:reasoning-effort opts)}
+                       nemotron? {"enabled" false}
+                       :else {"effort" "low"})]
     (cond-> {"model" model
              "messages" [{"role" "system" "content" (:system-prompt req-map)}
                          {"role" "user" "content" (:user-payload req-map)}]
              "temperature" temp
              "max_tokens" effective-max}
-      openrouter? (assoc "reasoning" {"effort" (or (:reasoning-effort opts) "low")}))))
+      openrouter? (assoc "reasoning" or-reasoning))))
 
 (s/fdef estimate-usage-cost
   :args (s/cat :usage (s/nilable map?))
