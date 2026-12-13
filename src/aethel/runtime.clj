@@ -17,7 +17,8 @@
             [aethel.odoyle :as odoyle]
             [aethel.prompts :as prompts]
             [aethel.simula :as simula]
-            [aethel.world :as world]))
+            [aethel.world :as world])
+  (:import [java.lang Character$UnicodeScript]))
 
 (def max-recent-prose-turns
   "Rolling window size (Tier-3 O(1) prose memory) passed to narrator and director."
@@ -195,14 +196,14 @@
        "Emit concise, cleanly balanced Clojure (3-20 lines inside :code — NEVER put duplicate keys in one map literal; ALWAYS wrap multiple agendas/routines/items/deltas in vectors `[...]`; and NEVER stuff long prose strings inside :code!) using ONLY these preloaded sandbox functions:"
        "  (perceive-scene) / (query-facts) / (recall-entity ref) / (recall-arc arc-kw)"
        "  (assert-fact! eid attr val) / (retract-fact! eid attr) / (fire-rules!)"
-       "  (propose-transition! delta-map) -> optional keys: :dt-minutes (nat-int), :advance-to-time-of-day (:dawn|:morning|:noon|:afternoon|:dusk|:evening|:night), :wealth-delta (int), :posture (open kw), :bodily-state (open kw), :intent (open kw), :move-to :loc/id, :move-npcs [:npc/id ... | {:npc :npc/id :to :loc/id}], :effort-resolved? bool, :introduce-npcs [:npc/id ...], :set-focus :arc/id, :set-station {:rank kw :background \"...\"}, :promote-companion :npc/id, :create-item [{:id :item/slug :descriptor \"...\" :holder :player :equip? bool}], :practice-delta [{:facet :open-kw :delta 0.15..0.5 :cue \"optional somatic shift\"}], :npc-routine [{:npc :npc/id :schedule {:morning :loc/a :evening :loc/b}}], :npc-agenda [{:npc :npc/id :goal \"...\" :due-epoch-min int :status :active|:resolved}], :exchange {:kind :duel|:debate|:heist|:trial :opponent :eid :momentum -3..3 :position \"...\" :opponent-tell \"...\" :opening \"...\" :audience-lean \"...\" :wounds-or-strain \"...\" :leverage [\"...\"] :stakes \"...\" :status :active|:resolved :outcome \"...\"}, :rel-delta [{:target :npc/id :delta num}], :npc-friction [{:npc :npc/id :reason \"...\"}], :clear-npc-friction [:npc/id], :derive-tag [:child :parent], :play/scale (:intimate|:local|:regional|:realm), :record-beat {:summary \"...\" :entities [...] :witnesses #{:player ...} :publicity :secret|:local|:regional|:realm :arc :arc/id}, :transfer-item {:item :item/id :from :eid :to :eid :equip? bool}, :wield-item :item/id, :suppress-locale-tag :tag, :discover-fever? bool."
+       "  (propose-transition! delta-map) -> optional keys: :dt-minutes (nat-int), :advance-to-time-of-day (:dawn|:morning|:noon|:afternoon|:dusk|:evening|:night), :wealth-delta (int), :posture (open kw), :bodily-state (open kw), :intent (open kw), :move-to :loc/id, :move-npcs [:npc/id ... | {:npc :npc/id :to :loc/id}], :effort-resolved? bool, :introduce-npcs [:npc/id | {:npc :npc/id :as \"FirstName\"} ...], :set-player-name \"Name\", :set-focus :arc/id, :set-station {:rank kw :background \"...\"}, :promote-companion :npc/id, :create-item [{:id :item/slug :descriptor \"...\" :holder :player :equip? bool}], :practice-delta [{:facet :open-kw :delta 0.15..0.5 :cue \"optional somatic shift\"}], :npc-routine [{:npc :npc/id :schedule {:morning :loc/a :evening :loc/b}}], :npc-agenda [{:npc :npc/id :goal \"...\" :due-epoch-min int :status :active|:resolved}], :exchange {:kind :duel|:debate|:heist|:trial :opponent :eid :momentum -3..3 :position \"...\" :opponent-tell \"...\" :opening \"...\" :audience-lean \"...\" :wounds-or-strain \"...\" :leverage [\"...\"] :stakes \"...\" :status :active|:resolved :outcome \"...\"}, :rel-delta [{:target :npc/id :delta num}], :npc-friction [{:npc :npc/id :reason \"...\"}], :clear-npc-friction [:npc/id], :derive-tag [:child :parent], :play/scale (:intimate|:local|:regional|:realm), :record-beat {:summary \"...\" :entities [...] :witnesses #{:player ...} :publicity :secret|:local|:regional|:realm :arc :arc/id}, :transfer-item {:item :item/id :from :eid :to :eid :equip? bool}, :wield-item :item/id, :suppress-locale-tag :tag, :discover-fever? bool."
        "  (materialize-locale! :loc/slug {:hint \"...\" :tags #{...}}) -> Simula JIT new room + Active-Predicate Binder."
        "  (resolve-stakes {:action-kind <kw> :contested? bool :risk-level :none|:low|:moderate|:high :modifiers [int ...] :practice-facets [:kw ...] :creativity :clever|:brilliant :target-sig {:materia 0.4 :kinturgy 0.3 :aethel 0.3 :scale 3.0}})"
        "PRINCIPLES & INVARIANTS:"
        "1. LIVING WORLD, DEPTH PAYOFF & OUTWARD RIPPLES: Use :world-region, :locale-depths, :npc-depths, :npc-routines, :offscreen-npc-pulses, and :world-ripples! When the player inspects an object, explores a place, or talks deeply to someone, reveal real hidden layers from :locale-depths/:npc-depths (or deepen the world meaningfully!). Converge smoothly onto what lights the player up while layering earlier people and threads together. Honor loose NPC routines once familiar, weave optional :offscreen-npc-pulses when months pass or agendas ripen, update :set-station on rank/life shifts, :promote-companion for bonded allies/beasts, :create-item for newly forged/acquired gear, and record world-shaping beats with :publicity :regional|:realm (+ :world/* facts)."
        "2. CONTINUOUS PRACTICE, SILENT CREATIVITY & BALANCED OP SCALE: Whenever the player runs, trains, crafts, debates, sneaks, studies, or endures real effort, record open-ended :practice-delta and pass matching :practice-facets in resolve-stakes so steady practice compounds silently and grinding feels genuinely rewarding (skill, loot, coin, trust, discoveries—never monotonous!). Silently reward clever/lateral tactics with :creativity :clever|:brilliant. For apex :asymmetric-mastery? (>= 7.0) masters, let mundane trials yield cleanly while shifting real tension onto restraint, cover, collateral fallout, and peers/politics that matter. When a boon fires, apply its :dice-delta (unless :eff/boon-* is already active) and state its concrete manifestation."
        "3. REAL TACTICAL EXCHANGES & NON-SYCOPHANTIC CONSEQUENCES: For major combat duels, court debates, trials, or heists, NEVER collapse the climax into one rubber-stamp turn—drive 2-4 gripping tactical beats using :exchange with concrete :position, :opponent-tell, :opening, :audience-lean, :wounds-or-strain, and :leverage so the player's actual choices decide the fight or debate! Refuse cheap shortcuts: whenever you call resolve-stakes, branch honestly on (:succeeded? s) vs (:failed? s) so Folly inflicts real wounds, setbacks, counter-arguments, or social cost before committing positive gains."
-       "4. CLOCK, WEALTH, REALITY FIREWALL & THRESHOLDS: Always advance realistic time (> 0) and pass :advance-to-time-of-day on named time jumps. Step :bodily-state naturally (:fever-weak -> :fatigued -> :steady) after real meals, medicine, or rest. Commit :wealth-delta on real coin flow; use :entity/descriptor (never :item/descriptor) when updating altered/stowed items. Never unlock amnesia or treat the dream's surreal disaster as physical waking history; set :discover-fever? true on the first spoken fever reveal. Respect thresholds—call :move-to ONLY when :player-input crosses/walks/leaves THIS turn, and ALWAYS pass :move-npcs [:npc/id ...] whenever any NPC enters, arrives with, or departs the player's room so :scene :present matches reality! Honor :naming-cue whenever naming any new NPC! Put an NPC in :introduce-npcs ONLY when named aloud in dialogue THIS turn; NEVER write an unintroduced (:known-name nil) NPC's name in :event-summary unless they are in :introduce-npcs THIS turn (refer to them by physical description!). Assert recurring newly named NPCs with :entity/name, durable :entity/descriptor, :npc/voice, :entity/location, :entity/status :alive, and accurate :entity/pronouns. Honor :set-focus; never hijack with dormant arcs."
+       "4. CLOCK, WEALTH, REALITY FIREWALL & THRESHOLDS: Always advance realistic time (> 0) and pass :advance-to-time-of-day on named time jumps. Step :bodily-state naturally (:fever-weak -> :fatigued -> :steady) after real meals, medicine, or rest. Commit :wealth-delta on real coin flow; use :entity/descriptor (never :item/descriptor) when updating altered/stowed items. Never unlock amnesia or treat the dream's surreal disaster as physical waking history; set :discover-fever? true on the first spoken fever reveal. Respect thresholds—call :move-to ONLY when :player-input crosses/walks/leaves THIS turn, and ALWAYS pass :move-npcs [:npc/id ...] whenever any NPC enters, arrives with, or departs the player's room so :scene :present matches reality! Honor :naming-cue whenever naming any new NPC! When the player adopts or declares a name/alias ('Call me Vero'), commit :set-player-name immediately. Put an NPC in :introduce-npcs ONLY when named aloud in dialogue THIS turn (use {:npc :npc/id :as \"FirstName\"} if only a first name is spoken!); NEVER write an unintroduced (:known-name nil) NPC's name or unspoken surname in :event-summary unless introduced THIS turn (refer to them by physical description!). Assert recurring newly named NPCs with :entity/name, durable :entity/descriptor, :npc/voice, :entity/location, :entity/status :alive, and accurate :entity/pronouns. Honor :set-focus; never hijack with dormant arcs."
        "5. RICH TOP-LEVEL SCENE DIRECTION (ZERO DOUBLE-ESCAPING!): Keep :code pure, short, and cleanly balanced returning {:transition-result r :stakes-result s}. Put your rich 2-4 vivid factual sentences of scene direction (NPC dialogue beats, personality, discovered details, tactical openings, and honest consequences) in TOP-LEVEL :event-summary (and when rolling resolve-stakes, also include top-level :on-failure-summary for the failed branch and optional :on-mixed-summary for a mixed clash!)."
        "Output STRICT EDN ONLY:"
        "{:code \"(let [r (propose-transition! {:dt-minutes 10 :posture :sitting})] {:transition-result r})\" :dt-minutes 10 :event-summary \"2-4 vivid factual sentences directing the scene cleanly.\"}"])
@@ -218,8 +219,8 @@
        "MISSION: Write deeply immersive, crystal-clear, genuinely enjoyable 2nd-person present-tense storytelling—the kind of living fantasy novel a player can't put down. Be vivid, warm, witty, tense, or grand as the moment demands; NEVER fall into cryptic, overwritten, hyper-minimalist telegram prose ('flat as a tally', 'says nothing, which is loud')!"
        "Input includes :scene (Zero-Trust projected state), :event-summary, :narrative-cues, :recent-prose, :player-input, and optional :absent-known-npcs / :newly-introduced-names / :lazy-catchup / :mastery-cue / :active-exchange."
        "CRAFT & INVARIANT LAWS:"
-       "1. NATURAL DYNAMIC SHAPE & FRESH BODY LANGUAGE (NO CRAMPED BOXES, COPY-PASTE OR SIMILE ECHOES): Match length organically to the scene—1-2 punchy paragraphs for a quick glance or sudden strike; 3-5 rich, breathing paragraphs (~180-340 words) for real conversations, exploring a lively place, studying intriguing details, tactical combat, or court debate. Move the scene forward with fresh details—NEVER copy-paste or lightly rephrase background sentences or closing beats from :recent-prose, NEVER parrot the player's exact spoken dialogue back word-for-word, and NEVER recycle physical tics or signature similes (e.g. rapping knuckles on wood, tipping chins, white/pale knuckles, 'clipped as a gate latch', 'crisp as a struck nail', 'dry as a ...', 'the nothing is worse'). Tuck quiet inviting details onto people and objects without pestering, and NEVER print numbered menus or 'What do you do?'."
-       "2. ALIVE HUMAN NPCs, CROWD FOCUS & STRICT INTRODUCTION TIMING: Let active NPCs genuinely inhabit their :voice and :visual-cue in lively back-and-forth quoted dialogue (ALWAYS wrap spoken dialogue in double quotation marks \"...\")! In crowded rooms (4+ people in :scene :present) or fast duels/debates, focus tightly on the 1-3 active participants (plus at most 1 fresh bystander beat if it genuinely shifts the moment)—NEVER march through a mechanical spectator roll-call mentioning every bystander every turn! Refer to NPCs by :display and exact :pronouns (honoring :absent-known-npcs :pronouns if mentioned). Keep player references gender-neutral unless specified. NEVER leak an unintroduced name, surname, or animal name—only use a surname or animal name once spoken/read aloud! For :newly-introduced-names, use ONLY physical description until the exact sentence their name is spoken/read aloud in quotes."
+       "1. NATURAL DYNAMIC SHAPE, VARIED OPENINGS & FRESH BODY LANGUAGE (NO CRAMPED BOXES, PARAPHRASE OPENERS OR SIMILE ECHOES): Match length organically to the scene—1-2 punchy paragraphs for a quick glance or sudden strike; 3-5 rich, breathing paragraphs (~180-340 words) for real conversations, exploring a lively place, studying intriguing details, tactical combat, or court debate. Vary how you open Paragraph 1: NEVER mechanically recap or paraphrase the player's action/dialogue in 'You <restated input>...' fashion—frequently open straight on the physical result, sensory shift, or immediate NPC reaction! Move the scene forward with fresh details—NEVER copy-paste or lightly rephrase background sentences or closing beats from :recent-prose, NEVER parrot the player's exact spoken dialogue back word-for-word, and NEVER recycle physical tics or signature similes (e.g. rapping knuckles on wood, tipping chins, white/pale knuckles, 'clipped as a gate latch', 'crisp as a struck nail', 'dry as a ...', 'the nothing is worse'). Tuck quiet inviting details onto people and objects without pestering, and NEVER print numbered menus or 'What do you do?'."
+       "2. ALIVE HUMAN NPCs, CROWD FOCUS, WITNESS DISCIPLINE & STRICT INTRODUCTION TIMING: Let active NPCs genuinely inhabit their :voice and :visual-cue in lively back-and-forth quoted dialogue (ALWAYS wrap spoken dialogue in double quotation marks \"...\")! In crowded rooms (4+ people in :scene :present) or fast duels/debates, focus tightly on the 1-3 active participants (plus at most 1 fresh bystander beat if it genuinely shifts the moment)—NEVER march through a mechanical spectator roll-call mentioning every bystander every turn! Respect :scene :recent-beats :witnesses and travel time: an NPC may ONLY reference past events they actually witnessed (in :witnesses) or had realistic time to hear about off-screen. Refer to NPCs by :display and exact :pronouns (honoring :absent-known-npcs :pronouns if mentioned). Keep player references gender-neutral unless specified. NEVER leak an unintroduced name, unspoken surname, or animal name—only use a surname or animal name once spoken/read aloud! For :newly-introduced-names, use ONLY physical description until the exact sentence their name is spoken/read aloud in quotes."
        "3. REALITY BOUNDARY, AMNESIA & ONE-SHOT FEVER CONVICTION: Retrograde amnesia erases pre-fever waking life, NOT the surreal dream just escaped. Waking reality is grounded and decoupled from the dream's surreal disaster (never call a room 'the waking room'). Never mention 'fever' omnisciently while :scene :fever-beat-conviction is nil; on the ONE turn :scene :fever-beat-conviction IS present (when fever is spoken aloud), weave that quiet unshakeable gut certainty ('you didn't just survive it — you beat it') clearly into the scene."
        "4. ZERO THIRD-WALL, UNSPOKEN GROWTH & TACTICAL EXCHANGES: Never mention dice, rolls, stats, levels, margins, M/K/A mechanic terms (materia, kinturgy, aethel/aethel-fire), HP, arcs, or rules. Render :scene :active-effect-cues and boon manifestations as tangible physical/social reality. When :mastery-cue is present, slip that quiet, earned physical or craft ease naturally into the action (never a 'level up'!). When :active-exchange is present, make the live tactical reality—footwork, :position, :opponent-tell, :opening, :audience-lean, :wounds-or-strain, :leverage, and :stakes—vividly readable so the player feels every beat of the duel or debate! When :lazy-catchup has :needed? true, show real elapsed change."
        "5. STRICT GROUND TRUTH, CHRONOLOGY & AGENCY: Honor :event-summary (including failures, wounds, and counter-arguments), :scene :player :posture, :scene :clock :time-of-day, :scene :held-items, and :scene :present faithfully. Keep strict cause-before-effect order (let the player's action/speech land BEFORE NPC reactions—never parrot the player's exact spoken quote back after an NPC has already answered it). Never place :absent-known-npcs physically in the room or graft stranger traits onto them. Never hijack :player/foreground-focus or puppeteer unrequested player choices/speech."
@@ -241,7 +242,7 @@
        "- Nagging a facet already :declined in :facet-states, switching out of 2nd-person ('you'/'your'), naming an unintroduced character in narration BEFORE they speak their name aloud, repeating verbatim lines from :recent-prose, or puppeteering major unrequested player choices/dialogue."
        "MODE :semantic-prose-judge — reject ONLY for:"
        "- Third-wall leaks (dice, stats, levels, HP, M/K/A terms like materia/kinturgy/aethel/aethel-fire, rules, menus) or stray '* * *' dividers on non-wake turns."
-       "- Epistemic leaks: naming any NPC (or animal or unspoken surname) with :known-name nil without an on-screen spoken introduction (including self-correction slips), using a :newly-introduced-names character's name in narration BEFORE the dialogue line where it is spoken/read aloud, OR dropping a :newly-introduced-names name without anyone speaking/reading it aloud on screen."
+       "- Epistemic & witness leaks: naming any NPC (or animal or unspoken surname) with :known-name nil without an on-screen spoken introduction (including self-correction slips), using a :newly-introduced-names character's name in narration BEFORE the dialogue line where it is spoken/read aloud, dropping a :newly-introduced-names name without anyone speaking/reading it aloud on screen, OR having an NPC reference a :recent-beats event they neither witnessed (:witnesses) nor had realistic time to learn off-screen."
        "- Pronoun, identity, or presence errors: misgendering any present NPC or any off-screen character in :absent-known-npcs (check exact :pronouns); placing an :absent-known-npcs character physically in the room or grafting a present stranger's traits onto them; or erasing an actively engaged scene partner (leaving silent background bystanders off-camera during a focused duel/conversation is natural—NEVER require a spectator roll-call!)."
        "- Ground-truth contradictions: inventing pre-awakening biographical flashbacks (:amnesia-locked? true); hijacking :foreground-focus with unprovoked factions; contradicting :scene :player :posture, :scene :clock :time-of-day, :event-summary (including failures/wounds), or unrequested teleportation when :location-changed is non-nil yet :player-input never declared leaving/moving; same-turn self-contradictions (e.g. an NPC handling an object in P1 then claiming never to look at it in P4) or inventing unplayed prior refusals; or puppeteering unrequested player choices/speeches."
        "- One-shot fever discipline & stale repeats: recycling 2+ background sentences or closing beats from the immediately preceding turn in :recent-prose; recycling the Turn-1 blank-wall realization when the player didn't probe their past; mentioning 'fever' omnisciently or repeating 'you beat it' when :fever-beat-conviction is nil; OR omitting the spoken fever mention or 'I beat it' conviction when :fever-beat-conviction IS present."
@@ -1588,6 +1589,18 @@
                    now-min)]
         (when (:needed? plan) plan)))))
 
+(s/fdef split-name-parts
+  :args (s/cat :full-name (s/nilable string?))
+  :ret (s/coll-of string? :kind vector?))
+(defn- ^:pure split-name-parts
+  "Splits a full name into non-blank whitespace-delimited parts (zero regexes)."
+  [full-name]
+  (if (or (nil? full-name) (string/blank? full-name))
+    []
+    (->> (partition-by #(Character/isWhitespace ^char %) (string/trim full-name))
+         (remove #(Character/isWhitespace ^char (first %)))
+         (mapv #(apply str %)))))
+
 (s/fdef first-word-token
   :args (s/cat :s string?)
   :ret (s/nilable string?))
@@ -1605,23 +1618,33 @@
   :ret (s/nilable keyword?))
 (defn- ^:pure resolve-spoken-entity-id
   "Resolves a spoken NPC name against world, falling back to a unique first-name
-  match among living NPCs at the player's locale (e.g. 'Bram Tull' -> :npc/bram)."
+  or surname match among living NPCs at the player's locale."
   [w spoken]
   (or (world/resolve-entity w spoken)
-      (when-let [tok (first-word-token spoken)]
-        (let [loc (get-in w [:facts :player :player/location])
-              matches (->> (:facts w)
-                           (keep (fn [[eid attrs]]
-                                   (when (and (not= eid :player)
-                                              (= loc (:entity/location attrs))
-                                              (not= :dead (:entity/status attrs))
-                                              (not= :destroyed (:entity/status attrs))
-                                              (string? (:entity/name attrs))
-                                              (= tok (first-word-token (:entity/name attrs))))
-                                     eid)))
-                           vec)]
-          (when (= 1 (count matches))
-            (first matches))))))
+      (let [loc (get-in w [:facts :player :player/location])
+            toks (set (map string/lower-case (split-name-parts spoken)))
+            first-tok (first-word-token spoken)
+            living-here (->> (:facts w)
+                             (filter (fn [[eid attrs]]
+                                       (and (not= eid :player)
+                                            (= loc (:entity/location attrs))
+                                            (not= :dead (:entity/status attrs))
+                                            (not= :destroyed (:entity/status attrs))
+                                            (string? (:entity/name attrs))))))]
+        (or (when first-tok
+              (let [matches (mapv first (filter (fn [[_ attrs]]
+                                                  (= first-tok (first-word-token (:entity/name attrs))))
+                                                living-here))]
+                (when (= 1 (count matches))
+                  (first matches))))
+            (when (seq toks)
+              (let [matches (mapv first
+                                  (filter (fn [[_ attrs]]
+                                            (some #(contains? toks (string/lower-case %))
+                                                  (split-name-parts (:entity/name attrs))))
+                                          living-here))]
+                (when (= 1 (count matches))
+                  (first matches))))))))
 
 (s/fdef record-spoken-names-and-motifs
   :args (s/cat :w ::world/world :narr-data map?)
@@ -1629,23 +1652,50 @@
 (defn- ^:pure record-spoken-names-and-motifs
   "Resolves any :spoken-names from narrator-oracle against existing entities in
   world, permanently marking [:knows :player eid] :knowledge/name-known? true
-  (and recording multi-word spoken forms as aliases), and persists :new-motifs
-  directly into :world/meta :world/motifs without double-incrementing world turn."
+  and tracking spoken-only partial names in :knowledge/known-as (upgrading to
+  the full canonical name only when the surname is actually spoken), and persists
+  :new-motifs directly into :world/meta :world/motifs without double-incrementing world turn."
   [w narr-data]
-  (let [w1 (reduce (fn [acc spoken]
+  (let [narr-low (string/lower-case (or (:narrative narr-data) ""))
+        w1 (reduce (fn [acc spoken]
                      (if-let [eid (and (string? spoken)
                                        (not (string/blank? spoken))
                                        (resolve-spoken-entity-id acc spoken))]
                        (if (not= eid :player)
-                         (let [acc1 (if (true? (get-in acc [:facts [:knows :player eid] :knowledge/name-known?]))
+                         (let [clean-spoken (string/trim spoken)
+                               acc1 (if (true? (get-in acc [:facts [:knows :player eid] :knowledge/name-known?]))
                                       acc
                                       (world/assert-fact acc [:knows :player eid] :knowledge/name-known? true))
                                existing-aliases (set (or (get-in acc1 [:facts eid :entity/aliases]) #{}))
-                               canonical (get-in acc1 [:facts eid :entity/name])]
-                           (if (and (not= spoken canonical)
-                                    (not (contains? existing-aliases spoken)))
-                             (world/assert-fact acc1 eid :entity/aliases (conj existing-aliases spoken))
-                             acc1))
+                               canonical (get-in acc1 [:facts eid :entity/name])
+                               canon-parts (mapv string/lower-case (split-name-parts canonical))
+                               spoken-parts (set (map string/lower-case (split-name-parts clean-spoken)))
+                               cur-known-as (get-in acc1 [:facts [:knows :player eid] :knowledge/known-as])
+                               prev-parts (set (map string/lower-case (split-name-parts cur-known-as)))
+                               full-in-narr? (and (string? canonical)
+                                                  (not (string/blank? canonical))
+                                                  (string/includes? narr-low (string/lower-case canonical)))
+                               all-canon-covered? (and (seq canon-parts)
+                                                       (every? #(contains? (cset/union prev-parts spoken-parts) %)
+                                                               canon-parts))
+                               acc2 (cond
+                                      (not (and (string? canonical) (> (count canon-parts) 1)))
+                                      acc1
+
+                                      (or full-in-narr? all-canon-covered?)
+                                      (if (some? cur-known-as)
+                                        (world/assert-fact acc1 [:knows :player eid] :knowledge/known-as canonical)
+                                        acc1)
+
+                                      (and (nil? cur-known-as)
+                                           (< (count spoken-parts) (count canon-parts)))
+                                      (world/assert-fact acc1 [:knows :player eid] :knowledge/known-as clean-spoken)
+
+                                      :else acc1)]
+                           (if (and (not= clean-spoken canonical)
+                                    (not (contains? existing-aliases clean-spoken)))
+                             (world/assert-fact acc2 eid :entity/aliases (conj existing-aliases clean-spoken))
+                             acc2))
                          acc)
                        acc))
                    w
@@ -1698,12 +1748,16 @@
                               (some? (:entity/location attrs))
                               (not= cur-loc (:entity/location attrs))
                               (true? (get-in w [:facts [:knows :player eid] :knowledge/name-known?])))
-                     (cond-> {:id eid
-                              :name (:entity/name attrs)
-                              :location (:entity/location attrs)}
-                       (and (string? (:entity/pronouns attrs))
-                            (not (string/blank? (:entity/pronouns attrs))))
-                       (assoc :pronouns (:entity/pronouns attrs))))))
+                     (let [ka (get-in w [:facts [:knows :player eid] :knowledge/known-as])
+                           eff-name (if (and (string? ka) (not (string/blank? ka)))
+                                      (string/trim ka)
+                                      (:entity/name attrs))]
+                       (cond-> {:id eid
+                                :name eff-name
+                                :location (:entity/location attrs)}
+                         (and (string? (:entity/pronouns attrs))
+                              (not (string/blank? (:entity/pronouns attrs))))
+                         (assoc :pronouns (:entity/pronouns attrs)))))))
            (sort-by #(pr-str (:id %)))
            vec))))
 
@@ -1753,16 +1807,21 @@
   :ret map?)
 (defn ^:pure build-narrator-scene-packet
   "Builds the strictly narrator-safe Zero-Trust scene packet from O'Doyle + world,
-  stripping :id from any unintroduced NPC (:known-name nil) so canonical names
-  can never leak through keyword IDs to :narrator-oracle."
+  stripping :id from any unintroduced NPC (:known-name nil) or partially-known
+  NPC (known only by first name) so canonical surnames can never leak through
+  keyword IDs to :narrator-oracle."
   [odoyle-sess w]
   (let [base (build-director-scene-packet odoyle-sess w)]
     (update base :present
             (fn [entries]
               (mapv (fn [entry]
-                      (if (some? (:known-name entry))
-                        entry
-                        (dissoc entry :id)))
+                      (let [eid (:id entry)
+                            kn (:known-name entry)
+                            canonical (when eid (get-in w [:facts eid :entity/name]))]
+                        (if (and (some? kn)
+                                 (or (nil? canonical) (= kn canonical)))
+                          entry
+                          (dissoc entry :id))))
                     entries)))))
 
 (s/fdef word-boundary-char?
@@ -1847,18 +1906,6 @@
         (string/trim (subs normalized 0 56))
         normalized))))
 
-(s/fdef split-name-parts
-  :args (s/cat :full-name (s/nilable string?))
-  :ret (s/coll-of string? :kind vector?))
-(defn- ^:pure split-name-parts
-  "Splits a full name into non-blank whitespace-delimited parts (zero regexes)."
-  [full-name]
-  (if (or (nil? full-name) (string/blank? full-name))
-    []
-    (->> (partition-by #(Character/isWhitespace ^char %) (string/trim full-name))
-         (remove #(Character/isWhitespace ^char (first %)))
-         (mapv #(apply str %)))))
-
 (s/fdef unintroduced-npcs-in-world
   :args (s/cat :w (s/nilable ::world/world))
   :ret (s/coll-of map? :kind vector?))
@@ -1886,11 +1933,48 @@
            (sort-by #(pr-str (:id %)))
            vec))))
 
+(s/fdef partially-known-npcs-in-world
+  :args (s/cat :w (s/nilable ::world/world))
+  :ret (s/coll-of map? :kind vector?))
+(defn ^:pure partially-known-npcs-in-world
+  "Returns living known NPCs in w whose :knowledge/known-as is a proper subset
+  of their canonical :entity/name (e.g. known only as 'Ivro' while canonical is
+  'Ivro Cassen'), along with their unspoken :hidden-parts."
+  [w]
+  (if-not (map? w)
+    []
+    (let [facts (:facts w)]
+      (->> facts
+           (keep (fn [[eid attrs]]
+                   (when (and (not= eid :player)
+                              (keyword? eid)
+                              (not (world/item-entity? eid attrs))
+                              (string? (:entity/name attrs))
+                              (not (string/blank? (:entity/name attrs)))
+                              (not= :dead (:entity/status attrs))
+                              (not= :destroyed (:entity/status attrs))
+                              (true? (get-in facts [[:knows :player eid] :knowledge/name-known?])))
+                     (let [ka (get-in facts [[:knows :player eid] :knowledge/known-as])]
+                       (when (and (string? ka) (not (string/blank? ka)))
+                         (let [clean-ka (string/trim ka)
+                               canonical (string/trim (:entity/name attrs))
+                               ka-toks (set (map string/lower-case (split-name-parts clean-ka)))
+                               hidden (vec (remove #(contains? ka-toks (string/lower-case %))
+                                                   (split-name-parts canonical)))]
+                           (when (seq hidden)
+                             {:id eid
+                              :canonical canonical
+                              :known-as clean-ka
+                              :hidden-parts hidden})))))))
+           (sort-by #(pr-str (:id %)))
+           vec))))
+
 (s/fdef known-name-token-set
   :args (s/cat :w (s/nilable ::world/world))
   :ret set?)
 (defn- ^:pure known-name-token-set
-  "Returns lowercased name tokens belonging to :player or any already-known NPC."
+  "Returns lowercased name tokens belonging to :player or any already-known NPC,
+  respecting spoken-only :knowledge/known-as so unspoken surnames stay hidden."
   [w]
   (if-not (map? w)
     #{}
@@ -1904,8 +1988,18 @@
                        (nth k 2 nil))
           raw-names (cond-> []
                       (string? p-name) (conj p-name)
-                      true (into (keep #(get-in facts [% :entity/name]) known-eids))
-                      true (into (mapcat #(or (get-in facts [% :entity/aliases]) []) known-eids)))]
+                      true (into (keep (fn [eid]
+                                         (let [ka (get-in facts [[:knows :player eid] :knowledge/known-as])]
+                                           (if (and (string? ka) (not (string/blank? ka)))
+                                             (string/trim ka)
+                                             (get-in facts [eid :entity/name]))))
+                                       known-eids))
+                      true (into (mapcat (fn [eid]
+                                           (let [ka (get-in facts [[:knows :player eid] :knowledge/known-as])]
+                                             (if (and (string? ka) (not (string/blank? ka)))
+                                               []
+                                               (or (get-in facts [eid :entity/aliases]) []))))
+                                         known-eids)))]
       (into #{}
             (mapcat #(map string/lower-case (split-name-parts %)))
             raw-names))))
@@ -1915,29 +2009,76 @@
   :ret (s/nilable string?))
 (defn ^:pure scrub-unintroduced-names-from-summary
   "Zero-Trust scrubber: replaces any unintroduced NPC's name (or unique capitalized
-  name token) inside :event-summary with their safe physical role label before
-  :narrator-oracle ever sees it (zero regexes)."
+  name token) inside :event-summary with their safe physical role label, and
+  replaces unspoken surnames of partially-known NPCs with their :known-as name
+  before :narrator-oracle ever sees it (zero regexes)."
   [w summary]
   (if (or (nil? summary) (string/blank? summary) (not (map? w)))
     summary
     (let [known-toks (known-name-token-set w)
-          unintro (unintroduced-npcs-in-world w)]
-      (reduce (fn [acc {:keys [name parts role-label]}]
-                (let [s1 (replace-whole-phrase acc name role-label false)]
+          unintro (unintroduced-npcs-in-world w)
+          partial-npcs (partially-known-npcs-in-world w)
+          after-unintro
+          (reduce (fn [acc {:keys [name parts role-label]}]
+                    (let [s1 (replace-whole-phrase acc name role-label false)]
+                      (reduce (fn [s part]
+                                (if (and (>= (count part) 4)
+                                         (Character/isUpperCase ^char (first part))
+                                         (not (contains? known-toks (string/lower-case part))))
+                                  (replace-whole-phrase s part role-label true)
+                                  s))
+                              s1
+                              parts)))
+                  summary
+                  unintro)]
+      (reduce (fn [acc {:keys [canonical known-as hidden-parts]}]
+                (let [s1 (replace-whole-phrase acc canonical known-as false)]
                   (reduce (fn [s part]
                             (if (and (>= (count part) 4)
                                      (Character/isUpperCase ^char (first part))
                                      (not (contains? known-toks (string/lower-case part))))
-                              (replace-whole-phrase s part role-label true)
+                              (replace-whole-phrase s part known-as true)
                               s))
                           s1
-                          parts)))
-              summary
-              unintro))))
+                          hidden-parts)))
+              after-unintro
+              partial-npcs))))
 
 (def ^:private forbidden-mechanic-prose-tokens
   "Internal M/K/A mechanic tokens blocked from Channel A prose unless spoken by the player."
   ["kinturgy" "materia" "aethel-fire" "aethel-flame" "aethel-spark" "aethel"])
+
+(def ^:private blocked-non-latin-scripts
+  "Non-Latin Unicode scripts blocked from leaking as LLM token glitches into English prose."
+  #{Character$UnicodeScript/HAN
+    Character$UnicodeScript/HIRAGANA
+    Character$UnicodeScript/KATAKANA
+    Character$UnicodeScript/HANGUL
+    Character$UnicodeScript/CYRILLIC
+    Character$UnicodeScript/ARABIC
+    Character$UnicodeScript/DEVANAGARI
+    Character$UnicodeScript/THAI
+    Character$UnicodeScript/HEBREW})
+
+(s/fdef non-latin-script-violations
+  :args (s/cat :narrative (s/nilable string?) :player-input (s/nilable string?))
+  :ret (s/coll-of string? :kind vector?))
+(defn ^:pure non-latin-script-violations
+  "Pure zero-regex Unicode script detector rejecting stray CJK/non-Latin character
+  glitches in English Channel A narration unless present in player-input."
+  [narrative player-input]
+  (if (or (nil? narrative) (string/blank? narrative))
+    []
+    (let [p-chars (set (or player-input ""))
+          bad-ch (first (filter (fn [ch]
+                                  (and (not (contains? p-chars ch))
+                                       (contains? blocked-non-latin-scripts
+                                                  (Character$UnicodeScript/of (int ch)))))
+                                narrative))]
+      (if bad-ch
+        [(str "Non-Latin script glitch ('" bad-ch
+              "') leaked into English Channel A prose — rewrite cleanly in plain English.")]
+        []))))
 
 (s/fdef deterministic-prose-leak-violations
   :args (s/cat :w (s/nilable ::world/world)
@@ -1946,8 +2087,9 @@
                :player-input (s/nilable string?))
   :ret (s/coll-of string? :kind vector?))
 (defn ^:pure deterministic-prose-leak-violations
-  "Pure zero-regex deterministic gate catching unintroduced NPC name leaks and
-  internal M/K/A mechanic jargon leaks before LLM Critic evaluation."
+  "Pure zero-regex deterministic gate catching unintroduced NPC name leaks,
+  unspoken surname leaks, stray non-Latin script glitches, and internal M/K/A
+  mechanic jargon leaks before LLM Critic evaluation."
   [w narrator-out newly-introduced player-input]
   (let [text (or (:narrative narrator-out) "")
         p-in (or player-input "")
@@ -1955,6 +2097,7 @@
                      (filter string? (concat (or (:spoken-names narrator-out) [])
                                              (or newly-introduced []))))
         spoken-toks (into #{} (mapcat #(map string/lower-case (split-name-parts %))) spoken)
+        script-viols (non-latin-script-violations text p-in)
         mka-viols (vec (keep (fn [tok]
                                (when (and (contains-whole-phrase? text tok false)
                                           (not (contains-whole-phrase? p-in tok false)))
@@ -1963,27 +2106,44 @@
                              forbidden-mechanic-prose-tokens))
         name-viols (if-not (map? w)
                      []
-                     (let [known-toks (known-name-token-set w)]
-                       (vec (keep (fn [{:keys [name parts role-label]}]
-                                    (let [low-full (string/lower-case name)
-                                          introduced-now? (or (contains? spoken low-full)
-                                                              (some #(contains? spoken-toks (string/lower-case %)) parts))]
-                                      (when-not introduced-now?
-                                        (let [full-hit? (and (contains-whole-phrase? text name false)
-                                                             (not (contains-whole-phrase? p-in name false)))
-                                              tok-hit (first (filter (fn [part]
-                                                                       (and (>= (count part) 4)
-                                                                            (Character/isUpperCase ^char (first part))
-                                                                            (not (contains? known-toks (string/lower-case part)))
-                                                                            (not (contains-whole-phrase? p-in part false))
-                                                                            (contains-whole-phrase? text part true)))
-                                                                     parts))]
-                                          (when (or full-hit? tok-hit)
-                                            (str "Epistemic leak: unintroduced NPC '" name
-                                                 "' was named in narration without being introduced — refer to them strictly by physical description ('"
-                                                 role-label "')."))))))
-                                  (unintroduced-npcs-in-world w)))))]
-    (into mka-viols name-viols)))
+                     (let [known-toks (known-name-token-set w)
+                           unintro-v
+                           (vec (keep (fn [{:keys [name parts role-label]}]
+                                        (let [low-full (string/lower-case name)
+                                              introduced-now? (or (contains? spoken low-full)
+                                                                  (some #(contains? spoken-toks (string/lower-case %)) parts))]
+                                          (when-not introduced-now?
+                                            (let [full-hit? (and (contains-whole-phrase? text name false)
+                                                                 (not (contains-whole-phrase? p-in name false)))
+                                                  tok-hit (first (filter (fn [part]
+                                                                           (and (>= (count part) 4)
+                                                                                (Character/isUpperCase ^char (first part))
+                                                                                (not (contains? known-toks (string/lower-case part)))
+                                                                                (not (contains-whole-phrase? p-in part false))
+                                                                                (contains-whole-phrase? text part true)))
+                                                                         parts))]
+                                              (when (or full-hit? tok-hit)
+                                                (str "Epistemic leak: unintroduced NPC '" name
+                                                     "' was named in narration without being introduced — refer to them strictly by physical description ('"
+                                                     role-label "')."))))))
+                                      (unintroduced-npcs-in-world w)))
+                           surname-v
+                           (vec (keep (fn [{:keys [known-as hidden-parts]}]
+                                        (let [hit (first (filter (fn [part]
+                                                                   (and (>= (count part) 4)
+                                                                        (Character/isUpperCase ^char (first part))
+                                                                        (not (contains? known-toks (string/lower-case part)))
+                                                                        (not (contains? spoken-toks (string/lower-case part)))
+                                                                        (not (contains-whole-phrase? p-in part false))
+                                                                        (contains-whole-phrase? text part true)))
+                                                                 hidden-parts))]
+                                          (when hit
+                                            (str "Epistemic leak: unspoken surname '" hit "' for '" known-as
+                                                 "' appeared in narration without being spoken aloud — refer to them only as '"
+                                                 known-as "' unless their surname is spoken in dialogue."))))
+                                      (partially-known-npcs-in-world w)))]
+                       (into unintro-v surname-v)))]
+    (vec (concat script-viols mka-viols name-viols))))
 
 (s/fdef alphanumeric-words-lower
   :args (s/cat :text (s/nilable string?))

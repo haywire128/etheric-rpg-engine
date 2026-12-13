@@ -265,8 +265,10 @@
           :opt-un [::derived]))
 (s/def ::sheet (s/map-of keyword? ::fact-val))
 (s/def ::publicity valid-publicities)
+(s/def ::witnesses (s/coll-of string? :kind vector?))
 (s/def ::beat-record
-  (s/keys :req-un [::id ::summary ::turn ::publicity]))
+  (s/keys :req-un [::id ::summary ::turn ::publicity]
+          :opt-un [::witnesses]))
 (s/def ::beats (s/coll-of ::beat-record :kind vector?))
 (s/def ::strength (s/and ::finite-number #(<= -1.0 % 1.0)))
 (s/def ::band #{:hostile :wary :neutral :warm :devoted})
@@ -1554,22 +1556,38 @@
                     [w1 #{}]
                     entries))
           [w1 #{}])
-        w2 (if-let [npcs (seq (:introduce-npcs delta))]
-             (reduce (fn [w npc-eid]
-                       (let [attrs (get-in w [:facts npc-eid])
-                             st (:entity/status attrs)
-                             w-k (assert-fact w [:knows :player npc-eid] :knowledge/name-known? true)]
-                         (if (and (some? player-loc)
-                                  (not= npc-eid :player)
-                                  (not (contains? explicitly-moved npc-eid))
-                                  (nil? (:entity/location attrs))
-                                  (not= :dead st)
-                                  (not= :destroyed st))
-                           (cond-> (assert-fact w-k npc-eid :entity/location player-loc)
-                             (nil? st) (assert-fact npc-eid :entity/status :alive))
-                           w-k)))
-                     w1b
-                     (sort-by eid-sort-key npcs))
+        w2 (if-let [raw-npcs (seq (:introduce-npcs delta))]
+             (let [entries (->> raw-npcs
+                                (keep (fn [entry]
+                                        (cond
+                                          (valid-eid? entry) {:npc entry :as nil}
+                                          (and (map? entry) (valid-eid? (or (:npc entry) (:id entry))))
+                                          (let [raw-as (or (:as entry) (:name entry))]
+                                            {:npc (or (:npc entry) (:id entry))
+                                             :as (when (and (string? raw-as) (not (string/blank? raw-as)))
+                                                   (string/trim raw-as))})
+                                          :else nil)))
+                                (sort-by #(eid-sort-key (:npc %))))]
+               (reduce (fn [w {:keys [npc as]}]
+                         (let [attrs (get-in w [:facts npc])
+                               st (:entity/status attrs)
+                               canonical (:entity/name attrs)
+                               aliases (set (or (:entity/aliases attrs) #{}))
+                               w-k (cond-> (assert-fact w [:knows :player npc] :knowledge/name-known? true)
+                                     (string? as) (assert-fact [:knows :player npc] :knowledge/known-as as)
+                                     (and (string? as) (not= as canonical) (not (contains? aliases as)))
+                                     (assert-fact npc :entity/aliases (conj aliases as)))]
+                           (if (and (some? player-loc)
+                                    (not= npc :player)
+                                    (not (contains? explicitly-moved npc))
+                                    (nil? (:entity/location attrs))
+                                    (not= :dead st)
+                                    (not= :destroyed st))
+                             (cond-> (assert-fact w-k npc :entity/location player-loc)
+                               (nil? st) (assert-fact npc :entity/status :alive))
+                             w-k)))
+                       w1b
+                       entries))
              w1b)
         w2b (let [wits (get-in delta [:record-beat :witnesses])]
               (if (and (some? player-loc)
@@ -1639,12 +1657,21 @@
                         w3b
                         cids))
               w3b)
+        w3d (if-let [raw-pname (or (:set-player-name delta) (:set-name delta))]
+              (if (and (string? raw-pname) (not (string/blank? raw-pname)))
+                (let [clean-name (string/trim raw-pname)
+                      cur-known (set (or (get-in w3c [:facts :player :player/known-self]) #{}))]
+                  (-> w3c
+                      (assert-fact :player :identity/name clean-name)
+                      (assert-fact :player :player/known-self (conj cur-known :name))))
+                w3c)
+              w3c)
         w4 (if-let [sup (:suppress-locale-tag delta)]
-             (let [loc (if (map? sup) (:locale sup) (get-in w3c [:facts :player :player/location]))
+             (let [loc (if (map? sup) (:locale sup) (get-in w3d [:facts :player :player/location]))
                    tag (qualify-tag (if (map? sup) (:tag sup) sup))
-                   cur (or (get-in w3c [:facts loc :locale/suppressed-tags]) #{})]
-               (assert-fact w3c loc :locale/suppressed-tags (conj cur tag)))
-             w3c)
+                   cur (or (get-in w3d [:facts loc :locale/suppressed-tags]) #{})]
+               (assert-fact w3d loc :locale/suppressed-tags (conj cur tag)))
+             w3d)
         w5 (if-let [fric (:npc-friction delta)]
              (let [entries (if (map? fric) [fric] fric)]
                (reduce (fn [acc {:keys [npc reason priority intent]}]
@@ -2058,6 +2085,33 @@
          :derived derived
          :violations []}))))
 
+(s/fdef project-beat-witnesses
+  :args (s/cat :world ::world :witnesses (s/nilable (s/coll-of ::eid)))
+  :ret ::witnesses)
+
+(defn- ^:pure project-beat-witnesses
+  "Projects beat witness entity IDs into zero-trust narrator-safe labels
+  ('you', spoken known NPC names, or 'a bystander')."
+  [world witnesses]
+  (if (empty? witnesses)
+    []
+    (->> witnesses
+         (keep (fn [weid]
+                 (cond
+                   (= :player weid) "you"
+                   (true? (get-in world [:facts [:knows :player weid] :knowledge/name-known?]))
+                   (let [ka (get-in world [:facts [:knows :player weid] :knowledge/known-as])
+                         nm (get-in world [:facts weid :entity/name])]
+                     (cond
+                       (and (string? ka) (not (string/blank? ka))) (string/trim ka)
+                       (and (string? nm) (not (string/blank? nm))) (string/trim nm)
+                       :else "a bystander"))
+                   (map? (get-in world [:facts weid])) "a bystander"
+                   :else nil)))
+         distinct
+         sort
+         vec)))
+
 (s/fdef sorted-beats-matching
   :args (s/cat :world ::world :pred fn? :limit pos-int?)
   :ret ::beats)
@@ -2077,10 +2131,12 @@
                     [(- (or (:beat/seq attrs) 0)) (eid-sort-key bid)]))
          (take limit)
          (mapv (fn [[bid attrs]]
-                 {:id bid
-                  :summary (or (:beat/summary attrs) "")
-                  :turn (or (:beat/turn attrs) 0)
-                  :publicity (or (:beat/publicity attrs) :local)})))))
+                 (let [wits (project-beat-witnesses world (:beat/witnesses attrs))]
+                   (cond-> {:id bid
+                            :summary (or (:beat/summary attrs) "")
+                            :turn (or (:beat/turn attrs) 0)
+                            :publicity (or (:beat/publicity attrs) :local)}
+                     (seq wits) (assoc :witnesses wits))))))))
 
 (s/fdef recall-entity
   :args (s/cat :world ::world :entity-ref ::entity-ref)
@@ -2145,8 +2201,12 @@
        (sort-by (fn [[eid _]] (eid-sort-key eid)))
        (mapv (fn [[eid attrs]]
                (let [known? (true? (get-in world [:facts [:knows :player eid] :knowledge/name-known?]))
-                     known-name (when (and known? (string? (:entity/name attrs)))
-                                  (:entity/name attrs))
+                     known-as (get-in world [:facts [:knows :player eid] :knowledge/known-as])
+                     known-name (when known?
+                                  (or (when (and (string? known-as) (not (string/blank? known-as)))
+                                        (string/trim known-as))
+                                      (when (string? (:entity/name attrs))
+                                        (:entity/name attrs))))
                      display (or known-name
                                  (:entity/descriptor attrs)
                                  "an unfamiliar figure")]

@@ -247,7 +247,12 @@
                                   (map :eid))
                             (o/query-all session ::dead-or-destroyed))
         known-names (into {}
-                          (map (fn [{:keys [eid entity-name]}] [eid entity-name]))
+                          (map (fn [{:keys [eid entity-name]}]
+                                 (let [known-as (get-in w [:facts [:knows :player eid] :knowledge/known-as])
+                                       eff-name (if (and (string? known-as) (not (cstr/blank? known-as)))
+                                                  (cstr/trim known-as)
+                                                  entity-name)]
+                                   [eid eff-name])))
                           (o/query-all session ::known-actor-names))
         present (->> (o/query-all session ::present-actors)
                      (remove #(contains? destroyed-set (:eid %)))

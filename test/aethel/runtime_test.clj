@@ -1491,3 +1491,74 @@
         (is (= 1 (count clone-viols)))
         (is (clojure.string/includes? (first clone-viols) "Verbatim prose cloning"))
         (is (empty? fresh-viols))))))
+
+(deftest player-name-partial-surnames-witnesses-and-script-guard-test
+  (testing ":set-player-name, spoken-only :knowledge/known-as, witness-scoped :recent-beats, and non-Latin script gate"
+    (let [w0 (-> (world/new-world {:seed 93})
+                 (world/assert-fact :loc/loft :entity/descriptor "Sunlit fourth-terrace drying loft")
+                 (world/assert-fact :loc/gate :entity/descriptor "Dusty Bell Gate square")
+                 (world/assert-fact :player :player/location :loc/loft)
+                 (world/assert-fact :player :identity/name "Maren")
+                 (world/assert-fact :npc/ivro-cassen :entity/name "Ivro Cassen")
+                 (world/assert-fact :npc/ivro-cassen :entity/descriptor "A nimble boy with chalk-dusted knees")
+                 (world/assert-fact :npc/ivro-cassen :entity/location :loc/loft)
+                 (world/assert-fact :npc/ivro-cassen :entity/status :alive)
+                 (world/assert-fact :npc/lusine-drayer :entity/name "Lusine Drayer")
+                 (world/assert-fact :npc/lusine-drayer :entity/descriptor "A quiet woman with indigo-stained fingers")
+                 (world/assert-fact :npc/lusine-drayer :entity/location :loc/loft)
+                 (world/assert-fact :npc/lusine-drayer :entity/status :alive)
+                 (world/assert-fact :npc/hesper-quillon :entity/name "Hesper Quillon")
+                 (world/assert-fact :npc/hesper-quillon :entity/descriptor "A sturdy rigger in a striped hauling cloth")
+                 (world/assert-fact :npc/hesper-quillon :entity/location :loc/gate)
+                 (world/assert-fact :npc/hesper-quillon :entity/status :alive)
+                 (world/assert-fact :npc/secret-clerk :entity/name "Nabb Rook")
+                 (world/assert-fact :npc/secret-clerk :entity/descriptor "A pinched clerk in a grey coat")
+                 (world/assert-fact :npc/secret-clerk :entity/location :loc/gate)
+                 (world/assert-fact :npc/secret-clerk :entity/status :alive))
+          tr (world/propose-transition
+               w0
+               {:dt-minutes 10
+                :set-player-name "Vero"
+                :introduce-npcs [{:npc :npc/ivro-cassen :as "Ivro"}
+                                 {:npc :npc/lusine-drayer :as "Lusine"}
+                                 {:npc :npc/hesper-quillon :as "Hesper"}]
+                :record-beat {:summary "Lusine showed the double-ring ledger mark in the loft."
+                              :entities [:npc/lusine-drayer]
+                              :witnesses #{:player :npc/lusine-drayer :npc/secret-clerk}
+                              :publicity :local}})
+          w1 (:world tr)
+          od1 (odoyle/world->session w1)
+          narr-scene (runtime/build-narrator-scene-packet od1 w1)
+          ivro-entry (first (filter #(= "Ivro" (:known-name %)) (:present narr-scene)))
+          absent (runtime/absent-known-npcs w1)
+          beat0 (first (:recent-beats narr-scene))
+          scrubbed (runtime/scrub-unintroduced-names-from-summary
+                     w1 "Ivro Cassen grins while Lusine Drayer watches from the sill.")
+          surname-leak (runtime/deterministic-prose-leak-violations
+                         w1 {:narrative "Ivro Cassen laughs and darts toward the stairs." :spoken-names []} [] "I wave at Ivro.")
+          surname-ok (runtime/deterministic-prose-leak-violations
+                       w1 {:narrative "Ivro laughs and darts toward the stairs." :spoken-names []} [] "I wave at Ivro.")
+          cjk-leak (runtime/deterministic-prose-leak-violations
+                     w1 {:narrative "Her gaze cools into the 算-room stillness of a factor." :spoken-names []} [] "I meet her eyes.")
+          latin-ok (runtime/non-latin-script-violations "Warm café steam—clean English prose." "I sip tea.")]
+      ;; 1. :set-player-name persists Vero into :identity/name and narrator :player :known-name
+      (is (true? (:accepted? tr)))
+      (is (= "Vero" (get-in w1 [:facts :player :identity/name])))
+      (is (= "Vero" (get-in narr-scene [:player :known-name])))
+      ;; 2. Partial :knowledge/known-as hides unspoken surnames across scene, :id, absent-known-npcs, scrubber & leak gate
+      (is (some? ivro-entry))
+      (is (nil? (:id ivro-entry)))
+      (is (= ["Hesper"] (mapv :name absent)))
+      (is (clojure.string/includes? scrubbed "Ivro"))
+      (is (clojure.string/includes? scrubbed "Lusine"))
+      (is (not (clojure.string/includes? scrubbed "Cassen")))
+      (is (not (clojure.string/includes? scrubbed "Drayer")))
+      (is (= 1 (count surname-leak)))
+      (is (clojure.string/includes? (first surname-leak) "unspoken surname 'Cassen'"))
+      (is (empty? surname-ok))
+      ;; 3. Witness-scoped :recent-beats carries Zero-Trust witness labels without leaking unintroduced Nabb Rook
+      (is (= ["Lusine" "a bystander" "you"] (:witnesses beat0)))
+      ;; 4. Non-Latin script guard blocks stray CJK glitch while passing accented Latin / em-dashes
+      (is (= 1 (count cjk-leak)))
+      (is (clojure.string/includes? (first cjk-leak) "Non-Latin script glitch"))
+      (is (empty? latin-ok)))))
