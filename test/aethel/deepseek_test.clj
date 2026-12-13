@@ -79,6 +79,11 @@
       (is (false? (:openrouter? ds-cfg)))
       (is (= deepseek/openrouter-endpoint (:endpoint exp-cfg)))
       (is (= "sk-or-test" (:api-key exp-cfg)))
+      (is (= {"effort" "low"} (get (deepseek/build-http-body
+                                     {:system-prompt "EDN" :user-payload "{}"}
+                                     {:endpoint deepseek/openrouter-endpoint :model "nvidia/nemotron-3-ultra-550b-a55b:free"})
+                                   "reasoning")))
+      (is (nil? (get (deepseek/build-http-body {:system-prompt "EDN" :user-payload "{}"} nil) "reasoning")))
       (is (true? (:ok? parsed)))
       (is (true? (:reasoning-present? parsed)))
       (is (= 0.0 (:cost parsed))))))

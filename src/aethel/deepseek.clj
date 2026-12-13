@@ -69,18 +69,25 @@
   :args (s/cat :req-map ::request-map :opts ::client-opts)
   :ret map?)
 (defn ^:pure build-http-body
-  "Constructs the OpenAI-compatible JSON body map for DeepSeek chat completions.
-  Enforces generous max_tokens headroom so reasoning_content never truncates EDN."
+  "Constructs the OpenAI-compatible JSON body map for DeepSeek or OpenRouter chat
+  completions. Enforces generous max_tokens headroom so reasoning_content never
+  truncates EDN, and sets compact low-effort reasoning on OpenRouter endpoints
+  for fast, consistent multi-role turns."
   [req-map opts]
   (let [model (or (:model opts) default-model)
         requested-max (or (:max-tokens req-map) min-reasoning-max-tokens)
         effective-max (max min-reasoning-max-tokens (long requested-max))
-        temp (double (or (:temperature req-map) 0.4))]
-    {"model" model
-     "messages" [{"role" "system" "content" (:system-prompt req-map)}
-                 {"role" "user" "content" (:user-payload req-map)}]
-     "temperature" temp
-     "max_tokens" effective-max}))
+        temp (double (or (:temperature req-map) 0.4))
+        ep (or (:endpoint opts) default-endpoint)
+        openrouter? (boolean (or (:openrouter? opts)
+                                 (and (string? ep)
+                                      (string/includes? (string/lower-case ep) "openrouter.ai"))))]
+    (cond-> {"model" model
+             "messages" [{"role" "system" "content" (:system-prompt req-map)}
+                         {"role" "user" "content" (:user-payload req-map)}]
+             "temperature" temp
+             "max_tokens" effective-max}
+      openrouter? (assoc "reasoning" {"effort" (or (:reasoning-effort opts) "low")}))))
 
 (s/fdef estimate-usage-cost
   :args (s/cat :usage (s/nilable map?))
