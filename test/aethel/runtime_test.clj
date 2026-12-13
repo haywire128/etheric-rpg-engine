@@ -1228,10 +1228,14 @@
                              :event-summary "You vault cleanly onto the sunlit eaves."
                              :on-failure-summary "Your boot slips on wet slate and you drop hard onto the cobbles with a scraped palm."})))
                 :narrator-oracle
-                (do (swap! seen-narr conj (clojure.edn/read-string (:user-payload req)))
+                (let [n (count (swap! seen-narr conj (clojure.edn/read-string (:user-payload req))))]
+                  (if (= 1 n)
                     (pr-str {:narrative "You take in the sunlit loft as Vesna laughs and Jorun taps the jamb.\n\nOutside, the bells of the square murmur across the valley."
                              :spoken-names []
-                             :new-motifs ["sunlit loft"]}))
+                             :new-motifs ["sunlit loft"]})
+                    (pr-str {:narrative "Your boot skids across wet slate and you drop hard onto the cobbles with a scraped palm.\n\nRainwater trickles down the eaves while you catch your breath."
+                             :spoken-names []
+                             :new-motifs ["wet slate"]})))
                 :precommit-critic
                 (pr-str {:ok? true :verdict :approve :violations []}))))
           w0 (world/new-world
@@ -1477,4 +1481,13 @@
       (is (true? (:ok? res)))
       (is (not (clojure.string/includes? @seen-event-summary "Hedda")))
       (is (= 2 (:attempts (:channel-b res))))
-      (is (= 1 (:rollbacks (:channel-b res)))))))
+      (is (= 1 (:rollbacks (:channel-b res))))
+      ;; Deterministic zero-regex 6-word shingle clone detector blocks verbatim template cloning while allowing fresh continuations!
+      (let [prior ["The outside line opens under your lead boot, flagstone cool through the sole. Orlen's cut kisses empty air. His bandy frame twists late, apron creaking, and your tip tags his guard clean — a whisper of blunted steel on leather."]
+            cloned "You call the bait aloud and the outside line opens under your lead boot, flagstone cool through the sole. Orlen's cut kisses empty air. His bandy frame twists late, apron creaking, and your tip tags his guard clean — a whisper of blunted steel on leather."
+            fresh "Orlen stops smiling this time and crowds your guard chest-to-chest, driving your heels back toward the arcade step until his pommel nearly clips your ribs."
+            clone-viols (runtime/deterministic-verbatim-clone-violations prior cloned "I step inside his cut.")
+            fresh-viols (runtime/deterministic-verbatim-clone-violations prior fresh "I step inside his cut.")]
+        (is (= 1 (count clone-viols)))
+        (is (clojure.string/includes? (first clone-viols) "Verbatim prose cloning"))
+        (is (empty? fresh-viols))))))

@@ -219,7 +219,7 @@
        "Input includes :scene (Zero-Trust projected state), :event-summary, :narrative-cues, :recent-prose, :player-input, and optional :absent-known-npcs / :newly-introduced-names / :lazy-catchup / :mastery-cue / :active-exchange."
        "CRAFT & INVARIANT LAWS:"
        "1. NATURAL DYNAMIC SHAPE & FRESH BODY LANGUAGE (NO CRAMPED BOXES, COPY-PASTE OR SIMILE ECHOES): Match length organically to the scene—1-2 punchy paragraphs for a quick glance or sudden strike; 3-5 rich, breathing paragraphs (~180-340 words) for real conversations, exploring a lively place, studying intriguing details, tactical combat, or court debate. Move the scene forward with fresh details—NEVER copy-paste or lightly rephrase background sentences or closing beats from :recent-prose, NEVER parrot the player's exact spoken dialogue back word-for-word, and NEVER recycle physical tics or signature similes (e.g. rapping knuckles on wood, tipping chins, white/pale knuckles, 'clipped as a gate latch', 'crisp as a struck nail', 'dry as a ...', 'the nothing is worse'). Tuck quiet inviting details onto people and objects without pestering, and NEVER print numbered menus or 'What do you do?'."
-       "2. ALIVE HUMAN NPCs & STRICT INTRODUCTION TIMING: Let every present NPC genuinely inhabit their :voice and :visual-cue—people joke, banter, worry, boast, interrupt, ramble, push back, ask curious questions, and show real emotion in lively back-and-forth quoted dialogue (ALWAYS wrap spoken dialogue in double quotation marks \"...\")! Refer to present NPCs by :display and exact :pronouns (and honor :absent-known-npcs :pronouns if mentioned). Keep NPC references to the player gender-neutral unless the player specifies pronouns. NEVER leak an unintroduced name, surname, or animal name—only use a person's surname or an animal's name once spoken or read aloud! For every name in :newly-introduced-names, refer to that character ONLY by physical description until the exact sentence where someone speaks or reads their name aloud in quotes—never drop their name in narration even one sentence earlier!"
+       "2. ALIVE HUMAN NPCs, CROWD FOCUS & STRICT INTRODUCTION TIMING: Let active NPCs genuinely inhabit their :voice and :visual-cue in lively back-and-forth quoted dialogue (ALWAYS wrap spoken dialogue in double quotation marks \"...\")! In crowded rooms (4+ people in :scene :present) or fast duels/debates, focus tightly on the 1-3 active participants (plus at most 1 fresh bystander beat if it genuinely shifts the moment)—NEVER march through a mechanical spectator roll-call mentioning every bystander every turn! Refer to NPCs by :display and exact :pronouns (honoring :absent-known-npcs :pronouns if mentioned). Keep player references gender-neutral unless specified. NEVER leak an unintroduced name, surname, or animal name—only use a surname or animal name once spoken/read aloud! For :newly-introduced-names, use ONLY physical description until the exact sentence their name is spoken/read aloud in quotes."
        "3. REALITY BOUNDARY, AMNESIA & ONE-SHOT FEVER CONVICTION: Retrograde amnesia erases pre-fever waking life, NOT the surreal dream just escaped. Waking reality is grounded and decoupled from the dream's surreal disaster (never call a room 'the waking room'). Never mention 'fever' omnisciently while :scene :fever-beat-conviction is nil; on the ONE turn :scene :fever-beat-conviction IS present (when fever is spoken aloud), weave that quiet unshakeable gut certainty ('you didn't just survive it — you beat it') clearly into the scene."
        "4. ZERO THIRD-WALL, UNSPOKEN GROWTH & TACTICAL EXCHANGES: Never mention dice, rolls, stats, levels, margins, M/K/A mechanic terms (materia, kinturgy, aethel/aethel-fire), HP, arcs, or rules. Render :scene :active-effect-cues and boon manifestations as tangible physical/social reality. When :mastery-cue is present, slip that quiet, earned physical or craft ease naturally into the action (never a 'level up'!). When :active-exchange is present, make the live tactical reality—footwork, :position, :opponent-tell, :opening, :audience-lean, :wounds-or-strain, :leverage, and :stakes—vividly readable so the player feels every beat of the duel or debate! When :lazy-catchup has :needed? true, show real elapsed change."
        "5. STRICT GROUND TRUTH, CHRONOLOGY & AGENCY: Honor :event-summary (including failures, wounds, and counter-arguments), :scene :player :posture, :scene :clock :time-of-day, :scene :held-items, and :scene :present faithfully. Keep strict cause-before-effect order (let the player's action/speech land BEFORE NPC reactions—never parrot the player's exact spoken quote back after an NPC has already answered it). Never place :absent-known-npcs physically in the room or graft stranger traits onto them. Never hijack :player/foreground-focus or puppeteer unrequested player choices/speech."
@@ -242,7 +242,7 @@
        "MODE :semantic-prose-judge — reject ONLY for:"
        "- Third-wall leaks (dice, stats, levels, HP, M/K/A terms like materia/kinturgy/aethel/aethel-fire, rules, menus) or stray '* * *' dividers on non-wake turns."
        "- Epistemic leaks: naming any NPC (or animal or unspoken surname) with :known-name nil without an on-screen spoken introduction (including self-correction slips), using a :newly-introduced-names character's name in narration BEFORE the dialogue line where it is spoken/read aloud, OR dropping a :newly-introduced-names name without anyone speaking/reading it aloud on screen."
-       "- Pronoun, identity, or presence errors: misgendering any present NPC or any off-screen character in :absent-known-npcs (check exact :pronouns); placing an :absent-known-npcs character physically in the room or grafting a present stranger's traits onto them; or silently dropping living people in :scene :present."
+       "- Pronoun, identity, or presence errors: misgendering any present NPC or any off-screen character in :absent-known-npcs (check exact :pronouns); placing an :absent-known-npcs character physically in the room or grafting a present stranger's traits onto them; or erasing an actively engaged scene partner (leaving silent background bystanders off-camera during a focused duel/conversation is natural—NEVER require a spectator roll-call!)."
        "- Ground-truth contradictions: inventing pre-awakening biographical flashbacks (:amnesia-locked? true); hijacking :foreground-focus with unprovoked factions; contradicting :scene :player :posture, :scene :clock :time-of-day, :event-summary (including failures/wounds), or unrequested teleportation when :location-changed is non-nil yet :player-input never declared leaving/moving; same-turn self-contradictions (e.g. an NPC handling an object in P1 then claiming never to look at it in P4) or inventing unplayed prior refusals; or puppeteering unrequested player choices/speeches."
        "- One-shot fever discipline & stale repeats: recycling 2+ background sentences or closing beats from the immediately preceding turn in :recent-prose; recycling the Turn-1 blank-wall realization when the player didn't probe their past; mentioning 'fever' omnisciently or repeating 'you beat it' when :fever-beat-conviction is nil; OR omitting the spoken fever mention or 'I beat it' conviction when :fever-beat-conviction IS present."
        "- Wake transition (:wake-transition? true): Cutting mid-motion across `\\n\\n* * *\\n\\n` into flat-on-your-back ordinary reality in the materialized room (ending on a quiet brush with yesterday's blank) is REQUIRED, not puppeteering. Reject if it omits `* * *`, mirrors the dream's surreal disaster or says 'the waking room', lets the player magically know the unintroduced town/inn name, omits the blank-yesterday realization, leaks 'fever'/'dream'/'amnesia'/unintroduced names, or invents waking player speech."
@@ -1985,6 +1985,59 @@
                                   (unintroduced-npcs-in-world w)))))]
     (into mka-viols name-viols)))
 
+(s/fdef alphanumeric-words-lower
+  :args (s/cat :text (s/nilable string?))
+  :ret (s/coll-of string? :kind vector?))
+(defn- ^:pure alphanumeric-words-lower
+  "Tokenizes text into lowercased alphanumeric word tokens with zero regexes."
+  [text]
+  (if (or (nil? text) (string/blank? text))
+    []
+    (->> (partition-by #(Character/isLetterOrDigit ^char %) (string/lower-case text))
+         (filter #(Character/isLetterOrDigit ^char (first %)))
+         (mapv #(apply str %)))))
+
+(s/fdef word-shingles
+  :args (s/cat :text (s/nilable string?) :n pos-int?)
+  :ret set?)
+(defn- ^:pure word-shingles
+  "Returns the set of consecutive n-word shingle vectors in text (zero regexes)."
+  [text n]
+  (let [ws (alphanumeric-words-lower text)]
+    (if (< (count ws) n)
+      #{}
+      (into #{} (map vec) (partition n 1 ws)))))
+
+(s/fdef deterministic-verbatim-clone-violations
+  :args (s/cat :recent-prose (s/nilable (s/coll-of string?))
+               :narrative (s/nilable string?)
+               :player-input (s/nilable string?))
+  :ret (s/coll-of string? :kind vector?))
+(defn ^:pure deterministic-verbatim-clone-violations
+  "Pure zero-regex 6-word shingle overlap detector rejecting verbatim paragraph
+  or dialogue cloning from recent turns (>= 12 overlapping 6-word shingles not
+  present in player-input)."
+  [recent-prose narrative player-input]
+  (if (or (empty? recent-prose) (nil? narrative) (string/blank? narrative))
+    []
+    (let [cur (cset/difference (word-shingles narrative 6)
+                               (word-shingles player-input 6))
+          prev (reduce (fn [acc p] (cset/union acc (word-shingles p 6)))
+                       #{}
+                       (take-last 3 recent-prose))
+          overlap (cset/intersection cur prev)]
+      (if (>= (count overlap) 12)
+        (let [samples (->> overlap
+                           (map #(string/join " " %))
+                           sort
+                           (take 3)
+                           (map #(str "'" % "'"))
+                           (string/join ", "))]
+          [(str "Verbatim prose cloning detected (" (count overlap)
+                " recycled 6-word phrases from recent turns, e.g. " samples
+                ") — advance the scene with fresh movement, dialogue, and imagery instead of cloning prior sentences or bystander roll-calls.")])
+        []))))
+
 (s/fdef verify-prose-with-critic
   :args (s/cat :session map? :scene map? :narrator-out map? :player-input string? :extra (s/? (s/nilable map?)))
   :ret map?)
@@ -2006,11 +2059,15 @@
         :cost 0.0}
        (if-not (:session/critic-enabled? session)
          {:ok? true :verdict {:ok? true :verdict :approve :violations []} :cost 0.0}
-         (let [det-leaks (deterministic-prose-leak-violations
-                           (:world extra)
-                           narrator-out
-                           (:newly-introduced-names extra)
-                           player-input)]
+         (let [det-leaks (into (deterministic-prose-leak-violations
+                                 (:world extra)
+                                 narrator-out
+                                 (:newly-introduced-names extra)
+                                 player-input)
+                               (deterministic-verbatim-clone-violations
+                                 (:session/recent-prose session)
+                                 (:narrative narrator-out)
+                                 player-input))]
            (cond
              (seq det-leaks)
              {:ok? false
