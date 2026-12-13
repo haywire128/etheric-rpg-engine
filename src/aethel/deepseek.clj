@@ -84,18 +84,21 @@
                                       (string/includes? (string/lower-case ep) "openrouter.ai"))))
         nemotron? (boolean (and (string? model)
                                 (string/includes? (string/lower-case model) "nemotron")))
-        critic-role? (= :precommit-critic (:role req-map))
         or-reasoning (cond
                        (some? (:reasoning-effort opts)) {"effort" (:reasoning-effort opts)}
-                       (and nemotron? critic-role?) {"effort" "low"}
                        nemotron? {"enabled" false}
-                       :else {"effort" "low"})]
+                       :else {"effort" "low"})
+        reasoning-disabled? (= {"enabled" false} or-reasoning)
+        final-max (if (and openrouter? reasoning-disabled?)
+                    (min 2560 effective-max)
+                    effective-max)]
     (cond-> {"model" model
              "messages" [{"role" "system" "content" (:system-prompt req-map)}
                          {"role" "user" "content" (:user-payload req-map)}]
              "temperature" temp
-             "max_tokens" effective-max}
-      openrouter? (assoc "reasoning" or-reasoning))))
+             "max_tokens" final-max}
+      openrouter? (assoc "reasoning" or-reasoning)
+      (and openrouter? nemotron?) (assoc "frequency_penalty" 0.25))))
 
 (s/fdef estimate-usage-cost
   :args (s/cat :usage (s/nilable map?))
