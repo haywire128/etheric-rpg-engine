@@ -32,7 +32,7 @@
 
 (def default-timeout-ms
   "Default per-request HTTP timeout in milliseconds."
-  90000)
+  150000)
 
 (def default-max-http-retries
   "Default bounded retry count for transient HTTP 408/429/5xx/network failures."
