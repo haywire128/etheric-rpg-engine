@@ -239,10 +239,16 @@
                     " — choose a fresh session name or pass --force to overwrite.")}
       (let [client (default-llm-client {:llm-client llm-client :endpoint endpoint :model model})
             eff-model (or model (System/getenv "AETHEL_LLM_MODEL")
-                          (if (and (nil? (System/getenv "DEEPSEEK_API_KEY"))
-                                   (some? (System/getenv "OPENROUTER_API_KEY")))
+                          (cond
+                            (and (nil? (System/getenv "DEEPSEEK_API_KEY"))
+                                 (nil? (System/getenv "OPENROUTER_API_KEY"))
+                                 (or (some? (System/getenv "GEMINI_API_KEY"))
+                                     (some? (System/getenv "GOOGLE_API_KEY"))))
+                            deepseek/gemini-default-model
+                            (and (nil? (System/getenv "DEEPSEEK_API_KEY"))
+                                 (some? (System/getenv "OPENROUTER_API_KEY")))
                             deepseek/openrouter-free-model
-                            deepseek/default-model))
+                            :else deepseek/default-model))
             s0 (runtime/new-session {:world-seed actual-seed
                                      :llm-client client
                                      :critic-enabled? critic-enabled?})
@@ -404,6 +410,9 @@
 
            (= head "--openrouter-free")
            (recur (subvec xs 1) dir force? deepseek/openrouter-endpoint deepseek/openrouter-free-model rest-args)
+
+           (= head "--gemini")
+           (recur (subvec xs 1) dir force? deepseek/gemini-endpoint (or model deepseek/gemini-default-model) rest-args)
 
            :else
            (recur (subvec xs 1) dir force? endpoint model (conj rest-args head))))))))

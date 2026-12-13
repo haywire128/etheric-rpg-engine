@@ -91,6 +91,20 @@
                                      {:system-prompt "EDN" :user-payload "{}"}
                                      {:endpoint deepseek/openrouter-endpoint :model "openrouter/free"})
                                    "reasoning")))
+      (let [gem-cfg (deepseek/resolve-provider-config {} {"GEMINI_API_KEY" "sk-gem-test"})
+            gem-exp (deepseek/resolve-provider-config {:model "gemini-4-hydrogen"} {"DEEPSEEK_API_KEY" "sk-ds" "GEMINI_API_KEY" "sk-gem-test"})
+            gem-body (deepseek/build-http-body {:system-prompt "EDN" :user-payload "{}"}
+                                               {:endpoint deepseek/gemini-endpoint :model "gemini-4-hydrogen"})
+            gem-err (deepseek/parse-http-response 400 (json/write-str [{"error" {"message" "Invalid model"}}]))]
+        (is (= deepseek/gemini-endpoint (:endpoint gem-cfg)))
+        (is (= deepseek/gemini-default-model (:model gem-cfg)))
+        (is (true? (:gemini? gem-cfg)))
+        (is (= "sk-gem-test" (:api-key gem-cfg)))
+        (is (= deepseek/gemini-endpoint (:endpoint gem-exp)))
+        (is (= "sk-gem-test" (:api-key gem-exp)))
+        (is (nil? (get gem-body "reasoning")))
+        (is (nil? (get gem-body "frequency_penalty")))
+        (is (= "HTTP 400: Invalid model" (:detail gem-err))))
       (is (nil? (get (deepseek/build-http-body {:system-prompt "EDN" :user-payload "{}"} nil) "reasoning")))
       (is (true? (:ok? parsed)))
       (is (true? (:reasoning-present? parsed)))

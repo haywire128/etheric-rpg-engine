@@ -26,6 +26,14 @@
   "OpenRouter free-tier auto-router model ID."
   "openrouter/free")
 
+(def gemini-endpoint
+  "Google Gemini OpenAI-compatible chat completions endpoint."
+  "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions")
+
+(def gemini-default-model
+  "Default Gemini model ID for live playtesting."
+  "gemini-4-hydrogen")
+
 (def min-reasoning-max-tokens
   "Minimum completion token budget ensuring reasoning_content never starves content."
   8192)
@@ -140,7 +148,8 @@
                 (= 429 status) :rate-limited
                 (<= 500 status 599) :server-error
                 :else :http-error)
-       :detail (let [api-msg (get-in parsed ["error" "message"])]
+       :detail (let [err-obj (if (vector? parsed) (first parsed) parsed)
+                     api-msg (when (map? err-obj) (get-in err-obj ["error" "message"]))]
                  (if (and (string? api-msg) (not (string/blank? api-msg)))
                    (str "HTTP " status ": " api-msg)
                    (str "HTTP status " status)))}
@@ -203,9 +212,9 @@
   :args (s/cat :opts ::client-opts :env-map (s/nilable map?))
   :ret map?)
 (defn ^:pure resolve-provider-config
-  "Purely resolves {:endpoint :model :api-key :openrouter?} from explicit opts
-  and environment variables, auto-selecting OpenRouter free router when
-  OPENROUTER_API_KEY is present without DEEPSEEK_API_KEY or when explicitly requested."
+  "Purely resolves {:endpoint :model :api-key :openrouter? :gemini?} from explicit
+  opts and environment variables, supporting DeepSeek, OpenRouter, and Google
+  Gemini OpenAI-compatible endpoints cleanly."
   [opts env-map]
   (let [env (or env-map {})
         opt-ep (non-blank-opt (:endpoint opts))
@@ -214,26 +223,45 @@
         env-model (non-blank-opt (get env "AETHEL_LLM_MODEL"))
         ds-key (non-blank-opt (get env "DEEPSEEK_API_KEY"))
         or-key (non-blank-opt (get env "OPENROUTER_API_KEY"))
+        gem-key (or (non-blank-opt (get env "GEMINI_API_KEY"))
+                    (non-blank-opt (get env "GOOGLE_API_KEY")))
         llm-key (non-blank-opt (get env "AETHEL_LLM_API_KEY"))
         opt-key (non-blank-opt (:api-key opts))
         explicit-or-model? (and opt-model (string/starts-with? opt-model "openrouter/"))
+        explicit-gem-model? (and opt-model (string/starts-with? (string/lower-case opt-model) "gemini-"))
+        auto-gemini? (boolean (or explicit-gem-model?
+                                  (and (nil? opt-ep) (nil? env-ep)
+                                       (nil? ds-key) (nil? or-key) (some? gem-key))))
         auto-openrouter? (boolean (or explicit-or-model?
-                                      (and (nil? opt-ep) (nil? env-ep)
+                                      (and (not auto-gemini?)
+                                           (nil? opt-ep) (nil? env-ep)
                                            (nil? ds-key) (some? or-key))))
         endpoint (or opt-ep
                      env-ep
-                     (if auto-openrouter? openrouter-endpoint default-endpoint))
-        openrouter? (boolean (string/includes? (string/lower-case endpoint) "openrouter.ai"))
+                     (cond
+                       auto-gemini? gemini-endpoint
+                       auto-openrouter? openrouter-endpoint
+                       :else default-endpoint))
+        low-ep (string/lower-case endpoint)
+        openrouter? (boolean (string/includes? low-ep "openrouter.ai"))
+        gemini? (boolean (string/includes? low-ep "generativelanguage.googleapis.com"))
         model (or opt-model
                   env-model
-                  (if openrouter? openrouter-free-model default-model))
+                  (cond
+                    gemini? gemini-default-model
+                    openrouter? openrouter-free-model
+                    :else default-model))
         api-key (or opt-key
                     llm-key
-                    (if openrouter? (or or-key ds-key) (or ds-key or-key)))]
+                    (cond
+                      gemini? (or gem-key ds-key or-key)
+                      openrouter? (or or-key ds-key gem-key)
+                      :else (or ds-key or-key gem-key)))]
     {:endpoint endpoint
      :model model
      :api-key api-key
-     :openrouter? openrouter?}))
+     :openrouter? openrouter?
+     :gemini? gemini?}))
 
 (s/fdef system-env-map
   :args (s/cat)
@@ -245,7 +273,9 @@
    "AETHEL_LLM_MODEL" (System/getenv "AETHEL_LLM_MODEL")
    "AETHEL_LLM_API_KEY" (System/getenv "AETHEL_LLM_API_KEY")
    "DEEPSEEK_API_KEY" (System/getenv "DEEPSEEK_API_KEY")
-   "OPENROUTER_API_KEY" (System/getenv "OPENROUTER_API_KEY")})
+   "OPENROUTER_API_KEY" (System/getenv "OPENROUTER_API_KEY")
+   "GEMINI_API_KEY" (System/getenv "GEMINI_API_KEY")
+   "GOOGLE_API_KEY" (System/getenv "GOOGLE_API_KEY")})
 
 (s/fdef request-completion
   :args (s/cat :req-map ::request-map :opts (s/? ::client-opts))
